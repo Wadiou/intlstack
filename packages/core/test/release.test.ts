@@ -1,0 +1,54 @@
+import { createRequire } from "node:module";
+
+import { describe, expect, it } from "vitest";
+
+import { preset, releaseRules } from "../../../release.rules.mjs";
+
+const require = createRequire(import.meta.url);
+const commitAnalyzer = require("@semantic-release/commit-analyzer") as {
+	analyzeCommits: (config: unknown, context: unknown) => Promise<string | null>;
+};
+
+/** What the release would be for a single commit message, under the 0.x rules. */
+function releaseFor(message: string): Promise<string | null> {
+	return commitAnalyzer.analyzeCommits(
+		{ preset, releaseRules },
+		{
+			cwd: process.cwd(),
+			commits: [{ hash: "abc", message }],
+			logger: { log: () => {} },
+		},
+	);
+}
+
+describe("0.x release rules", () => {
+	it("bumps the patch for a feature, a fix, a perf change and a refactor", async () => {
+		await expect(releaseFor("feat(core): add a thing")).resolves.toBe("patch");
+		await expect(releaseFor("fix(core): repair a thing")).resolves.toBe(
+			"patch",
+		);
+		await expect(releaseFor("perf(core): speed up a thing")).resolves.toBe(
+			"patch",
+		);
+		await expect(releaseFor("refactor(core): tidy a thing")).resolves.toBe(
+			"patch",
+		);
+	});
+
+	it("bumps the minor, not the major, for a breaking change", async () => {
+		await expect(
+			releaseFor("feat(core)!: rename a thing\n\nBREAKING CHANGE: renamed"),
+		).resolves.toBe("minor");
+		await expect(releaseFor("fix(core)!: change a thing")).resolves.toBe(
+			"minor",
+		);
+	});
+
+	it("makes no release for docs, style, chore, ci, build and test", async () => {
+		const types = ["docs", "style", "chore", "ci", "build", "test"];
+		const releases = await Promise.all(
+			types.map((type) => releaseFor(`${type}(core): something`)),
+		);
+		expect(releases).toStrictEqual(types.map(() => null));
+	});
+});
