@@ -1,0 +1,25 @@
+{
+	"name": "intlstack-workspace",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"docs:dev": "pnpm --dir apps/docs-dev run dev",
+		"docs:public:dev": "pnpm --dir apps/docs run dev",
+		"docs:build": "pnpm --dir apps/docs run build",
+		"docs:preview": "pnpm --dir apps/docs run build && pnpm --dir apps/docs run start",
+		"typecheck": "pnpm -r --if-present run typecheck",
+		"clean": "pnpm -r --if-present run clean && rm -rf node_modules"
+	},
+	"devDependencies": {
+		"typescript": "catalog:"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"packageManager": "pnpm@12.3.4"
+}

@@ -1,0 +1,46 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Flat node_modules, as in the other workspaces of this machine.
+nodeLinker: hoisted
+
+overrides:
+  react: 'catalog:'
+  react-dom: 'catalog:'
+  '@types/react': 'catalog:'
+  '@types/react-dom': 'catalog:'
+  # One TanStack Start and Router for the whole workspace.
+  '@tanstack/react-start': 'catalog:'
+  '@tanstack/react-router': 'catalog:'
+
+# Versions shared by the apps, taken from the storiha workspace (the most recently updated one).
+catalog:
+  '@types/node': 24.19.2
+  react: ^19.2.0
+  react-dom: ^19.2.0
+  '@types/react': ^19.0.0
+  '@types/react-dom': ^19.0.0
+  lucide-react: ^0.563.0
+  tailwindcss: 4.3.3
+  '@tailwindcss/vite': 4.3.0
+  '@vitejs/plugin-react': 6.3.0
+  oxc-transform-react: 0.156.0
+  vite: ^8.0.0
+  typescript: ^7.0.2
+  '@tanstack/react-router': ^1.170.45
+  '@tanstack/react-start': ^1.169.3
+  '@tanstack/router-cli': ^1.167.45
+
+# Lifecycle scripts that dependencies may run on install.
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  sharp: true
+  workerd: true
+
+# Fast-moving docs dependencies, adopted without waiting for the release-age delay.
+minimumReleaseAgeExclude:
+  - fumadocs-core@16.19.6
+  - fumadocs-ui@16.19.6
