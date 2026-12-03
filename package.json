@@ -2,21 +2,38 @@
 	"name": "intlstack-workspace",
 	"private": true,
 	"license": "MIT",
-	"type": "module",
 	"workspaces": [
 		"apps/*",
 		"packages/*"
 	],
+	"type": "module",
 	"scripts": {
 		"docs:dev": "pnpm --dir apps/docs-dev run dev",
 		"docs:public:dev": "pnpm --dir apps/docs run dev",
 		"docs:build": "pnpm --dir apps/docs run build",
 		"docs:preview": "pnpm --dir apps/docs run build && pnpm --dir apps/docs run start",
 		"typecheck": "pnpm -r --if-present run typecheck",
-		"clean": "pnpm -r --if-present run clean && rm -rf node_modules"
+		"clean": "pnpm -r --if-present run clean && rm -rf node_modules",
+		"check": "ultracite check",
+		"fix": "ultracite fix",
+		"prepare": "husky",
+		"validate": "pnpm check && pnpm typecheck"
 	},
 	"devDependencies": {
-		"typescript": "catalog:"
+		"@commitlint/cli": "catalog:",
+		"@commitlint/config-conventional": "catalog:",
+		"husky": "catalog:",
+		"lint-staged": "catalog:",
+		"oxfmt": "catalog:",
+		"oxlint": "catalog:",
+		"oxlint-tsgolint": "catalog:",
+		"typescript": "catalog:",
+		"ultracite": "catalog:"
+	},
+	"lint-staged": {
+		"*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css}": [
+			"ultracite fix"
+		]
 	},
 	"engines": {
 		"node": ">=24"

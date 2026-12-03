@@ -1,0 +1,33 @@
+export default {
+	extends: ["@commitlint/config-conventional"],
+	rules: {
+		"scope-empty": [2, "never"],
+		"scope-enum": [
+			2,
+			"always",
+			[
+				"core",
+				"routing",
+				"messages",
+				"formatters",
+				"adapters",
+				"react",
+				"solid",
+				"tanstack",
+				"next",
+				"react-router",
+				"eslint",
+				"vite",
+				"cli",
+				"docs",
+				"docs-dev",
+				"examples",
+				"monorepo",
+				"deps",
+				"ci",
+				"release",
+				"skill",
+			],
+		],
+	},
+};
