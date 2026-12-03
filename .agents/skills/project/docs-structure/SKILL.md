@@ -62,5 +62,5 @@ All content lives under `apps/docs-dev/content/tmp/` and is gitignored.
 ## Related Skills
 
 - **docs-authoring** — writing style, page titles, sidebar icons, and MDX components.
-- **prd** / **explain** / **plan** — structure and rules for each section of the docs app.
+- **explain** / **plan** — structure and rules for each section of the docs app.
 - **handoff** — how to track multi-phase progress and hand off between agent sessions.
