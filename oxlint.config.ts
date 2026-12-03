@@ -21,6 +21,8 @@ export default defineConfig({
 		"apps/docs-dev/content/**",
 	],
 	rules: {
+		// Off for now: the package entries are empty until their milestone fills them in.
+		"unicorn/no-empty-file": "off",
 		// Off for good: functions are hoisted, and a file leads with its main export.
 		"no-use-before-define": "off",
 		// Off for good: functions stay `async` to give a promise, even with nothing to `await`.

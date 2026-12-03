@@ -1,0 +1,34 @@
+{
+	"name": "intlstack",
+	"version": "0.0.0",
+	"description": "The i18n stack in one install: engine, routing and formatters, each importable as a subpath.",
+	"license": "MIT",
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"clean": "rm -rf dist node_modules"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

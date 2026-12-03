@@ -1,0 +1,10 @@
+{
+	"extends": "@workspace/typescript-config/base.json",
+	"compilerOptions": {
+		"types": ["node"],
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"rootDir": "."
+	},
+	"include": ["src", "test", "vitest.config.ts"]
+}
