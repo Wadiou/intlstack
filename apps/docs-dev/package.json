@@ -1,43 +1,43 @@
 {
-  "name": "docs-dev",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
-  "sideEffects": false,
-  "scripts": {
-    "predev": "fumadocs-mdx",
-    "dev": "vite dev",
-    "postinstall": "tsr generate",
-    "typecheck": "fumadocs-mdx && tsc --noEmit",
-    "clean": "rm -rf .output dist *.tsbuildinfo node_modules .turbo .source src/routeTree.gen.ts"
-  },
-  "dependencies": {
-    "@fontsource-variable/geist": "^5.2.9",
-    "@fontsource-variable/public-sans": "^5.2.7",
-    "@tanstack/react-router": "catalog:",
-    "@tanstack/react-start": "catalog:",
-    "fumadocs-core": "^16.19.6",
-    "fumadocs-mdx": "^15.6.4",
-    "fumadocs-ui": "^16.19.6",
-    "lucide-react": "catalog:",
-    "mermaid": "^11.6.0",
-    "next-themes": "^0.4.6",
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "react-zoom-pan-pinch": "^4.0.4"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "catalog:",
-    "@tanstack/router-cli": "catalog:",
-    "@types/mdx": "^2.0.13",
-    "@types/node": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
-    "@workspace/typescript-config": "workspace:^",
-    "oxc-transform-react": "catalog:",
-    "tailwindcss": "catalog:",
-    "typescript": "catalog:",
-    "vite": "catalog:"
-  }
+	"name": "docs-dev",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"sideEffects": false,
+	"scripts": {
+		"predev": "fumadocs-mdx",
+		"dev": "vite dev",
+		"postinstall": "tsr generate",
+		"typecheck": "fumadocs-mdx && tsc --noEmit",
+		"clean": "rm -rf .output dist *.tsbuildinfo node_modules .turbo .source src/routeTree.gen.ts"
+	},
+	"dependencies": {
+		"@fontsource-variable/geist": "^5.2.9",
+		"@fontsource-variable/public-sans": "^5.2.7",
+		"@tanstack/react-router": "catalog:",
+		"@tanstack/react-start": "catalog:",
+		"fumadocs-core": "^16.19.6",
+		"fumadocs-mdx": "^15.6.4",
+		"fumadocs-ui": "^16.19.6",
+		"lucide-react": "catalog:",
+		"mermaid": "^11.6.0",
+		"next-themes": "^0.4.6",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-zoom-pan-pinch": "^4.0.4"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "catalog:",
+		"@tanstack/router-cli": "catalog:",
+		"@types/mdx": "^2.0.13",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@vitejs/plugin-react": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"oxc-transform-react": "catalog:",
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
 }
