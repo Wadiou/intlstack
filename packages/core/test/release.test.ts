@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
 
+import { verifyRelease } from "../../../release.guard.mjs";
 import { preset, releaseRules } from "../../../release.rules.mjs";
 
 const require = createRequire(import.meta.url);
@@ -50,5 +51,33 @@ describe("0.x release rules", () => {
 			types.map((type) => releaseFor(`${type}(core): something`)),
 		);
 		expect(releases).toStrictEqual(types.map(() => null));
+	});
+});
+
+describe("0.x guard", () => {
+	const last = { version: "0.1.0" };
+
+	it("fails with no previous release, so 1.0.0 is not published", () => {
+		expect(() =>
+			verifyRelease({}, { lastRelease: {}, nextRelease: { version: "1.0.0" } }),
+		).toThrow(/v0\.0\.0/u);
+	});
+
+	it("refuses a next version that leaves 0.x", () => {
+		expect(() =>
+			verifyRelease(
+				{},
+				{ lastRelease: last, nextRelease: { version: "1.0.0" } },
+			),
+		).toThrow(/stays in 0\.x/u);
+	});
+
+	it("accepts a next version in 0.x", () => {
+		expect(() =>
+			verifyRelease(
+				{},
+				{ lastRelease: last, nextRelease: { version: "0.2.0" } },
+			),
+		).not.toThrow();
 	});
 });

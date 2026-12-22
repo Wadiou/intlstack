@@ -1,0 +1,57 @@
+name: Release
+
+# Manual only, on purpose: nothing publishes until someone starts this workflow.
+#
+# Publishing uses npm trusted publishing (OIDC), so there is no NPM_TOKEN to leak or rotate. Before the first run,
+# open the package settings on npmjs.com and add this repository and the file name `release.yml` as a
+# trusted publisher. The tag v0.0.0 must also be pushed (`git push --tags`).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  HUSKY: "0"
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check, test and build
+        run: |
+          pnpm check
+          pnpm typecheck
+          pnpm test
+          pnpm guardrails
+
+      - name: Release
+        run: pnpm exec semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No provenance: npm only supports it for public repositories. Turn it on if the repo goes public.

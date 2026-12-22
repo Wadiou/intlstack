@@ -3,6 +3,11 @@
 	"version": "0.0.0",
 	"description": "The i18n stack in one install: engine, routing and formatters, each importable as a subpath.",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Wadiou/intlstack.git",
+		"directory": "packages/core"
+	},
 	"files": [
 		"dist",
 		"README.md",
