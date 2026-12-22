@@ -44,8 +44,8 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Build
-        run: pnpm build
+      - name: Guardrails (boundaries, build, exports, size)
+        run: pnpm guardrails
 
       - name: Build the public docs
         run: pnpm docs:build

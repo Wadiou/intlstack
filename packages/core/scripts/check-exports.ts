@@ -1,0 +1,84 @@
+import { execFileSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * Packs the built package, installs the tarball into an empty project and imports every export from there.
+ * It also proves that importing the package adds no global (the `sideEffects: false` promise).
+ */
+const root = fileURLToPath(new URL("../", import.meta.url));
+const pkg = JSON.parse(
+	readFileSync(path.join(root, "package.json"), "utf-8"),
+) as {
+	name: string;
+	exports: Record<string, string | { types?: string; import?: string }>;
+};
+
+if (!existsSync(path.join(root, "dist"))) {
+	console.error("exports: dist is missing, run `pnpm build` first");
+	process.exit(1);
+}
+
+const work = mkdtempSync(path.join(tmpdir(), "intlstack-exports-"));
+try {
+	execFileSync("pnpm", ["pack", "--pack-destination", work], {
+		cwd: root,
+		stdio: "ignore",
+	});
+	const tarball = readdirSync(work).find((name) => name.endsWith(".tgz")) ?? "";
+	const project = path.join(work, "project");
+	mkdirSync(project);
+	writeFileSync(
+		path.join(project, "package.json"),
+		'{"name":"scratch","type":"module","private":true}',
+	);
+	execFileSync(
+		"npm",
+		["install", "--silent", "--ignore-scripts", path.join(work, tarball)],
+		{ cwd: project, stdio: "inherit" },
+	);
+
+	const specifiers = Object.keys(pkg.exports)
+		.filter((key) => key !== "./package.json")
+		.map((key) => (key === "." ? pkg.name : `${pkg.name}/${key.slice(2)}`));
+
+	const probe = `
+		const before = new Set(Reflect.ownKeys(globalThis));
+		for (const specifier of ${JSON.stringify(specifiers)}) await import(specifier);
+		const added = Reflect.ownKeys(globalThis).filter((key) => !before.has(key));
+		if (added.length > 0) {
+			console.error("importing added globals: " + added.map(String).join(", "));
+			process.exit(1);
+		}
+		console.log("exports: ${specifiers.length} path(s) import, no globals added");
+	`;
+	execFileSync("node", ["--input-type=module", "-e", probe], {
+		cwd: project,
+		stdio: "inherit",
+	});
+
+	for (const value of Object.values(pkg.exports)) {
+		if (typeof value === "string") continue;
+		for (const file of [value.types, value.import]) {
+			if (
+				file &&
+				!existsSync(path.join(project, "node_modules", pkg.name, file))
+			) {
+				console.error(`exports: ${file} is listed but not in the tarball`);
+				process.exit(1);
+			}
+		}
+	}
+} finally {
+	rmSync(work, { recursive: true, force: true });
+}

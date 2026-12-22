@@ -21,6 +21,10 @@
 		"build": "tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
+		"boundaries": "node scripts/boundaries.ts",
+		"exports:check": "node scripts/check-exports.ts",
+		"size": "node scripts/size.ts",
+		"guardrails": "pnpm boundaries && pnpm build && pnpm exports:check && pnpm size",
 		"clean": "rm -rf dist node_modules"
 	},
 	"devDependencies": {

@@ -19,7 +19,8 @@
 		"validate": "pnpm check && pnpm typecheck && pnpm test",
 		"typecheck": "pnpm -r --if-present run typecheck",
 		"prepare": "husky",
-		"clean": "pnpm -r --if-present run clean && rm -rf node_modules"
+		"clean": "pnpm -r --if-present run clean && rm -rf node_modules",
+		"guardrails": "pnpm --filter intlstack guardrails"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "catalog:",
