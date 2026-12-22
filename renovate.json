@@ -1,0 +1,11 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended"],
+	"packageRules": [
+		{
+			"description": "semantic-release 26 needs Node 26.13. Stay on 25 while the repo is on Node 24.",
+			"matchPackageNames": ["semantic-release"],
+			"allowedVersions": "<26"
+		}
+	]
+}
