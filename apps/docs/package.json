@@ -15,8 +15,8 @@
 		"postinstall": "tsr generate"
 	},
 	"dependencies": {
-		"@fontsource-variable/geist": "^5.2.9",
-		"@fontsource-variable/public-sans": "^5.2.7",
+		"@fontsource-variable/geist": "^5.3.1",
+		"@fontsource-variable/public-sans": "^5.3.1",
 		"@tanstack/react-router": "catalog:",
 		"@tanstack/react-start": "catalog:",
 		"fumadocs-core": "^16.19.6",
