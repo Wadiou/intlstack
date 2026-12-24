@@ -24,7 +24,7 @@
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.build.json",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",
 		"test": "vitest run",
 		"boundaries": "node scripts/boundaries.ts",
 		"exports:check": "node scripts/check-exports.ts",
