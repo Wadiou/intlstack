@@ -23,7 +23,7 @@
 		"./package.json": "./package.json"
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.build.json",
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",
 		"test": "vitest run",
 		"boundaries": "node scripts/boundaries.ts",
@@ -35,6 +35,7 @@
 	"devDependencies": {
 		"@types/node": "catalog:",
 		"@workspace/typescript-config": "workspace:^",
+		"esbuild": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},

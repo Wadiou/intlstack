@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,137 +10,103 @@ export type Violation = {
 	message: string;
 };
 
-/** Packages the core must never import: frameworks, UI libraries and tooling. */
-const bannedPackages = [
-	"react",
-	"react-dom",
-	"react-native",
-	"solid-js",
-	"next",
-	"react-router",
-	"vite",
-	"eslint",
-	"@tanstack/",
-];
+/** The folders of `src/`, each with the ones it may import. A new folder is added here first. */
+const folders = new Map<string, readonly string[]>([
+	["core", []],
+	["locales", ["core"]],
+	["formats", ["core", "locales"]],
+	["messages", ["core", "locales", "formats"]],
+	["routing", ["core", "locales", "formats"]],
+]);
 
-/** Globals that only exist on some runtimes. React Native Hermes has none of them. */
-const bannedGlobals = [
-	{ pattern: /\bprocess\./u, name: "process" },
-	{ pattern: /\bBuffer\b/u, name: "Buffer" },
-	{ pattern: /\b__dirname\b/u, name: "__dirname" },
-	{ pattern: /\brequire\(/u, name: "require()" },
-];
+/** The public entry. It may import every folder, and no folder may import it. */
+const entry = "index.ts";
 
-/** Which folders of `src/` each folder may not import. `messages` and `routing` stay independent. */
-const bannedFolders: Record<string, string[]> = {
-	shared: ["messages", "routing"],
-	messages: ["routing"],
-	routing: ["messages"],
-};
+/** Not on every runtime. React Native Hermes has none of them. */
+const runtimeGlobals = /\b(?:process\.|Buffer\b|__dirname\b|require\()/gu;
+const imports =
+	/\bfrom\s*["'](?<from>[^"']+)["']|\bimport\s*\(?\s*["'](?<bare>[^"']+)["']/gu;
+const comments = /\/\*[\s\S]*?\*\/|(?<=^|[^:])\/\/[^\n]*/gmu;
 
-const nodeBuiltins = new Set(builtinModules);
-const importPattern =
-	/(?:^|\s)(?:import|export)\b[^'"]*?from\s*['"](?<from>[^'"]+)['"]|import\(\s*['"](?<dynamic>[^'"]+)['"]\s*\)|(?:^|\s)import\s*['"](?<bare>[^'"]+)['"]/gu;
-
-function isNodeBuiltin(specifier: string): boolean {
-	return specifier.startsWith("node:") || nodeBuiltins.has(specifier);
-}
-
-function isBannedPackage(specifier: string): boolean {
-	return bannedPackages.some((banned) =>
-		banned.endsWith("/")
-			? specifier.startsWith(banned)
-			: specifier === banned || specifier.startsWith(`${banned}/`),
-	);
-}
-
-/** The top folder under `src/` that a path belongs to. */
+/** The part of a path right under `src/`: a folder, or a file such as `index.ts`. */
 function folderOf(file: string): string {
 	return file.split("/")[1] ?? "";
 }
 
-/** Remove comments so a word in a comment is not read as code. Keeps line numbers. */
-function stripComments(source: string): string {
-	return source
-		.replaceAll(/\/\*[\s\S]*?\*\//gu, (match) =>
-			match.replaceAll(/[^\n]/gu, " "),
-		)
-		.replaceAll(/(?<before>^|[^:])\/\/.*$/gmu, "$<before>");
+/** The rule an import breaks, with the reason, or `undefined` when it is fine. */
+function checkImport(
+	specifier: string,
+	file: string,
+): Pick<Violation, "rule" | "message"> | undefined {
+	if (specifier.startsWith("node:") || builtinModules.includes(specifier)) {
+		return {
+			rule: "no-node-builtins",
+			message: `"${specifier}" only exists in Node`,
+		};
+	}
+	if (!specifier.startsWith(".")) {
+		return {
+			rule: "no-packages",
+			message: `"${specifier}" would be a runtime dependency`,
+		};
+	}
+	const own = folderOf(file);
+	const target = folderOf(path.posix.join(path.posix.dirname(file), specifier));
+	if (own === entry || own === target || folders.get(own)?.includes(target)) {
+		return undefined;
+	}
+	return {
+		rule: "folder-direction",
+		message: `"${own}" may not import "${target}"`,
+	};
 }
 
-function checkImport(specifier: string, file: string): [string, string] | null {
-	if (isNodeBuiltin(specifier)) {
-		return ["no-node-builtins", `imports the Node built-in "${specifier}"`];
-	}
-	if (isBannedPackage(specifier)) {
-		return [
-			"no-framework-imports",
-			`imports "${specifier}", which belongs to another package`,
-		];
-	}
-	if (specifier.startsWith(".")) {
-		const target = folderOf(
-			path.posix.join(path.posix.dirname(file), specifier),
-		);
-		if (bannedFolders[folderOf(file)]?.includes(target)) {
-			return [
-				"no-cross-folder",
-				`"${folderOf(file)}" must not import "${target}"`,
-			];
-		}
-	}
-	return null;
-}
-
-/** Find the rule violations in one source file. `file` is relative to the package, like `src/x/y.ts`. */
+/** Finds the broken rules in one file. `file` is relative to the package, like `src/core/a.ts`. */
 export function findViolations(source: string, file: string): Violation[] {
-	const violations: Violation[] = [];
-	const lines = stripComments(source).split("\n");
+	const folder = folderOf(file);
+	if (folder !== entry && !folders.has(folder)) {
+		const message = `"${folder}" is not a known folder, name it by feature and add it to the list`;
+		return [{ file, line: 1, rule: "unknown-folder", message }];
+	}
 
-	for (const [index, text] of lines.entries()) {
-		const line = index + 1;
-		for (const match of text.matchAll(importPattern)) {
-			const { from, dynamic, bare } = match.groups ?? {};
-			const problem = checkImport(from ?? dynamic ?? bare ?? "", file);
-			if (problem) {
-				violations.push({ file, line, rule: problem[0], message: problem[1] });
-			}
+	// Blank comments out, so their words are not read as code and lines keep their number.
+	const code = source.replaceAll(comments, (text) =>
+		text.replaceAll(/[^\n]/gu, " "),
+	);
+	const lineAt = (index: number) => code.slice(0, index).split("\n").length;
+	const violations: Violation[] = [];
+
+	for (const match of code.matchAll(imports)) {
+		const specifier = match.groups?.from ?? match.groups?.bare ?? "";
+		const problem = checkImport(specifier, file);
+		if (problem) {
+			violations.push({ file, line: lineAt(match.index), ...problem });
 		}
-		for (const { pattern, name } of bannedGlobals) {
-			if (pattern.test(text)) {
-				violations.push({
-					file,
-					line,
-					rule: "no-runtime-globals",
-					message: `uses ${name}, which is not on every runtime`,
-				});
-			}
-		}
+	}
+	for (const match of code.matchAll(runtimeGlobals)) {
+		violations.push({
+			file,
+			line: lineAt(match.index),
+			rule: "no-runtime-globals",
+			message: `"${match[0]}" is not on every runtime`,
+		});
 	}
 	return violations;
 }
 
-function listSourceFiles(dir: string): string[] {
-	return readdirSync(dir).flatMap((name) => {
-		const entry = path.join(dir, name);
-		if (statSync(entry).isDirectory()) return listSourceFiles(entry);
-		return entry.endsWith(".ts") && !entry.endsWith(".d.ts") ? [entry] : [];
-	});
-}
-
 function main(): void {
 	const root = fileURLToPath(new URL("../", import.meta.url));
-	const violations = listSourceFiles(path.join(root, "src")).flatMap((file) =>
-		findViolations(readFileSync(file, "utf-8"), path.relative(root, file)),
+	const files = readdirSync(path.join(root, "src"), { recursive: true })
+		.map((name) => path.posix.join("src", String(name)))
+		.filter((name) => name.endsWith(".ts") && !name.endsWith(".spec.ts"));
+	const violations = files.flatMap((file) =>
+		findViolations(readFileSync(path.join(root, file), "utf-8"), file),
 	);
-	for (const v of violations) {
-		console.error(`${v.file}:${v.line} ${v.rule}: ${v.message}`);
+	for (const { file, line, rule, message } of violations) {
+		console.error(`${file}:${line} ${rule}: ${message}`);
 	}
-	if (violations.length > 0) {
-		console.error(`\n${violations.length} boundary violation(s)`);
-		process.exit(1);
-	}
-	console.log("boundaries: ok");
+	if (violations.length > 0) process.exit(1);
+	console.log(`boundaries: ${files.length} file(s) ok`);
 }
 
 if (process.argv[1] === import.meta.filename) main();

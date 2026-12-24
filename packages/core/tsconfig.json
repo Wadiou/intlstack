@@ -4,7 +4,8 @@
 		"types": ["node"],
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
-		"rootDir": "."
+		"rootDir": ".",
+		"resolveJsonModule": true
 	},
-	"include": ["scripts", "src", "test", "vitest.config.ts"]
+	"include": ["scripts", "src", "tests", "vitest.config.ts"]
 }

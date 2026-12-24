@@ -38,4 +38,14 @@ export default defineConfig({
 		// Off for good: `type` aliases are used in place of `interface`.
 		"typescript/consistent-type-definitions": "off",
 	},
+	overrides: [
+		{
+			files: ["**/*.spec.ts"],
+			plugins: ["vitest"],
+			rules: {
+				// Off for good: specs are named `.spec.ts` and sit beside the code they test.
+				"vitest/consistent-test-filename": "off",
+			},
+		},
+	],
 });
