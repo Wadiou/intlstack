@@ -1,5 +1,5 @@
 /**
- * Release rules while the project stays in 0.x.
+ * Release rules. The project stays in 0.x.
  *
  * - A breaking change bumps the minor, never the major, so `1.0.0` is never reached by accident.
  * - A feature, fix, performance change or refactor bumps the patch.
