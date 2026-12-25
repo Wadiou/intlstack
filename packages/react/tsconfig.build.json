@@ -1,0 +1,16 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"target": "es2020",
+		"lib": ["es2020"],
+		"noEmit": false,
+		"declaration": true,
+		"outDir": "dist",
+		"rootDir": "src",
+		"rewriteRelativeImportExtensions": true,
+		"verbatimModuleSyntax": true,
+		"paths": {}
+	},
+	"include": ["src"],
+	"exclude": ["src/**/*.spec.tsx", "src/**/*.tst.ts"]
+}
