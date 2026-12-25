@@ -44,6 +44,30 @@ describe("the language in a cookie", () => {
 	});
 });
 
+describe("saving the language in a cookie", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	const saved = "LOCALE=pt-BR; Path=/; Max-Age=31536000; SameSite=Lax";
+
+	it("is a header of the answer, on a server", () => {
+		const setCookie = vi.fn<(cookie: string) => void>();
+		void cookie().server.write("pt-BR", { request: request(), setCookie });
+
+		expect(setCookie.mock.calls).toStrictEqual([[saved]]);
+	});
+
+	it("goes to the page, in a browser", () => {
+		const document = { cookie: "" };
+		vi.stubGlobal("document", document);
+		void cookie().client.write("pt-BR");
+
+		expect(document.cookie).toBe(saved);
+		expect(cookie().client.read()).toBe("pt-BR");
+	});
+});
+
 describe("the language in a cookie, in a browser", () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();

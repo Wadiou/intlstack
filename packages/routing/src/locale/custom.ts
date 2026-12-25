@@ -1,7 +1,7 @@
 import type { Persist } from "./locale.types.ts";
 
 /**
- * Finds the language in a place of the app, such as the account of a reader.
+ * Saves the language in a place of the app, such as the account of a reader.
  *
  * Both sides are asked for, so none is forgotten. Write `false` for one that does not exist.
  *
@@ -11,14 +11,16 @@ import type { Persist } from "./locale.types.ts";
  * const account = custom({
  * 	server: {
  * 		read: ({ request }) => getUserLocale(request),
+ * 		write: (locale, { request }) => setUserLocale(request, locale),
  * 	},
  * 	client: {
  * 		read: () => currentUser.locale,
+ * 		write: (locale) => api.updateLocale(locale),
  * 	},
  * });
  * ```
  *
- * @param place - How it is read, on each side
+ * @param place - How it is read and written, on each side
  * @returns The place, for `persist`
  */
 export function custom(place: Persist): Persist {

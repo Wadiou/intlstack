@@ -74,7 +74,7 @@ describe("the language of a request", () => {
 const down = () => Promise.reject(new Error("The database is down"));
 
 const onServer = (read: () => Promise<string | undefined>) =>
-	custom({ server: { read }, client: false });
+	custom({ server: { read, write: () => {} }, client: false });
 
 describe("the places of the app", () => {
 	const account = onServer(() => Promise.resolve("pt-BR"));
@@ -110,7 +110,10 @@ describe("the places of the app", () => {
 	});
 
 	it("are skipped on a server when they only exist in the browser", async () => {
-		const storage = custom({ server: false, client: { read: () => "pt-BR" } });
+		const storage = custom({
+			server: false,
+			client: { read: () => "pt-BR", write: () => {} },
+		});
 
 		await expect(
 			find("/", { cookie: "LOCALE=ar" }, { persist: [storage, cookie()] }),

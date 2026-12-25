@@ -1,7 +1,9 @@
 import type { PersistClient, PersistServer } from "./locale.types.ts";
 
-/** The page, in a browser. Its `cookie` has all cookies, as one text. */
-declare const document: { readonly cookie: string };
+/** The page, in a browser. Reading `cookie` gives all cookies, and setting it writes one. */
+declare const document: { cookie: string };
+
+const year = 365 * 24 * 60 * 60;
 
 /**
  * Settings of the cookie.
@@ -18,7 +20,7 @@ export type CookieSettings = {
 };
 
 /**
- * Reads the language a reader chose from a cookie.
+ * Saves the language a reader chose in a cookie, for a year.
  *
  * **Example** (A cookie with another name)
  *
@@ -56,11 +58,21 @@ export function cookie(settings: CookieSettings = {}): {
 		}
 	};
 
+	// Writes one cookie: "LOCALE=fr; Path=/; Max-Age=31536000; SameSite=Lax".
+	const write = (locale: string) =>
+		`${start}${encodeURIComponent(locale)}; Path=/; Max-Age=${year}; SameSite=Lax`;
+
 	return {
 		// On the server, the cookies are in the request. In the browser, they are in the page.
 		server: {
 			read: ({ request }) => read(request.headers.get("cookie") ?? ""),
+			write: (locale, { setCookie }) => setCookie(write(locale)),
 		},
-		client: { read: () => read(document.cookie) },
+		client: {
+			read: () => read(document.cookie),
+			write: (locale) => {
+				document.cookie = write(locale);
+			},
+		},
 	};
 }

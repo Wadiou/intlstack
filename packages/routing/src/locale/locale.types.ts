@@ -53,6 +53,7 @@ export type Awaitable<Value> = Value | Promise<Value>;
  * ```ts
  * const server: PersistServer = {
  * 	read: ({ request }) => getUserLocale(request),
+ * 	write: (locale, { request }) => setUserLocale(request, locale),
  * };
  * ```
  */
@@ -61,6 +62,14 @@ export type PersistServer = {
 	readonly read: (context: {
 		readonly request: RoutingRequest;
 	}) => Awaitable<string | undefined>;
+	/** Saves a locale. `setCookie` adds a `Set-Cookie` header to the answer, for a place that is a cookie. */
+	readonly write: (
+		locale: string,
+		context: {
+			readonly request: RoutingRequest;
+			readonly setCookie: (cookie: string) => void;
+		},
+	) => Awaitable<void>;
 };
 
 /**
@@ -71,12 +80,15 @@ export type PersistServer = {
  * ```ts
  * const client: PersistClient = {
  * 	read: () => localStorage.getItem("locale") ?? undefined,
+ * 	write: (locale) => localStorage.setItem("locale", locale),
  * };
  * ```
  */
 export type PersistClient = {
 	/** Gives the locale that was saved. One that the app does not have is skipped. */
 	readonly read: () => Awaitable<string | undefined>;
+	/** Saves a locale. */
+	readonly write: (locale: string) => Awaitable<void>;
 };
 
 /**
@@ -85,7 +97,10 @@ export type PersistClient = {
  * **Example** (A place that is only on the server)
  *
  * ```ts
- * const place: Persist = { server: { read: () => "fr" }, client: false };
+ * const place: Persist = {
+ * 	server: { read: () => "fr", write: () => undefined },
+ * 	client: false,
+ * };
  * ```
  */
 export type Persist = {
