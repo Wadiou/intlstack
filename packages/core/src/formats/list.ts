@@ -1,12 +1,15 @@
 import type { FormatList, Formats } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
 
-/** The kinds of list `Intl` knows, under the names it gives them. */
-const intlStyles = {
+/** The built-in styles: the kinds of list `Intl` knows. */
+const listStyles = {
 	conjunction: { type: "conjunction" },
 	disjunction: { type: "disjunction" },
 	unit: { type: "unit" },
 } satisfies Record<string, Intl.ListFormatOptions>;
+
+/** The name of a built-in style for lists. */
+export type ListStyleName = keyof typeof listStyles;
 
 /**
  * Creates the list format of one locale.
@@ -32,7 +35,7 @@ export function createListFormat(
 ): FormatList {
 	return createStyledFormat<Intl.ListFormatOptions, readonly string[]>({
 		locale,
-		styles: { ...intlStyles, ...styles },
+		styles: { ...listStyles, ...styles },
 		unnamed: "conjunction",
 		build: (options) => {
 			const format = new Intl.ListFormat(locale, options);

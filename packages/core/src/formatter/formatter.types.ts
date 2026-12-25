@@ -1,4 +1,5 @@
 import type { Config } from "../config/config.types.ts";
+import type { DateStyleName } from "../formats/date.ts";
 import type {
 	FormatDate,
 	FormatDateRange,
@@ -7,24 +8,24 @@ import type {
 	FormatRelativeTime,
 	Formats,
 } from "../formats/formats.types.ts";
+import type { ListStyleName } from "../formats/list.ts";
+import type { NumberStyleName } from "../formats/number.ts";
+import type { RelativeTimeStyleName } from "../formats/relative-time.ts";
 
 /** The names of the styles an app has of one kind. */
 type StyleName<Styles> = keyof NonNullable<Styles> & string;
-
-/** The style names every app has for dates and times. */
-type IcuStyle = "short" | "medium" | "long" | "full";
 
 /** Writes values in one language, outside a message. `F` is the styles of the app. */
 export type Formatter<F extends Formats = Formats> = {
 	/** Writes a number. Without a style, it is a plain number. */
 	readonly number: (
 		value: number | bigint,
-		style?: "integer" | "percent" | StyleName<F["number"]>,
+		style?: NumberStyleName | StyleName<F["number"]>,
 	) => string;
 	/** Writes a date. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly date: (
 		value: Date | number,
-		style?: IcuStyle | StyleName<F["date"]>,
+		style?: DateStyleName | StyleName<F["date"]>,
 	) => string;
 	/**
 	 * Writes two dates, such as "Jan 5 – 8, 2026". What they share is written once.
@@ -34,17 +35,17 @@ export type Formatter<F extends Formats = Formats> = {
 	readonly dateRange: (
 		start: Date | number,
 		end: Date | number,
-		style?: IcuStyle | StyleName<F["date"]>,
+		style?: DateStyleName | StyleName<F["date"]>,
 	) => string;
 	/** Writes a time. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly time: (
 		value: Date | number,
-		style?: IcuStyle | StyleName<F["time"]>,
+		style?: DateStyleName | StyleName<F["time"]>,
 	) => string;
 	/** Writes a list, such as "a, b, and c". `disjunction` says "or", and `unit` only separates. */
 	readonly list: (
 		items: readonly string[],
-		style?: "conjunction" | "disjunction" | "unit" | StyleName<F["list"]>,
+		style?: ListStyleName | StyleName<F["list"]>,
 	) => string;
 	/**
 	 * Writes how far a date is from `now`, such as "3 days ago". Numbers are milliseconds.
@@ -54,7 +55,7 @@ export type Formatter<F extends Formats = Formats> = {
 	readonly relativeTime: (
 		date: Date | number,
 		now: Date | number,
-		style?: "long" | "short" | "narrow" | StyleName<F["relativeTime"]>,
+		style?: RelativeTimeStyleName | StyleName<F["relativeTime"]>,
 	) => string;
 };
 

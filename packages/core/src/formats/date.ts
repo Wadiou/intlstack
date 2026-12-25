@@ -15,41 +15,41 @@ type DateFormatOptions = {
 	readonly styles?: Readonly<Record<string, DateStyle>> | undefined;
 };
 
-/** The style names of ICU, which are also those of `Intl`. */
-type IcuStyle = "short" | "medium" | "long" | "full";
-
-/** The ICU styles of a date. */
+/** The built-in styles of a date. ICU and `Intl` have the same ones. */
 const dateStyles = {
 	short: { dateStyle: "short" },
 	medium: { dateStyle: "medium" },
 	long: { dateStyle: "long" },
 	full: { dateStyle: "full" },
-} satisfies Record<IcuStyle, Intl.DateTimeFormatOptions>;
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
 
-/** The ICU styles of a time. */
+/** The name of a built-in style for dates and times. */
+export type DateStyleName = keyof typeof dateStyles;
+
+/** The built-in styles of a time. */
 const timeStyles = {
 	short: { timeStyle: "short" },
 	medium: { timeStyle: "medium" },
 	long: { timeStyle: "long" },
 	full: { timeStyle: "full" },
-} satisfies Record<IcuStyle, Intl.DateTimeFormatOptions>;
+} satisfies Record<DateStyleName, Intl.DateTimeFormatOptions>;
 
 /**
- * Creates a date or time format, which differ only in their ICU styles.
+ * Creates a date or time format, which differ only in their built-in styles.
  *
  * @param locale - Locale to format for
  * @param options - Time zone and styles of the app
- * @param icuStyles - The ICU styles
+ * @param builtIn - The built-in styles
  * @returns The format function
  */
 function createFormat(
 	locale: string,
 	options: DateFormatOptions,
-	icuStyles: Record<IcuStyle, Intl.DateTimeFormatOptions>,
+	builtIn: Record<DateStyleName, Intl.DateTimeFormatOptions>,
 ): FormatDate {
 	return createStyledFormat<Intl.DateTimeFormatOptions, Date | number>({
 		locale,
-		styles: { ...icuStyles, ...options.styles },
+		styles: { ...builtIn, ...options.styles },
 		unnamed: "medium",
 		build: (style) => {
 			const format = new Intl.DateTimeFormat(locale, {
