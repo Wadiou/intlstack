@@ -1,11 +1,12 @@
-import type { Behaviour, ProblemContext } from "../../config/config.types.ts";
+import type { Behaviour } from "../../config/config.types.ts";
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import { findMessage } from "../catalogs/find-message.ts";
-import type { Values } from "../formatting/formatting.types.ts";
-import type { LoadedMessages, Translate } from "./translator.types.ts";
-
-/** Writes the text of a message, with its values, in one locale. */
-export type WriteMessage = (message: string, values: Values) => string;
+import type { RichValues, Values } from "../formatting/formatting.types.ts";
+import type {
+	LoadedMessages,
+	MessageWriter,
+	Translate,
+} from "./translator.types.ts";
 
 /** What the translate function works with. */
 type TranslateParts<L extends string> = Pick<
@@ -18,8 +19,10 @@ type TranslateParts<L extends string> = Pick<
 	readonly chain: readonly L[];
 	/** The messages of the app. A locale can be absent. */
 	readonly messages: LoadedMessages<L>;
+	/** A group to look in, or nothing for all messages. */
+	readonly namespace?: string | undefined;
 	/** Gives the writer of a locale. */
-	readonly formatOf: (locale: L) => WriteMessage;
+	readonly writerOf: (locale: L) => MessageWriter;
 };
 
 /**
@@ -32,39 +35,66 @@ type TranslateParts<L extends string> = Pick<
  *
  * @internal
  * @param parts - What it works with
- * @returns The function
+ * @returns The function, with `has` and `rich`
  */
-export function createTranslate<L extends string>(
+export function createTranslate<L extends string, Key extends string>(
 	parts: TranslateParts<L>,
-): Translate {
-	const { locale, chain, messages, formatOf, onError, onMissing } = parts;
+): Translate<Key> {
+	const { locale, chain, messages, namespace, writerOf } = parts;
+	const pathOf = (key: string) =>
+		namespace === undefined ? key : `${namespace}.${key}`;
 
-	const report = (key: string, error: IntlstackError): string => {
-		const context: ProblemContext = { key, locale };
-		onError(error, context);
-		return onMissing({ ...context, error });
-	};
-
-	return (key, values = {}) => {
+	const find = (path: string) => {
 		for (const candidate of chain) {
 			const known: LoadedMessages<L>[L] = messages[candidate];
-			const message = known && findMessage(known, key);
-			if (message !== undefined) {
-				try {
-					return formatOf(candidate)(message, values);
-				} catch (error) {
-					return report(
-						key,
-						error instanceof IntlstackError
-							? error
-							: new IntlstackError("FORMAT_FAILED", {
-									detail: key,
-									cause: error,
-								}),
-					);
-				}
-			}
+			const message = known && findMessage(known, path);
+			if (message !== undefined) return { locale: candidate, message };
 		}
-		return report(key, new IntlstackError("MISSING_MESSAGE", { detail: key }));
 	};
+
+	const report = (path: string, problem: unknown): string => {
+		const error =
+			problem instanceof IntlstackError
+				? problem
+				: new IntlstackError("FORMAT_FAILED", { detail: path, cause: problem });
+		const context = { key: path, locale };
+		parts.onError(error, context);
+		return parts.onMissing({ ...context, error });
+	};
+
+	// Finds a message and writes it, or gives what to show instead.
+	const attempt = <Result>(
+		key: string,
+		write: (writer: MessageWriter, message: string) => Result,
+	): Result | { readonly instead: string } => {
+		const path = pathOf(key);
+		const found = find(path);
+		if (!found) {
+			const error = new IntlstackError("MISSING_MESSAGE", { detail: path });
+			return { instead: report(path, error) };
+		}
+		try {
+			return write(writerOf(found.locale), found.message);
+		} catch (error) {
+			return { instead: report(path, error) };
+		}
+	};
+
+	const translate = (key: Key, values: Values = {}): string => {
+		const text = attempt(key, (writer, message) =>
+			writer.write(message, values),
+		);
+		return typeof text === "string" ? text : text.instead;
+	};
+	const has = (key: string): key is Key => find(pathOf(key)) !== undefined;
+	const rich = <T = never>(
+		key: Key,
+		values: RichValues<T> = {},
+	): readonly (string | T)[] => {
+		const written = attempt(key, (writer, message) =>
+			writer.writeRich(message, values),
+		);
+		return "instead" in written ? [written.instead] : written;
+	};
+	return Object.assign(translate, { has, rich });
 }
