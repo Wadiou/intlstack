@@ -1,7 +1,6 @@
-import type { Behaviour } from "../config/config.types.ts";
-import { createDateFormat, createTimeFormat } from "../formats/date.ts";
-import { createNumberFormat } from "../formats/number.ts";
+import { type FormatSettings, perLocale } from "../config/per-locale.ts";
 import { createPluralSelect } from "../formats/plural.ts";
+import { localeFormats } from "../formatter/formatter.wiring.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import type {
 	MessageGroup,
@@ -26,14 +25,6 @@ import type {
 const syntax = /[{']/u;
 /** The same, when tags are read. */
 const richSyntax = /[{'<]/u;
-
-/**
- * The writers of each config, by locale.
- *
- * An app has one config and makes a translator for every request, so what was parsed and built is kept with
- * the config, and freed with it.
- */
-const writers = new WeakMap<object, Map<string, MessageWriter>>();
 
 /**
  * Creates a parser that keeps what it parsed.
@@ -65,13 +56,10 @@ function createParser(
  */
 export function createMessageWriter(
 	locale: string,
-	options: Partial<Pick<Behaviour, "formats" | "timeZone">> = {},
+	options: FormatSettings = {},
 ): MessageWriter {
-	const { formats = {}, timeZone } = options;
 	const messageFormats: MessageFormats = {
-		number: createNumberFormat(locale, formats.number),
-		date: createDateFormat(locale, { timeZone, styles: formats.date }),
-		time: createTimeFormat(locale, { timeZone, styles: formats.time }),
+		...localeFormats(options, locale),
 		plural: createPluralSelect(locale),
 	};
 	const parse = createParser(false);
@@ -89,29 +77,10 @@ export function createMessageWriter(
 	};
 }
 
-/**
- * Finds the writer of a locale, or makes it the first time.
- *
- * @param config - Config of the app
- * @param locale - One of its locales
- * @returns The writer
- */
-function writerOf(
-	config: Pick<Behaviour, "formats" | "timeZone">,
-	locale: string,
-): MessageWriter {
-	let byLocale = writers.get(config);
-	if (!byLocale) {
-		byLocale = new Map();
-		writers.set(config, byLocale);
-	}
-	let writer = byLocale.get(locale);
-	if (!writer) {
-		writer = createMessageWriter(locale, config);
-		byLocale.set(locale, writer);
-	}
-	return writer;
-}
+/** Gives the writer of a locale, with what it already parsed. */
+const writerOf = perLocale((config, locale) =>
+	createMessageWriter(locale, config),
+);
 
 /**
  * Creates the function that gives the texts of an app in one language.
