@@ -1,6 +1,20 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 
-/** A position in a message that only moves forward. */
+/**
+ * A position in a message that only moves forward.
+ *
+ * **Example** (Reading a greeting)
+ *
+ * ```ts
+ * const reader: Reader = createReader("Hi {name}");
+ *
+ * reader.next(); // => "H"
+ * reader.peek(); // => "i"
+ * reader.skip("i {"); // => true
+ * reader.take(/[a-z]+/uy); // => "name"
+ * reader.done(); // => false
+ * ```
+ */
 export type Reader = {
 	/** Whether the whole message was read. */
 	readonly done: () => boolean;
@@ -22,6 +36,16 @@ export type Reader = {
 
 /**
  * Creates a reader at the start of a message.
+ *
+ * **Example** (A name that is missing)
+ *
+ * ```ts
+ * const reader = createReader("Hi {}");
+ *
+ * reader.skip("Hi {"); // => true
+ * reader.sees("}"); // => true
+ * reader.fail("expected a name"); // throws INVALID_MESSAGE: expected a name at 4
+ * ```
  *
  * @internal
  * @param message - Text of the message

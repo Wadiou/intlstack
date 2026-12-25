@@ -9,6 +9,13 @@ import type { Reader } from "./reader.ts";
  * starts text that is not read as code, up to the next single one. Anywhere else it is an ordinary character,
  * so `don't` needs nothing special. Quoted text that is never closed runs to the end of the message.
  *
+ * **Example** (Quoted text, and the end of `don't`)
+ *
+ * ```ts
+ * readApostrophe(createReader("'{name}'"), "{}"); // => "{name}"
+ * readApostrophe(createReader("'t"), "{}"); // => "'"
+ * ```
+ *
  * @internal
  * @param reader - Reader placed on the apostrophe
  * @param syntax - The characters that mean something here, such as `{}`
