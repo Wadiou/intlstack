@@ -38,6 +38,8 @@ export type ErrorCode =
 	| "INVALID_PREFIX"
 	/** Two locales have the same prefix. */
 	| "DUPLICATE_PREFIX"
+	/** `persist` is empty, and with the prefix `never` the URL does not keep the language either. */
+	| "NO_PERSIST"
 	/** A place of `persist` could not be read or written, such as a database. See `cause`. */
 	| "PERSIST_FAILED"
 	/** A guess of `infer` failed. See `cause`. */
