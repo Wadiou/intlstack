@@ -37,15 +37,7 @@ function findCase(
  * An exact case such as `=0` compares the number itself. The category, such as `one`, is that of the number
  * minus the offset, which is also what `#` shows. A select leaves `#` as it is around it.
  *
- * **Example** (Three people liked a photo, one of them named)
- *
- * ```ts
- * const [node] = parseMessage("{n, plural, offset:1 one {# more} other {# others}}");
- *
- * chooseCase(node, { n: 3 }, formats, 0).count; // => 2
- * ```
- *
- * `=3` is tried first, then the category of 2, which is `other` in English.
+ * With `{n, plural, offset:1 ...}` and 3, `=3` is tried first, then the category of 2, which is `other` in English.
  *
  * @internal
  * @param node - The plural or select
