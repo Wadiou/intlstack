@@ -7,9 +7,10 @@ export default {
 			"always",
 			[
 				"core",
+				"locales",
 				"routing",
 				"messages",
-				"formatters",
+				"formats",
 				"adapters",
 				"react",
 				"solid",
