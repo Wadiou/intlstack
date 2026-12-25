@@ -1,3 +1,8 @@
+import type {
+	DateOptions,
+	NumberOptions,
+} from "../core/intl/intl-options.types.ts";
+
 /** What a style function is told, besides the value. */
 export type StyleContext = {
 	/** The locale the text is written in. */
@@ -6,12 +11,12 @@ export type StyleContext = {
 
 /** How a number is written: `Intl` options, or a function of the app. */
 export type NumberStyle =
-	| Intl.NumberFormatOptions
+	| NumberOptions
 	| ((value: number | bigint, context: StyleContext) => string);
 
 /** How a date or time is written: `Intl` options, or a function of the app. A number is milliseconds. */
 export type DateStyle =
-	| Intl.DateTimeFormatOptions
+	| DateOptions
 	| ((value: Date | number, context: StyleContext) => string);
 
 /** How a list is written: `Intl` options, or a function of the app. */
