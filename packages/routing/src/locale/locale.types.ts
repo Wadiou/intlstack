@@ -115,16 +115,16 @@ export type Persist = {
  *
  * ```ts
  * const country: Infer = {
- * 	read: ({ headers }) =>
- * 		headers.get("x-country") === "BR" ? "pt-BR" : undefined,
+ * 	read: ({ request }) =>
+ * 		request.headers.get("x-country") === "BR" ? "pt-BR" : undefined,
  * };
  * ```
  */
 export type Infer = {
 	/** Gives the languages the reader wants, best first. The closest one of the app is used. */
-	readonly read: (
-		request: RoutingRequest,
-	) => Awaitable<string | readonly string[] | undefined>;
+	readonly read: (context: {
+		readonly request: RoutingRequest;
+	}) => Awaitable<string | readonly string[] | undefined>;
 };
 
 /**

@@ -61,7 +61,7 @@ export async function findPreferredLocale<Locale extends string>(
 	for (const guess of places.infer) {
 		// ["fr-CA", "en"] from the browser. A guess of the app can also be one text, such as "fr".
 		const wanted = await attempt(config, "INFER_FAILED", () =>
-			guess.read(request),
+			guess.read({ request }),
 		);
 		const list = typeof wanted === "string" ? [wanted] : (wanted ?? []);
 		// "fr-CA" gets "fr", because it is the closest one the app has.

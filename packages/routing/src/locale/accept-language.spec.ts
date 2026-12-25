@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { acceptLanguage } from "./accept-language.ts";
 
 const read = (header?: string) =>
-	acceptLanguage().read(
-		new Request("https://shop.test/", {
+	acceptLanguage().read({
+		request: new Request("https://shop.test/", {
 			headers: header === undefined ? {} : { "accept-language": header },
 		}),
-	);
+	});
 
 describe("the languages of a browser", () => {
 	it.each([

@@ -14,17 +14,19 @@ const weight = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/u;
  * ```ts
  * const headers = new Headers({ "accept-language": "zh-TW,zh;q=0.9,en;q=0.8" });
  *
- * acceptLanguage().read({ url: "/", headers }); // => ["zh-TW", "zh", "en"]
+ * acceptLanguage().read({ request: { url: "/", headers } }); // => ["zh-TW", "zh", "en"]
  * ```
  *
  * @returns The guess, for `infer`
  */
 export function acceptLanguage(): {
-	readonly read: (request: RoutingRequest) => readonly string[];
+	readonly read: (context: {
+		readonly request: RoutingRequest;
+	}) => readonly string[];
 } {
 	return {
-		read: ({ headers }) =>
-			(headers.get("accept-language") ?? "")
+		read: ({ request }) =>
+			(request.headers.get("accept-language") ?? "")
 				// "fr;q=0.8,en" becomes "fr;q=0.8" and "en".
 				.split(",", most)
 				.map((part) => {
