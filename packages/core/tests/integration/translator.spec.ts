@@ -106,6 +106,87 @@ describe(createTranslator, () => {
 	});
 });
 
+const link = (children: readonly (string | URL)[]) =>
+	new URL(`https://example.com/${children.length}`);
+const strong = (children: readonly string[]) =>
+	`<strong>${children.join("")}</strong>`;
+
+describe("rich text", () => {
+	const rich = {
+		en: {
+			terms: "Read <link>the <b>terms</b></link>, {name}",
+			html: "<b>{name}</b>",
+			left: "{n, plural, one {<b>#</b> item} other {<b>#</b> items}} left",
+		},
+	};
+	const t = createTranslator({ config, locale: "en", messages: rich });
+
+	it("gives parts that any framework can use", () => {
+		expect(
+			t.rich("terms", {
+				name: "Sam",
+				link,
+				b: () => new URL("https://b.example"),
+			}),
+		).toStrictEqual(["Read ", new URL("https://example.com/2"), ", Sam"]);
+	});
+
+	it("can also make text, such as HTML", () => {
+		expect(t.rich("left", { n: 1200, b: strong }).join("")).toBe(
+			"<strong>1,200</strong> items left",
+		);
+	});
+
+	it("leaves tags as they are in plain text", () => {
+		expect(t("html", { name: "Sam" })).toBe("<b>Sam</b>");
+	});
+});
+
+describe("groups", () => {
+	const t = createTranslator({
+		config,
+		locale: "en",
+		messages,
+		namespace: "cart",
+	});
+
+	it("shortens the keys", () => {
+		expect(t("items", { n: 1 })).toBe("1 item");
+		expect(t.has("items")).toBeTruthy();
+		expect(t.has("title")).toBeFalsy();
+	});
+
+	it("types the keys and the name of the group", () => {
+		expectTypeOf(t).toEqualTypeOf<Translate<"items">>();
+
+		// @ts-expect-error "basket" is not a group
+		createTranslator({ config, locale: "en", messages, namespace: "basket" });
+		// @ts-expect-error "title" is a text, not a group
+		createTranslator({ config, locale: "en", messages, namespace: "title" });
+	});
+
+	it("reaches a group inside a group", () => {
+		const deep = createTranslator({
+			config,
+			locale: "en",
+			messages: { en: { a: { b: { c: "C" } } } },
+			namespace: "a.b",
+		});
+
+		expectTypeOf(deep).toEqualTypeOf<Translate<"c">>();
+		expect(deep("c")).toBe("C");
+	});
+});
+
+describe("has", () => {
+	it("narrows any string to a key", () => {
+		const t = createTranslator({ config, locale: "en", messages });
+		const key = ["title", "nope"].join(".").slice(0, 5);
+
+		expect(t.has(key) ? t(key) : "none").toBe("Shop");
+	});
+});
+
 describe("typed keys", () => {
 	it("come from the default locale", () => {
 		const t = createTranslator({

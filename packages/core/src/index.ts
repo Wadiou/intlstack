@@ -5,6 +5,10 @@ export { IntlstackError } from "./core/errors/intlstack-error.ts";
 export type { Formats } from "./formats/formats.types.ts";
 export { hasLocale } from "./locales/has-locale.ts";
 export type { Messages } from "./messages/catalogs/catalogs.types.ts";
-export type { Values } from "./messages/formatting/formatting.types.ts";
+export type {
+	RenderTag,
+	RichValues,
+	Values,
+} from "./messages/formatting/formatting.types.ts";
 export { createTranslator } from "./messages/messages.wiring.ts";
 export type { Translate } from "./messages/translator/translator.types.ts";
