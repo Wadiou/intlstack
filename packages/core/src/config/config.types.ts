@@ -5,16 +5,18 @@ import type {
 	LocaleSettings,
 } from "../locales/locales.types.ts";
 
-/** The text a problem is about. */
+/** What a problem is about. */
 export type ProblemContext = {
-	/** Key that was asked for, such as `cart.items`. */
-	readonly key: string;
+	/** Key that was asked for, such as `cart.items`. Undefined when a formatter was used without a message. */
+	readonly key: string | undefined;
 	/** Locale that was asked for. */
 	readonly locale: string;
 };
 
 /** Everything `onMissing` is told. */
 export type MissingContext = ProblemContext & {
+	/** Key that was asked for, such as `cart.items`. */
+	readonly key: string;
 	/** What went wrong. Its code is `MISSING_MESSAGE` when no locale has the text. */
 	readonly error: IntlstackError;
 };
@@ -35,11 +37,20 @@ export type Behaviour = {
 export type Settings<
 	L extends string = string,
 	D extends L = L,
-> = LocaleSettings<L, D> & Partial<Behaviour>;
+	F extends Formats = Formats,
+> = LocaleSettings<L, D> &
+	Partial<Omit<Behaviour, "formats">> & {
+		/** The styles of the app for numbers, dates and times. */
+		readonly formats?: F;
+	};
 
 /** The checked settings of an app. Make it once, in one file, and import it where it is needed. */
-export type Config<L extends string = string, D extends L = L> = CheckedLocales<
-	L,
-	D
-> &
-	Behaviour;
+export type Config<
+	L extends string = string,
+	D extends L = L,
+	F extends Formats = Formats,
+> = CheckedLocales<L, D> &
+	Omit<Behaviour, "formats"> & {
+		/** The styles of the app for numbers, dates and times. */
+		readonly formats: F;
+	};

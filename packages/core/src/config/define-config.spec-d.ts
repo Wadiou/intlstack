@@ -42,7 +42,7 @@ describe("types of the functions of an app", () => {
 			...locales,
 			onError: (error, context) => {
 				expectTypeOf(error).toEqualTypeOf<IntlstackError>();
-				expectTypeOf(context.key).toEqualTypeOf<string>();
+				expectTypeOf(context.key).toEqualTypeOf<string | undefined>();
 				expectTypeOf(context.locale).toEqualTypeOf<string>();
 			},
 			onMissing: ({ key, locale, error }) => {

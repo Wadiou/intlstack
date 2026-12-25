@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
+import type { Formats } from "../formats/formats.types.ts";
 import type { Config } from "./config.types.ts";
 import { defineConfig } from "./define-config.ts";
 
@@ -95,7 +96,9 @@ describe("defineConfig types", () => {
 	it("keeps the locale names and the default as literals", () => {
 		const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 
-		expectTypeOf(config).toEqualTypeOf<Config<"en" | "fr", "en">>();
+		expectTypeOf(config).toEqualTypeOf<
+			Config<"en" | "fr", "en", Formats<never, never, never>>
+		>();
 	});
 
 	it("rejects a default that is not a locale", () => {

@@ -17,15 +17,20 @@ export type DateStyle =
 /**
  * The styles of the app, by the name a message uses, as in `{price, number, money}`.
  *
- * A style named like a built-in one, such as `medium`, replaces it.
+ * A style named like a built-in one, such as `medium`, replaces it. The parameters are the names of the styles
+ * of each kind.
  */
-export type Formats = {
+export type Formats<
+	NumberName extends string = string,
+	DateName extends string = string,
+	TimeName extends string = string,
+> = {
 	/** Styles for `{value, number, name}`. Built in: `integer` and `percent`. */
-	readonly number?: Readonly<Record<string, NumberStyle>>;
+	readonly number?: Readonly<Record<NumberName, NumberStyle>>;
 	/** Styles for `{value, date, name}`. Built in: `short`, `medium`, `long` and `full`. */
-	readonly date?: Readonly<Record<string, DateStyle>>;
+	readonly date?: Readonly<Record<DateName, DateStyle>>;
 	/** Styles for `{value, time, name}`. Built in: `short`, `medium`, `long` and `full`. */
-	readonly time?: Readonly<Record<string, DateStyle>>;
+	readonly time?: Readonly<Record<TimeName, DateStyle>>;
 };
 
 /** Writes a number in one locale. `style` is the name of a style. */

@@ -1,12 +1,11 @@
+import type { Formats } from "../formats/formats.types.ts";
 import { checkLocales } from "../locales/check-locales.ts";
 import type { Behaviour, Config, Settings } from "./config.types.ts";
 
 /** Every JavaScript runtime an app can use has it, but the language itself does not promise it. */
 declare const console: { readonly error: (problem: unknown) => void };
 
-const defaults: Behaviour = {
-	formats: {},
-	timeZone: undefined,
+const defaults: Pick<Behaviour, "onError" | "onMissing"> = {
 	onError: (error) => {
 		console.error(error);
 	},
@@ -18,8 +17,8 @@ const defaults: Behaviour = {
  *
  * **Details**
  *
- * This is the only place where intlstack is set up. Only the locales are required. Their names are kept as
- * literal types, so a default or fallback that is not in `locales` is a type error before it is a runtime one.
+ * This is the only place where intlstack is set up. Only the locales are required. Their names, and
+ * those of the styles, are kept as literal types, so a wrong one is a type error before it is a runtime one.
  *
  * **Example** (An app in three languages)
  *
@@ -43,12 +42,18 @@ const defaults: Behaviour = {
  * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE` or
  * `UNKNOWN_FALLBACK_LOCALE`
  */
-export function defineConfig<const L extends string, const D extends L>(
-	settings: Settings<L, D>,
-): Config<L, D> {
+export function defineConfig<
+	const L extends string,
+	const D extends L,
+	NumberName extends string = never,
+	DateName extends string = never,
+	TimeName extends string = never,
+>(
+	settings: Settings<L, D, Formats<NumberName, DateName, TimeName>>,
+): Config<L, D, Formats<NumberName, DateName, TimeName>> {
 	return Object.freeze({
 		...checkLocales(settings),
-		formats: settings.formats ?? defaults.formats,
+		formats: settings.formats ?? {},
 		timeZone: settings.timeZone,
 		onError: settings.onError ?? defaults.onError,
 		onMissing: settings.onMissing ?? defaults.onMissing,
