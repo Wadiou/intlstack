@@ -15,8 +15,7 @@ const config = defineConfig({
 		number: {
 			money: { style: "currency", currency: "EUR" },
 			bytes: (value, { locale }) => `${value} B (${locale})`,
-			// @ts-expect-error only JavaScript can forget the currency
-			broken: { style: "currency" },
+			broken: { style: "currency" } as never,
 		},
 		date: { monthOnly: { month: "long" } },
 		list: { either: { type: "disjunction" } },
