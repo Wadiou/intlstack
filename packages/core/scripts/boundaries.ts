@@ -16,7 +16,8 @@ const folders = new Map<string, readonly string[]>([
 	["locales", ["core"]],
 	["formats", ["core", "locales"]],
 	["config", ["core", "locales", "formats"]],
-	["messages", ["core", "locales", "formats", "config"]],
+	["formatter", ["core", "locales", "formats", "config"]],
+	["messages", ["core", "locales", "formats", "config", "formatter"]],
 	["routing", ["core", "locales", "config"]],
 ]);
 
