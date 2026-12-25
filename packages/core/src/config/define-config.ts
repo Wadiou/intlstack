@@ -48,9 +48,19 @@ export function defineConfig<
 	NumberName extends string = never,
 	DateName extends string = never,
 	TimeName extends string = never,
+	ListName extends string = never,
+	RelativeTimeName extends string = never,
 >(
-	settings: Settings<L, D, Formats<NumberName, DateName, TimeName>>,
-): Config<L, D, Formats<NumberName, DateName, TimeName>> {
+	settings: Settings<
+		L,
+		D,
+		Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
+	>,
+): Config<
+	L,
+	D,
+	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
+> {
 	return Object.freeze({
 		...checkLocales(settings),
 		formats: settings.formats ?? {},

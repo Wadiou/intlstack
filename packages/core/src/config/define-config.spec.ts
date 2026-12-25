@@ -97,7 +97,7 @@ describe("defineConfig types", () => {
 		const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 
 		expectTypeOf(config).toEqualTypeOf<
-			Config<"en" | "fr", "en", Formats<never, never, never>>
+			Config<"en" | "fr", "en", Formats<never, never, never, never, never>>
 		>();
 	});
 
