@@ -1,3 +1,4 @@
+export { acceptLanguage } from "./locale/accept-language.ts";
 export { cookie } from "./locale/cookie.ts";
 export type { CookieSettings } from "./locale/cookie.ts";
 export type { RoutingRequest } from "./locale/locale.types.ts";
