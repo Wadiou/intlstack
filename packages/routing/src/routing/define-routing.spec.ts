@@ -1,8 +1,9 @@
 import { defineConfig } from "intlstack";
 import { describe, expect, it } from "vitest";
 
+import { localStorage } from "../locale/local-storage.ts";
 import { defineRouting } from "./define-routing.ts";
-import type { RoutingSettings } from "./routing.types.ts";
+import type { PrefixMode, RoutingSettings } from "./routing.types.ts";
 
 const config = defineConfig({
 	locales: ["en", "ar", "pt-BR"],
@@ -267,5 +268,26 @@ describe("ignored paths", () => {
 
 		expect(localizeUrl("/menu.pdf?page=2", "ar")).toBe("/menu.pdf?page=2");
 		expect(localizeUrl("/menu", "ar")).toBe("/ar/menu");
+	});
+});
+
+describe("settings that cannot work", () => {
+	it("are refused: no language in the URL, and nowhere to save it", () => {
+		expect(() => routing({ prefix: "never", persist: [] })).toThrow(
+			expect.objectContaining({ code: "NO_PERSIST" }),
+		);
+	});
+
+	it.each<PrefixMode>(["as-needed", "always"])(
+		"are not these: with the prefix %s, the URL keeps the language",
+		(prefix) => {
+			expect(() => routing({ prefix, persist: [] })).not.toThrow();
+		},
+	);
+
+	it("are not these: a place that is only in the browser", () => {
+		expect(() =>
+			routing({ prefix: "never", persist: [localStorage()] }),
+		).not.toThrow();
 	});
 });

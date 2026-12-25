@@ -1,3 +1,5 @@
+import { IntlstackError } from "intlstack";
+
 import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
@@ -33,7 +35,7 @@ const appPath = /^\/(?!\/)/u;
  *
  * @param settings - Config, and what the app wants to change
  * @returns The functions
- * @throws `INVALID_PREFIX` or `DUPLICATE_PREFIX`
+ * @throws `INVALID_PREFIX`, `DUPLICATE_PREFIX` or `NO_PERSIST`
  */
 export function defineRouting<Locale extends string>(
 	settings: RoutingSettings<Locale>,
@@ -53,6 +55,10 @@ export function defineRouting<Locale extends string>(
 		infer: settings.infer ?? [acceptLanguage()],
 		firstVisit: settings.firstVisit ?? "redirect",
 	};
+	// The language of a reader is kept in the URL or in a place. With neither, it is lost on the next page.
+	if (prefix === "never" && usual.persist.length === 0) {
+		throw new IntlstackError("NO_PERSIST");
+	}
 
 	// The settings of a path without its language, such as "/admin/users".
 	const settingsFor = (path: string) => {
