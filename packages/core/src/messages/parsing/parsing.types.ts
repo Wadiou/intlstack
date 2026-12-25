@@ -15,6 +15,7 @@ export type MessageCase = {
  * - `number`, `date` and `time` format a value, with a style when the message names one.
  * - `select` picks a case by a value, and `plural` by a number, minus its `offset`.
  * - `count` is the `#` of a plural.
+ * - `tag` is `<name>…</name>`, which the app turns into something of its own.
  *
  * It is plain data, so a build step can produce it.
  */
@@ -38,4 +39,15 @@ export type MessageNode =
 			readonly offset: number;
 			readonly cases: readonly MessageCase[];
 	  }
-	| { readonly type: "count" };
+	| { readonly type: "count" }
+	| {
+			readonly type: "tag";
+			readonly name: string;
+			readonly nodes: readonly MessageNode[];
+	  };
+
+/** How a message is parsed. */
+export type ParseOptions = {
+	/** Whether `<b>…</b>` is a tag. It is plain text otherwise. */
+	readonly tags?: boolean;
+};

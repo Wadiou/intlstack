@@ -6,6 +6,8 @@ export type Reader = {
 	readonly done: () => boolean;
 	/** The next character, which stays unread. Empty at the end. */
 	readonly peek: () => string;
+	/** Whether this text comes next. It stays unread. */
+	readonly sees: (text: string) => boolean;
 	/** Reads one character. */
 	readonly next: () => string;
 	/** Reads this text if it comes next, and tells whether it did. */
@@ -42,6 +44,7 @@ export function createReader(message: string): Reader {
 	return {
 		done: () => position >= message.length,
 		peek: () => message.charAt(position),
+		sees: (text) => message.startsWith(text, position),
 		next: () => {
 			position += 1;
 			return message.charAt(position - 1);

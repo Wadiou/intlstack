@@ -150,3 +150,61 @@ describe("mistakes", () => {
 		expect(() => parseMessage(message)).toThrow("INVALID_MESSAGE: too deep");
 	});
 });
+
+const parseTags = (message: string) => parseMessage(message, { tags: true });
+
+// The tag rules of formatjs, which use-intl and react-intl follow.
+describe("tags, when they are asked for", () => {
+	it("reads a tag with what is inside it", () => {
+		expect(parseTags("Read <link>the {what}</link>.")).toStrictEqual([
+			text("Read "),
+			{
+				type: "tag",
+				name: "link",
+				nodes: [text("the "), { type: "value", name: "what" }],
+			},
+			text("."),
+		]);
+	});
+
+	it("reads nested, empty and self-closing tags", () => {
+		expect(parseTags("<a><b.c-1></b.c-1></a><br/><hr />")).toStrictEqual([
+			{
+				type: "tag",
+				name: "a",
+				nodes: [{ type: "tag", name: "b.c-1", nodes: [] }],
+			},
+			{ type: "tag", name: "br", nodes: [] },
+			{ type: "tag", name: "hr", nodes: [] },
+		]);
+	});
+
+	it("allows spaces before the end of a tag", () => {
+		expect(parseTags("<b >x</b >")).toStrictEqual([
+			{ type: "tag", name: "b", nodes: [text("x")] },
+		]);
+	});
+
+	it("keeps the # of a plural inside a tag", () => {
+		expect(parseTags("{n, plural, other {<b>#</b>}}")).toMatchObject([
+			{ cases: [{ nodes: [{ type: "tag", nodes: [{ type: "count" }] }] }] },
+		]);
+	});
+
+	it.each([
+		["1 < 2 and <3", "1 < 2 and <3"],
+		["'<b>'not a tag'</b>'", "<b>not a tag</b>"],
+	])("reads %s as text", (message, expected) => {
+		expect(parseTags(message)).toStrictEqual([text(expected)]);
+	});
+
+	it.each([
+		["<b>x", 'expected "</b>" at 4'],
+		["<b>x</i>", 'expected "</b>" at 4'],
+		["x</b>", "unexpected closing tag at 1"],
+		["<b x>y</b>", 'expected ">" at 3'],
+		["{n, plural, other {<b>x}}</b>", 'expected "</b>" at 23'],
+	])("explains %s", (message, detail) => {
+		expect(() => parseTags(message)).toThrow(`INVALID_MESSAGE: ${detail}`);
+	});
+});

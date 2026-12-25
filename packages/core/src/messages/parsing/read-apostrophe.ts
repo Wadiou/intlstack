@@ -5,22 +5,20 @@ import type { Reader } from "./reader.ts";
  *
  * **Details**
  *
- * Two apostrophes in a row are one. Before `{` or `}`, and before `#` in a plural, an apostrophe starts text
- * that is not read as code, up to the next single one. Anywhere else it is an ordinary character, so `don't`
- * needs nothing special. Quoted text that is never closed runs to the end of the message.
+ * Two apostrophes in a row are one. Before a character that means something here, such as `{`, an apostrophe
+ * starts text that is not read as code, up to the next single one. Anywhere else it is an ordinary character,
+ * so `don't` needs nothing special. Quoted text that is never closed runs to the end of the message.
  *
  * @internal
  * @param reader - Reader placed on the apostrophe
- * @param inPlural - Whether `#` has a meaning here
+ * @param syntax - The characters that mean something here, such as `{}`
  * @returns The text to write
  */
-export function readApostrophe(reader: Reader, inPlural: boolean): string {
+export function readApostrophe(reader: Reader, syntax: string): string {
 	reader.expect("'");
 	if (reader.skip("'")) return "'";
 	const start = reader.peek();
-	if (start !== "{" && start !== "}" && !(inPlural && start === "#")) {
-		return "'";
-	}
+	if (start === "" || !syntax.includes(start)) return "'";
 
 	let text = "";
 	while (!reader.done()) {
