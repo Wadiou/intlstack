@@ -15,8 +15,9 @@ const folders = new Map<string, readonly string[]>([
 	["core", []],
 	["locales", ["core"]],
 	["formats", ["core", "locales"]],
-	["messages", ["core", "locales", "formats"]],
-	["routing", ["core", "locales", "formats"]],
+	["config", ["core", "locales", "formats"]],
+	["messages", ["core", "locales", "formats", "config"]],
+	["routing", ["core", "locales", "config"]],
 ]);
 
 /** The public entry. It may import every folder, and no folder may import it. */

@@ -52,7 +52,8 @@ describe("folder direction", () => {
 	it.each([
 		["src/locales/config.ts", "../core/errors/error.ts"],
 		["src/formats/number.ts", "../locales/config.ts"],
-		["src/messages/parsing/parser.ts", "../../formats/number.ts"],
+		["src/config/config.ts", "../formats/number.ts"],
+		["src/messages/parsing/parser.ts", "../../config/config.ts"],
 		["src/routing/path.ts", "../locales/config.ts"],
 		["src/messages/parsing/parser.ts", "./reader.ts"],
 		["src/index.ts", "./messages/index.ts"],
@@ -63,7 +64,8 @@ describe("folder direction", () => {
 	it.each([
 		["src/core/errors/error.ts", "../../locales/config.ts"],
 		["src/locales/config.ts", "../formats/number.ts"],
-		["src/formats/number.ts", "../messages/index.ts"],
+		["src/formats/number.ts", "../config/config.ts"],
+		["src/config/config.ts", "../messages/index.ts"],
 		["src/messages/index.ts", "../routing/index.ts"],
 		["src/routing/index.ts", "../messages/index.ts"],
 		["src/core/errors/error.ts", "../../index.ts"],
