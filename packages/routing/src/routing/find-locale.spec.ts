@@ -2,6 +2,7 @@ import { defineConfig, type IntlstackError } from "intlstack";
 import { describe, expect, it, vi } from "vitest";
 
 import { cookie } from "../locale/cookie.ts";
+import { custom } from "../locale/custom.ts";
 import { defineRouting } from "./define-routing.ts";
 import type { RoutingSettings } from "./routing.types.ts";
 
@@ -72,9 +73,12 @@ describe("the language of a request", () => {
 
 const down = () => Promise.reject(new Error("The database is down"));
 
+const onServer = (read: () => Promise<string | undefined>) =>
+	custom({ server: { read }, client: false });
+
 describe("the places of the app", () => {
-	const account = { read: () => Promise.resolve("pt-BR") };
-	const nobody = { read: () => Promise.resolve(undefined) };
+	const account = onServer(() => Promise.resolve("pt-BR"));
+	const nobody = onServer(() => Promise.resolve(undefined));
 
 	it("are asked in order, and the first answer wins", async () => {
 		const headers = { cookie: "LOCALE=ar" };
@@ -105,6 +109,14 @@ describe("the places of the app", () => {
 		).resolves.toStrictEqual({ locale: "en", from: "default" });
 	});
 
+	it("are skipped on a server when they only exist in the browser", async () => {
+		const storage = custom({ server: false, client: { read: () => "pt-BR" } });
+
+		await expect(
+			find("/", { cookie: "LOCALE=ar" }, { persist: [storage, cookie()] }),
+		).resolves.toMatchObject({ locale: "ar" });
+	});
+
 	it("are skipped and reported when they fail", async () => {
 		const onError = vi.fn<(error: IntlstackError) => void>();
 		const routing = defineRouting({
@@ -113,7 +125,7 @@ describe("the places of the app", () => {
 				defaultLocale: "en",
 				onError,
 			}),
-			persist: [{ read: down }],
+			persist: [onServer(down)],
 			infer: [{ read: down }, { read: () => "ar" }],
 		});
 

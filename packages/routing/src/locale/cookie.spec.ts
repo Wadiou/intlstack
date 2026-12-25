@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cookie } from "./cookie.ts";
 
@@ -15,7 +15,7 @@ describe("the language in a cookie", () => {
 		["LOCALE=pt%2DBR", "pt-BR"],
 		["LOCALE=ar; LOCALE=en", "ar"],
 	])("is read from %s", (header, value) => {
-		expect(cookie().read(request(header))).toBe(value);
+		expect(cookie().server.read({ request: request(header) })).toBe(value);
 	});
 
 	it.each([
@@ -26,16 +26,32 @@ describe("the language in a cookie", () => {
 		"LOCALES=ar",
 		"LOCALE",
 	])("is none for %j", (header) => {
-		expect(cookie().read(request(header))).toBeUndefined();
+		expect(cookie().server.read({ request: request(header) })).toBeUndefined();
 	});
 
 	it("does not fail when it is broken", () => {
-		expect(cookie().read(request("LOCALE=%E0%A4%A"))).toBe("%E0%A4%A");
+		expect(cookie().server.read({ request: request("LOCALE=%E0%A4%A") })).toBe(
+			"%E0%A4%A",
+		);
 	});
 
 	it("can have another name", () => {
-		expect(cookie({ name: "lang" }).read(request("LOCALE=en; lang=ar"))).toBe(
-			"ar",
-		);
+		expect(
+			cookie({ name: "lang" }).server.read({
+				request: request("LOCALE=en; lang=ar"),
+			}),
+		).toBe("ar");
+	});
+});
+
+describe("the language in a cookie, in a browser", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("is read from the page", () => {
+		vi.stubGlobal("document", { cookie: "theme=dark; LOCALE=ar" });
+
+		expect(cookie().client.read()).toBe("ar");
 	});
 });

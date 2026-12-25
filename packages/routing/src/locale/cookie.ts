@@ -1,4 +1,7 @@
-import type { RoutingRequest } from "./locale.types.ts";
+import type { PersistClient, PersistServer } from "./locale.types.ts";
+
+/** The page, in a browser. Its `cookie` has all cookies, as one text. */
+declare const document: { readonly cookie: string };
 
 /**
  * Settings of the cookie.
@@ -21,34 +24,43 @@ export type CookieSettings = {
  *
  * ```ts
  * const headers = new Headers({ cookie: "theme=dark; lang=fr" });
+ * const request = { url: "/", headers };
  *
- * cookie({ name: "lang" }).read({ url: "/", headers }); // => "fr"
- * cookie().read({ url: "/", headers }); // => undefined
+ * cookie({ name: "lang" }).server.read({ request }); // => "fr"
+ * cookie().server.read({ request }); // => undefined
  * ```
  *
  * @param settings - What the app wants to change
- * @returns The function that reads it. It gives undefined when there is no cookie
+ * @returns The place, for `persist`
  */
 export function cookie(settings: CookieSettings = {}): {
-	readonly read: (request: RoutingRequest) => string | undefined;
+	readonly server: PersistServer;
+	readonly client: PersistClient;
 } {
 	const start = `${settings.name ?? "LOCALE"}=`;
+	// Finds the language in all cookies: "theme=dark; LOCALE=fr" gives "fr".
+	const read = (cookies: string) => {
+		const value = cookies
+			// "theme=dark; LOCALE=fr" becomes "theme=dark" and "LOCALE=fr".
+			.split(";")
+			.map((part) => part.trim())
+			// Keeps "LOCALE=fr", and takes "fr" from it.
+			.find((part) => part.startsWith(start))
+			?.slice(start.length);
+		try {
+			// Some sites save it encoded: "pt%2DBR" becomes "pt-BR".
+			return value === undefined ? undefined : decodeURIComponent(value);
+		} catch {
+			// Badly encoded. It is given as it is, and skipped later, because no app has such a language.
+			return value;
+		}
+	};
+
 	return {
-		read: ({ headers }) => {
-			const value = (headers.get("cookie") ?? "")
-				// "theme=dark; LOCALE=fr" becomes "theme=dark" and "LOCALE=fr".
-				.split(";")
-				.map((part) => part.trim())
-				// Keeps "LOCALE=fr", and takes "fr" from it.
-				.find((part) => part.startsWith(start))
-				?.slice(start.length);
-			try {
-				// Some sites save it encoded: "pt%2DBR" becomes "pt-BR".
-				return value === undefined ? undefined : decodeURIComponent(value);
-			} catch {
-				// Badly encoded. It is given as it is, and skipped later, because no app has such a language.
-				return value;
-			}
+		// On the server, the cookies are in the request. In the browser, they are in the page.
+		server: {
+			read: ({ request }) => read(request.headers.get("cookie") ?? ""),
 		},
+		client: { read: () => read(document.cookie) },
 	};
 }

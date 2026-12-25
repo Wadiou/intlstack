@@ -1,11 +1,14 @@
 export { acceptLanguage } from "./locale/accept-language.ts";
 export { cookie } from "./locale/cookie.ts";
 export type { CookieSettings } from "./locale/cookie.ts";
+export { custom } from "./locale/custom.ts";
 export type {
 	FoundLocale,
 	IncomingRequest,
 	Infer,
 	Persist,
+	PersistClient,
+	PersistServer,
 	RoutingRequest,
 } from "./locale/locale.types.ts";
 export type { ResolvedRequest } from "./request/resolve-request.ts";

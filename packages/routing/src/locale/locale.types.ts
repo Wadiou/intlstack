@@ -46,19 +46,51 @@ export type IncomingRequest = RoutingRequest & {
 export type Awaitable<Value> = Value | Promise<Value>;
 
 /**
- * A place that keeps the language a reader chose, such as a cookie.
+ * A saved language on the server. Used when a reader opens a page.
  *
  * **Example** (The account of a reader)
  *
  * ```ts
- * const account: Persist = {
- * 	read: async (request) => (await getUser(request.headers))?.locale,
+ * const server: PersistServer = {
+ * 	read: ({ request }) => getUserLocale(request),
  * };
  * ```
  */
-export type Persist = {
+export type PersistServer = {
 	/** Gives the locale that was saved. One that the app does not have is skipped. */
-	readonly read: (request: RoutingRequest) => Awaitable<string | undefined>;
+	readonly read: (context: {
+		readonly request: RoutingRequest;
+	}) => Awaitable<string | undefined>;
+};
+
+/**
+ * A saved language in the browser. Used when a reader changes the language.
+ *
+ * **Example** (The storage of the browser)
+ *
+ * ```ts
+ * const client: PersistClient = {
+ * 	read: () => localStorage.getItem("locale") ?? undefined,
+ * };
+ * ```
+ */
+export type PersistClient = {
+	/** Gives the locale that was saved. One that the app does not have is skipped. */
+	readonly read: () => Awaitable<string | undefined>;
+};
+
+/**
+ * A place that keeps the language a reader chose. `false` is for a side where it does not exist.
+ *
+ * **Example** (A place that is only on the server)
+ *
+ * ```ts
+ * const place: Persist = { server: { read: () => "fr" }, client: false };
+ * ```
+ */
+export type Persist = {
+	readonly server: PersistServer | false;
+	readonly client: PersistClient | false;
 };
 
 /**

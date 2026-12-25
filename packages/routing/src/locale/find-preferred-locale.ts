@@ -44,10 +44,12 @@ export async function findPreferredLocale<Locale extends string>(
 	request: RoutingRequest,
 ): Promise<FoundLocale<Locale>> {
 	// Step 1: a language the reader chose before. Each place is asked in order, and the first good answer wins.
-	for (const place of places.persist) {
+	for (const { server } of places.persist) {
+		// Only in the browser, such as its storage.
+		if (server === false) continue;
 		// "fr" from the cookie "LOCALE=fr", or undefined when there is none, or when the place fails.
 		const saved = await attempt(config, "PERSIST_FAILED", () =>
-			place.read(request),
+			server.read({ request }),
 		);
 		// Skips a language that the app does not have, such as an old "de".
 		if (hasLocale(config.locales, saved)) {
