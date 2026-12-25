@@ -73,6 +73,8 @@ export type RoutingSettings<Locale extends string = string> = {
  * url.search; // => "?page=2"
  * url.hash; // => "#top"
  * ```
+ *
+ * @internal
  */
 export type UrlParts = {
 	readonly pathname: string;
@@ -105,7 +107,7 @@ export type DelocalizedUrl<Locale extends string = string> = {
  * **Example** (A link to the same page in another language)
  *
  * ```ts
- * function switchTo(routing: Routing<"en" | "fr">, url: UrlParts): string {
+ * function switchTo(routing: Routing<"en" | "fr">, url: URL): string {
  * 	return routing.localizeUrl(routing.delocalizeUrl(url).path, "fr");
  * }
  * ```

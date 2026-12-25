@@ -13,6 +13,5 @@ export type {
 	PrefixMode,
 	Routing,
 	RoutingSettings,
-	UrlParts,
 } from "./routing/routing.types.ts";
 export type { Ignore } from "./urls/ignore.ts";
