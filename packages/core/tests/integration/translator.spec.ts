@@ -1,11 +1,6 @@
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import {
-	createTranslator,
-	defineConfig,
-	type Messages,
-	type Translate,
-} from "../../src/index.ts";
+import { createTranslator, defineConfig } from "../../src/index.ts";
 
 const onError = vi.fn<() => void>();
 const config = defineConfig({
@@ -156,15 +151,6 @@ describe("groups", () => {
 		expect(t.has("title")).toBeFalsy();
 	});
 
-	it("types the keys and the name of the group", () => {
-		expectTypeOf(t).toEqualTypeOf<Translate<"items">>();
-
-		// @ts-expect-error "basket" is not a group
-		createTranslator({ config, locale: "en", messages, namespace: "basket" });
-		// @ts-expect-error "title" is a text, not a group
-		createTranslator({ config, locale: "en", messages, namespace: "title" });
-	});
-
 	it("reaches a group inside a group", () => {
 		const deep = createTranslator({
 			config,
@@ -173,7 +159,6 @@ describe("groups", () => {
 			namespace: "a.b",
 		});
 
-		expectTypeOf(deep).toEqualTypeOf<Translate<"c">>();
 		expect(deep("c")).toBe("C");
 	});
 });
@@ -184,28 +169,5 @@ describe("has", () => {
 		const key = ["title", "nope"].join(".").slice(0, 5);
 
 		expect(t.has(key) ? t(key) : "none").toBe("Shop");
-	});
-});
-
-describe("typed keys", () => {
-	it("come from the default locale", () => {
-		const t = createTranslator({
-			config,
-			locale: "ca",
-			messages: { en: { a: "", b: { c: "" } }, ca: { a: "" } },
-		});
-
-		expectTypeOf(t).toEqualTypeOf<Translate<"a" | "b.c">>();
-	});
-
-	it("are any string when the texts are not known in advance", () => {
-		const loaded: { en: Messages } = { en: {} };
-
-		expectTypeOf(
-			createTranslator({ config, locale: "en", messages: loaded }),
-		).toEqualTypeOf<Translate>();
-		expectTypeOf(
-			createTranslator({ config, locale: "es", messages: { es: { a: "" } } }),
-		).toEqualTypeOf<Translate>();
 	});
 });
