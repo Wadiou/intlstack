@@ -1,4 +1,5 @@
 import type { Behaviour } from "../../config/config.types.ts";
+import { asIntlstackError } from "../../core/errors/as-intlstack-error.ts";
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import { findMessage } from "../catalogs/find-message.ts";
 import type { RichValues, Values } from "../formatting/formatting.types.ts";
@@ -53,10 +54,7 @@ export function createTranslate<L extends string, Key extends string>(
 	};
 
 	const report = (path: string, problem: unknown): string => {
-		const error =
-			problem instanceof IntlstackError
-				? problem
-				: new IntlstackError("FORMAT_FAILED", { detail: path, cause: problem });
+		const error = asIntlstackError(problem, path);
 		const context = { key: path, locale };
 		parts.onError(error, context);
 		return parts.onMissing({ ...context, error });
