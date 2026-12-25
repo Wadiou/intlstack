@@ -1,5 +1,8 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
-import type { Value, Values } from "./formatting.types.ts";
+import type { Value } from "./formatting.types.ts";
+
+/** Anything an app may have passed, by name. */
+type Given = Readonly<Record<string, unknown>>;
 
 /**
  * Reads a value that can have any type.
@@ -10,7 +13,7 @@ import type { Value, Values } from "./formatting.types.ts";
  * @returns The value
  * @throws `MISSING_VALUE` when there is none
  */
-export function readValue(values: Values, name: string): Value {
+export function readValue(values: Given, name: string): Value {
 	const value = values[name];
 	switch (typeof value) {
 		case "string":
@@ -36,7 +39,7 @@ export function readValue(values: Values, name: string): Value {
  * @returns The number
  * @throws `MISSING_VALUE` when there is none, `INVALID_VALUE` when it is something else
  */
-export function readNumber(values: Values, name: string): number | bigint {
+export function readNumber(values: Given, name: string): number | bigint {
 	const value = readValue(values, name);
 	if (typeof value === "number" || typeof value === "bigint") return value;
 	throw new IntlstackError("INVALID_VALUE", { detail: name });
@@ -51,7 +54,7 @@ export function readNumber(values: Values, name: string): number | bigint {
  * @returns The date
  * @throws `MISSING_VALUE` when there is none, `INVALID_VALUE` when it is something else
  */
-export function readDate(values: Values, name: string): Date | number {
+export function readDate(values: Given, name: string): Date | number {
 	const value = readValue(values, name);
 	if (value instanceof Date || typeof value === "number") return value;
 	throw new IntlstackError("INVALID_VALUE", { detail: name });
