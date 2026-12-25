@@ -1,0 +1,9 @@
+{
+	"core": [],
+	"locales": ["core"],
+	"formats": ["core", "locales"],
+	"config": ["core", "locales", "formats"],
+	"formatter": ["core", "locales", "formats", "config"],
+	"messages": ["core", "locales", "formats", "config", "formatter"],
+	"state": ["core", "locales", "config", "messages"]
+}

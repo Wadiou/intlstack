@@ -1,0 +1,16 @@
+{
+	"name": "@workspace/scripts",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"esbuild": "catalog:",
+		"typescript": "catalog:"
+	}
+}

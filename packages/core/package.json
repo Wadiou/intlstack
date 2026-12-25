@@ -33,9 +33,9 @@
 		"test:types": "tstyche",
 		"test:built": "vitest run --config vitest.built.config.ts",
 		"names": "node scripts/update-intl-names.ts",
-		"boundaries": "node scripts/boundaries.ts",
-		"exports:check": "node scripts/check-exports.ts",
-		"size": "node scripts/size.ts",
+		"boundaries": "node ../../tooling/scripts/boundaries.ts",
+		"exports:check": "node ../../tooling/scripts/check-exports.ts",
+		"size": "node ../../tooling/scripts/size.ts",
 		"guardrails": "pnpm boundaries && pnpm build && pnpm test:built && pnpm exports:check && pnpm size",
 		"clean": "rm -rf dist node_modules"
 	},
