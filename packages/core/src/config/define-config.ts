@@ -1,6 +1,7 @@
 import { checkTimeZone } from "../formats/check-time-zone.ts";
 import type { Formats } from "../formats/formats.types.ts";
 import { checkLocales } from "../locales/check-locales.ts";
+import type { LocaleTag } from "../locales/locales.types.ts";
 import type { Behaviour, Config, Settings } from "./config.types.ts";
 
 /** Most JavaScript engines have it, but the language does not promise it, and Hermes alone does not. */
@@ -60,17 +61,17 @@ export function defineConfig<
 		L,
 		D,
 		Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
-	>,
+	> & { readonly locales: readonly LocaleTag<L>[] },
 ): Config<
 	L,
 	D,
 	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
 > {
-	const { timeZone } = settings;
+	if (settings.timeZone !== undefined) checkTimeZone(settings.timeZone);
 	return Object.freeze({
 		...checkLocales(settings),
 		formats: settings.formats ?? {},
-		timeZone: timeZone === undefined ? timeZone : checkTimeZone(timeZone),
+		timeZone: settings.timeZone,
 		onError: settings.onError ?? defaults.onError,
 		onMissing: settings.onMissing ?? defaults.onMissing,
 	});

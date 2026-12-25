@@ -1,4 +1,5 @@
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
+import type { TimeZone } from "../core/intl/intl-names.types.ts";
 import type { Formats } from "../formats/formats.types.ts";
 import type {
 	CheckedLocales,
@@ -26,7 +27,7 @@ export type Behaviour = {
 	/** The styles of the app for numbers, dates and times. */
 	readonly formats: Formats;
 	/** Time zone of readers who have none, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
-	readonly timeZone: string | undefined;
+	readonly timeZone: TimeZone | undefined;
 	/** Called when a text is missing or cannot be written. Prints to the console by default. */
 	readonly onError: (error: IntlstackError, context: ProblemContext) => void;
 	/** Gives the text to show instead. The key by default. */

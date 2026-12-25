@@ -4,7 +4,7 @@ import type { Behaviour } from "./config.types.ts";
 import { readerTimeZone } from "./reader-time-zone.ts";
 
 const setup = () => ({
-	timeZone: "UTC",
+	timeZone: "UTC" as const,
 	onError: vi.fn<Behaviour["onError"]>(),
 });
 
