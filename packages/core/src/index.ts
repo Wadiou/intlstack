@@ -3,6 +3,8 @@ export { defineConfig } from "./config/define-config.ts";
 export type { ErrorCode } from "./core/errors/errors.types.ts";
 export { IntlstackError } from "./core/errors/intlstack-error.ts";
 export type { Formats } from "./formats/formats.types.ts";
+export type { Formatter } from "./formatter/formatter.types.ts";
+export { createFormatter } from "./formatter/formatter.wiring.ts";
 export { hasLocale } from "./locales/has-locale.ts";
 export type { Messages } from "./messages/catalogs/catalogs.types.ts";
 export type {
