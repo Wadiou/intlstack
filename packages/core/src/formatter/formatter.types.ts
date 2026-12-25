@@ -1,7 +1,9 @@
 import type { Config } from "../config/config.types.ts";
 import type {
 	FormatDate,
+	FormatList,
 	FormatNumber,
+	FormatRelativeTime,
 	Formats,
 } from "../formats/formats.types.ts";
 
@@ -28,13 +30,34 @@ export type Formatter<F extends Formats = Formats> = {
 		value: Date | number,
 		style?: IcuStyle | StyleName<F["time"]>,
 	) => string;
+	/** Writes a list, such as "a, b, and c". `disjunction` says "or", and `unit` only separates. */
+	readonly list: (
+		items: readonly string[],
+		style?: "conjunction" | "disjunction" | "unit" | StyleName<F["list"]>,
+	) => string;
+	/**
+	 * Writes how far a date is from `now`, such as "3 days ago". Numbers are milliseconds.
+	 *
+	 * Give a server and a browser the same `now`, or they can print different texts.
+	 */
+	readonly relativeTime: (
+		date: Date | number,
+		now: Date | number,
+		style?: "long" | "short" | "narrow" | StyleName<F["relativeTime"]>,
+	) => string;
 };
 
-/** How one locale writes numbers, dates and times. Each function throws on a problem. */
+/** How one locale writes the values of messages. Each function throws on a problem. */
 export type LocaleFormats = {
 	readonly number: FormatNumber;
 	readonly date: FormatDate;
 	readonly time: FormatDate;
+};
+
+/** How one locale writes what only a formatter can. Each function throws on a problem. */
+export type ExtraFormats = {
+	readonly list: FormatList;
+	readonly relativeTime: FormatRelativeTime;
 };
 
 /** What `createFormatter` needs. */

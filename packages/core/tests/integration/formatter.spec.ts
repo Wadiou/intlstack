@@ -18,6 +18,8 @@ const config = defineConfig({
 			broken: { style: "currency" },
 		},
 		date: { monthOnly: { month: "long" } },
+		list: { either: { type: "disjunction" } },
+		relativeTime: { friendly: { numeric: "auto" } },
 	},
 	onError,
 });
@@ -37,6 +39,37 @@ describe(createFormatter, () => {
 		expect(format.date(instant, "long")).toBe("January 6, 2026");
 		expect(format.date(new Date(instant), "monthOnly")).toBe("January");
 		expect(format.time(instant, "short")).toMatch(/^12:30\sAM$/u);
+	});
+
+	it("writes lists", () => {
+		expect(format.list(["Sam", "Ana"])).toBe("Sam and Ana");
+		expect(format.list(["Sam", "Ana"], "either")).toBe("Sam or Ana");
+	});
+
+	it("writes how far a date is from another", () => {
+		const now = new Date(instant);
+		const day = 24 * 60 * 60 * 1000;
+
+		expect(format.relativeTime(instant - 3 * day, now)).toBe("3 days ago");
+		expect(format.relativeTime(instant + day, now, "friendly")).toBe(
+			"tomorrow",
+		);
+	});
+
+	it("shows something readable where Intl has no lists", () => {
+		const own = defineConfig({
+			locales: ["en"],
+			defaultLocale: "en",
+			onError,
+		});
+		vi.stubGlobal("Intl", {});
+		const text = createFormatter({ config: own, locale: "en" }).list([
+			"a",
+			"b",
+		]);
+		vi.unstubAllGlobals();
+
+		expect(text).toBe("a, b");
 	});
 
 	it.each([

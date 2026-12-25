@@ -14,6 +14,7 @@ const format = createFormatter({
 				bytes: (value) => `${value} B`,
 			},
 			date: { monthOnly: { month: "long" } },
+			list: { either: { type: "disjunction" } },
 		},
 	}),
 	locale: "fr",
@@ -31,6 +32,23 @@ describe("types of the styles", () => {
 		>();
 		expectTypeOf<DateName>().toEqualTypeOf<Icu | "monthOnly" | undefined>();
 		expectTypeOf<TimeName>().toEqualTypeOf<Icu | undefined>();
+	});
+
+	it("takes the names of Intl for lists and relative time", () => {
+		type ListName = Parameters<typeof format.list>[1];
+		type RelativeName = Parameters<typeof format.relativeTime>[2];
+
+		expectTypeOf<ListName>().toEqualTypeOf<
+			"conjunction" | "disjunction" | "unit" | "either" | undefined
+		>();
+		expectTypeOf<RelativeName>().toEqualTypeOf<
+			"long" | "short" | "narrow" | undefined
+		>();
+	});
+
+	it("needs to know what now is", () => {
+		// @ts-expect-error a server and a browser would not agree on it
+		format.relativeTime(0);
 	});
 
 	it("refuses any other name", () => {
