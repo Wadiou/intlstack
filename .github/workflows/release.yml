@@ -1,13 +1,12 @@
 name: Release
 
 # Runs after each merge into main. When a feature or a fix was merged, it makes a version on GitHub: the changelog, a
-# tag and a release. All packages get the same version. It does not publish to npm yet.
+# tag and a release. All packages get the same version, and are published to npm.
 #
 # The commit it adds has `[skip ci]`, so it does not start itself again.
 #
-# To publish too, use npm trusted publishing (OIDC), so there is no NPM_TOKEN to leak or rotate:
-# 1. On npmjs.com, add this repository and the file name `release.yml` as a trusted publisher.
-# 2. Add `id-token: write` to the permissions below, and `publishCmd` to release.config.mjs.
+# npm uses trusted publishing, so there is no token to leak. On npmjs.com, each package has this repository and the
+# file name `release.yml` as a trusted publisher. A new package has to be published once by hand first.
 on:
   push:
     branches: [main]
@@ -15,6 +14,8 @@ on:
 
 permissions:
   contents: write
+  # npm knows by this that the release comes from this repository.
+  id-token: write
   issues: write
   pull-requests: write
 

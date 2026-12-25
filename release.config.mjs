@@ -59,8 +59,10 @@ export default {
 				// `npm pkg set` only edits the package.json of each package.
 				prepareCmd:
 					"for dir in packages/*/; do (cd $dir && npm pkg set version=${nextRelease.version}) || exit 1; done",
-				// Not on npm yet, only a version on GitHub. To publish, add
-				// `publishCmd: "pnpm publish --no-git-checks --access public"` and see release.yml.
+				// pnpm packs, so `workspace:*` becomes the real version. npm sends it, because it signs in by itself on
+				// GitHub (trusted publishing), without a token.
+				publishCmd:
+					"for dir in packages/*/; do (cd $dir && pnpm pack --out package.tgz && npm publish package.tgz && rm package.tgz) || exit 1; done",
 			},
 		],
 		[
