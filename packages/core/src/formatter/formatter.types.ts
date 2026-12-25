@@ -75,21 +75,58 @@ export type Formatter<AppFormats extends Formats = Formats> = {
 	) => string;
 };
 
-/** How one locale writes the values of messages. Each function throws on a problem. */
+/**
+ * How one locale writes the values of messages. Each function throws on a problem.
+ *
+ * **Example** (Those of English)
+ *
+ * ```ts
+ * const formats: LocaleFormats = {
+ * 	number: createNumberFormat("en"),
+ * 	date: createDateFormat("en"),
+ * 	time: createTimeFormat("en"),
+ * };
+ * ```
+ */
 export type LocaleFormats = {
 	readonly number: FormatNumber;
 	readonly date: FormatDate;
 	readonly time: FormatDate;
 };
 
-/** How one locale writes what only a formatter can. Each function throws on a problem. */
+/**
+ * How one locale writes what only a formatter can. Each function throws on a problem.
+ *
+ * **Example** (Those of English)
+ *
+ * ```ts
+ * const formats: ExtraFormats = {
+ * 	dateRange: createDateRangeFormat("en"),
+ * 	list: createListFormat("en"),
+ * 	relativeTime: createRelativeTimeFormat("en"),
+ * };
+ * ```
+ */
 export type ExtraFormats = {
 	readonly dateRange: FormatDateRange;
 	readonly list: FormatList;
 	readonly relativeTime: FormatRelativeTime;
 };
 
-/** What `createFormatter` needs. */
+/**
+ * What `createFormatter` needs.
+ *
+ * **Example** (A German reader who lives in Tokyo)
+ *
+ * ```ts
+ * const config = defineConfig({ locales: ["en", "de"], defaultLocale: "en" });
+ * const options: FormatterOptions<Formats> = {
+ * 	config,
+ * 	locale: "de",
+ * 	timeZone: "Asia/Tokyo",
+ * };
+ * ```
+ */
 export type FormatterOptions<AppFormats extends Formats> = {
 	/** The config of the app. */
 	readonly config: Config<string, string, AppFormats>;
