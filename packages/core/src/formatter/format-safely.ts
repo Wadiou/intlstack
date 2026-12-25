@@ -14,16 +14,18 @@ type Report = Pick<Behaviour, "onError"> & {
  *
  * **Details**
  *
- * A problem goes to `onError`, and the value is shown as JavaScript writes it, so a page keeps working.
+ * A problem goes to `onError`, and something plain is shown, so a page keeps working.
  *
  * @internal
  * @param format - The format, which can throw
  * @param report - What a problem is reported with, and where to
+ * @param plain - What to show then. The value as JavaScript writes it by default
  * @returns The safe format
  */
 export function formatSafely<Value>(
 	format: (value: Value, style?: string) => string,
 	report: Report,
+	plain: (value: Value) => string = String,
 ): (value: Value, style?: string) => string {
 	const { kind, locale, onError } = report;
 	return (value, style) => {
@@ -31,7 +33,7 @@ export function formatSafely<Value>(
 			return format(value, style);
 		} catch (error) {
 			onError(asIntlstackError(error, kind), { key: undefined, locale });
-			return String(value);
+			return plain(value);
 		}
 	};
 }

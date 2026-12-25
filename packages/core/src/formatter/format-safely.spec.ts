@@ -40,6 +40,18 @@ describe(formatSafely, () => {
 		});
 	});
 
+	it("can show something better than the plain value", () => {
+		const format = formatSafely<readonly string[]>(
+			() => {
+				throw new Error("no");
+			},
+			{ kind: "list", locale: "fr", onError: vi.fn<Behaviour["onError"]>() },
+			(items) => items.join(", "),
+		);
+
+		expect(format(["a", "b"])).toBe("a, b");
+	});
+
 	it("wraps an error that is not ours", () => {
 		const cause = new RangeError("bad currency");
 		const { format, onError } = setup(cause);
