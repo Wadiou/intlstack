@@ -2,7 +2,19 @@ import type { Config } from "../../config/config.types.ts";
 import type { MessageGroup, Messages } from "../catalogs/catalogs.types.ts";
 import type { RichValues, Values } from "../formatting/formatting.types.ts";
 
-/** Gives the texts of an app in one language. */
+/**
+ * Gives the texts of an app in one language. `createTranslator` makes it.
+ *
+ * **Example** (A component that needs two texts)
+ *
+ * ```ts
+ * function title(t: Translate<"title" | "cart.items">) {
+ * 	return `${t("title")}: ${t("cart.items", { n: 3 })}`;
+ * }
+ * ```
+ *
+ * @template Key - Keys it can be asked for. Any string by default
+ */
 export type Translate<Key extends string = string> = {
 	/** The text of a key. `values` fills in the message. */
 	(key: Key, values?: Values): string;
@@ -31,36 +43,77 @@ export type MessageWriter = {
 	) => readonly (string | T)[];
 };
 
-/** The messages an app has loaded, by locale. */
-export type LoadedMessages<L extends string> = Readonly<
-	Partial<Record<L, Messages>>
+/**
+ * The messages an app has loaded, by locale. Not every locale has to be there.
+ *
+ * @template Locale - Locales of the app
+ */
+export type LoadedMessages<Locale extends string> = Readonly<
+	Partial<Record<Locale, Messages>>
 >;
 
-/** The messages of the default locale, which type the keys. Never when they are not loaded. */
-export type DefaultMessages<D extends string, M> = D extends keyof M
-	? M[D]
-	: never;
+/**
+ * The messages of the default locale, which type the keys.
+ *
+ * **Details**
+ *
+ * It is `never` when they are not among the loaded ones. `MessageKey` then allows any string.
+ *
+ * **Example** (English is the default)
+ *
+ * ```ts
+ * type Loaded = { en: { title: string }; fr: { title: string } };
+ *
+ * type Source = DefaultMessages<"en", Loaded>;
+ * // => { title: string }
+ *
+ * type NotLoaded = DefaultMessages<"en", { fr: { title: string } }>;
+ * // => never
+ * ```
+ *
+ * @template Default - Default locale of the app
+ * @template Loaded - Messages by locale
+ */
+export type DefaultMessages<
+	Default extends string,
+	Loaded,
+> = Default extends keyof Loaded ? Loaded[Default] : never;
 
-/** Makes messages of a locale that is not in the config a type error. */
-type UnknownLocales<L extends string, M> = Readonly<
-	Record<Exclude<keyof M, L>, never>
+/**
+ * Makes messages of a locale that is not in the config a type error.
+ *
+ * Joined to the loaded messages, it says that any other locale must be `never`, which no messages are.
+ */
+type UnknownLocales<Locale extends string, Loaded> = Readonly<
+	Record<Exclude<keyof Loaded, Locale>, never>
 >;
 
-/** What `createTranslator` needs. */
+/**
+ * What `createTranslator` needs.
+ *
+ * **Details**
+ *
+ * TypeScript finds all four parameters from the values, so an app never writes them.
+ *
+ * @template Locale - Locales of the config
+ * @template Default - Default locale of the config, whose messages type the keys
+ * @template Loaded - Messages by locale
+ * @template Group - Group to look in, which must be one in the messages of the default locale
+ */
 export type TranslatorOptions<
-	L extends string,
-	D extends L,
-	M extends LoadedMessages<L>,
-	Group extends MessageGroup<DefaultMessages<D, M>>,
+	Locale extends string,
+	Default extends Locale,
+	Loaded extends LoadedMessages<Locale>,
+	Group extends MessageGroup<DefaultMessages<Default, Loaded>>,
 > = {
 	/** The config of the app. */
-	readonly config: Config<L, D>;
+	readonly config: Config<Locale, Default>;
 	/** Locale of the reader. It can be any string, such as one from a request. */
 	readonly locale: string;
 	/** Time zone of the reader, such as `Asia/Tokyo`. The one of the config when it is unknown or wrong. */
 	readonly timeZone?: string | undefined;
 	/** The messages of that locale, and of those it falls back to. */
-	readonly messages: M & UnknownLocales<L, M>;
+	readonly messages: Loaded & UnknownLocales<Locale, Loaded>;
 	/** A group to look in, such as `cart`, so its keys can be written without it. */
 	readonly namespace?: Group;
 };

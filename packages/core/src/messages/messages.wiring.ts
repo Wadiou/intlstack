@@ -105,6 +105,7 @@ const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
  * **Example** (A cart in English)
  *
  * ```ts
+ * const config = defineConfig({ locales: ["en"], defaultLocale: "en" });
  * const messages = {
  * 	en: { cart: "{count, plural, one {# item} other {# items}}" },
  * };
@@ -118,18 +119,18 @@ const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
  * @returns The function. Its keys are typed by the messages of the default locale
  */
 export function createTranslator<
-	L extends string,
-	D extends L,
-	M extends LoadedMessages<L>,
-	const Group extends MessageGroup<DefaultMessages<D, M>> = never,
+	Locale extends string,
+	Default extends Locale,
+	Loaded extends LoadedMessages<Locale>,
+	const Group extends MessageGroup<DefaultMessages<Default, Loaded>> = never,
 >(
-	options: TranslatorOptions<L, D, M, Group>,
-): Translate<MessageKey<MessagesIn<DefaultMessages<D, M>, Group>>> {
+	options: TranslatorOptions<Locale, Default, Loaded, Group>,
+): Translate<MessageKey<MessagesIn<DefaultMessages<Default, Loaded>, Group>>> {
 	const { config, locale, messages, namespace } = options;
 	const timeZone = readerTimeZone(config, options);
 	return createTranslate({
 		locale,
-		chain: fallbackChain<L>(config, locale),
+		chain: fallbackChain<Locale>(config, locale),
 		messages,
 		namespace,
 		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
