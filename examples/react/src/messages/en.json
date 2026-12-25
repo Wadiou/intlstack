@@ -1,0 +1,14 @@
+{
+	"title": "Corner Shop",
+	"updated": "Last updated {when}",
+	"loading": "Loading…",
+	"cart": {
+		"heading": "Your cart",
+		"count": "{count, plural, =0 {Your cart is empty} one {# item} other {# items}}",
+		"add": "Add one",
+		"remove": "Remove one",
+		"total": "Total: {total, number, money}",
+		"delivery": "Delivery {dates}"
+	},
+	"terms": "By ordering, you accept <link>the <b>terms</b></link>."
+}

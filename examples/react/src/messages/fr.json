@@ -1,0 +1,14 @@
+{
+	"title": "Épicerie du coin",
+	"updated": "Mis à jour {when}",
+	"loading": "Chargement…",
+	"cart": {
+		"heading": "Votre panier",
+		"count": "{count, plural, =0 {Votre panier est vide} one {# article} other {# articles}}",
+		"add": "Ajouter",
+		"remove": "Retirer",
+		"total": "Total : {total, number, money}",
+		"delivery": "Livraison : {dates}"
+	},
+	"terms": "En commandant, vous acceptez <link>les <b>conditions</b></link>."
+}
