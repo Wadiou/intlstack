@@ -12,9 +12,11 @@ import type {
  * @param locales - Locales of the app
  * @returns A frozen copy
  */
-function copyLocales<L extends string>(locales: readonly L[]): readonly L[] {
+function copyLocales<Locale extends string>(
+	locales: readonly Locale[],
+): readonly Locale[] {
 	if (locales.length === 0) throw new IntlstackError("NO_LOCALES");
-	const seen = new Set<L>();
+	const seen = new Set<Locale>();
 	for (const locale of locales) {
 		if (locale === "" || locale !== locale.trim()) {
 			throw new IntlstackError("INVALID_LOCALE", { detail: `"${locale}"` });
@@ -34,12 +36,12 @@ function copyLocales<L extends string>(locales: readonly L[]): readonly L[] {
  * @param input - Fallbacks of the app, if any
  * @returns A frozen copy, empty when there are none
  */
-function copyFallback<L extends string>(
-	locales: readonly L[],
-	input: FallbackMap<L> | undefined,
-): FallbackMap<L> {
-	const fallback: Partial<Record<L, readonly L[]>> = {};
-	for (const [locale, chain] of Object.entries<readonly L[] | undefined>(
+function copyFallback<Locale extends string>(
+	locales: readonly Locale[],
+	input: FallbackMap<Locale> | undefined,
+): FallbackMap<Locale> {
+	const fallback: Partial<Record<Locale, readonly Locale[]>> = {};
+	for (const [locale, chain] of Object.entries<readonly Locale[] | undefined>(
 		input ?? {},
 	)) {
 		const unknown = [locale, ...(chain ?? [])].find(
@@ -64,9 +66,9 @@ function copyFallback<L extends string>(
  * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE` or
  * `UNKNOWN_FALLBACK_LOCALE`
  */
-export function checkLocales<L extends string, D extends L>(
-	settings: LocaleSettings<L, D>,
-): CheckedLocales<L, D> {
+export function checkLocales<Locale extends string, Default extends Locale>(
+	settings: LocaleSettings<Locale, Default>,
+): CheckedLocales<Locale, Default> {
 	const locales = copyLocales(settings.locales);
 	const { defaultLocale } = settings;
 	if (!hasLocale(locales, defaultLocale)) {

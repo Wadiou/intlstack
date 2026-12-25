@@ -38,11 +38,11 @@ function parentOf(locale: string): string | undefined {
  * @param requested - Any string, such as a locale from a request
  * @returns Locales the app has, each once
  */
-export function fallbackChain<L extends string>(
-	config: CheckedLocales<L>,
+export function fallbackChain<Locale extends string>(
+	config: CheckedLocales<Locale>,
 	requested: string,
-): L[] {
-	const chain = new Set<L>();
+): Locale[] {
+	const chain = new Set<Locale>();
 	let locale: string | undefined = requested;
 	while (locale !== undefined) {
 		if (hasLocale(config.locales, locale)) {

@@ -1,68 +1,85 @@
 /** The language of a locale: `zh` in `zh-HK`. */
-type Language<L extends string> = L extends `${infer First}-${string}`
+type Language<Locale extends string> = Locale extends `${infer First}-${string}`
 	? First
-	: L;
+	: Locale;
 
-/** One letter. */
-type Letter =
-	| "a"
-	| "b"
-	| "c"
-	| "d"
-	| "e"
-	| "f"
-	| "g"
-	| "h"
-	| "i"
-	| "j"
-	| "k"
-	| "l"
-	| "m"
-	| "n"
-	| "o"
-	| "p"
-	| "q"
-	| "r"
-	| "s"
-	| "t"
-	| "u"
-	| "v"
-	| "w"
-	| "x"
-	| "y"
-	| "z";
-
-/**
- * A locale when it looks like one, or never. A language has two or three letters. A locale that is
- * only known when the app runs is a plain string, and passes.
- */
-export type LocaleTag<L extends string> = string extends L
-	? L
-	: L extends string
-		? Language<L> extends `${infer _First}${infer _Second}${infer Rest}`
-			? Rest extends "" | Letter
-				? L
+/** The text when it has two or three characters, or never. */
+type TwoOrThree<Text extends string> =
+	Text extends `${infer _First}${infer _Second}${infer Rest}`
+		? Rest extends `${infer _Third}${infer Extra}`
+			? Extra extends ""
+				? Text
 				: never
-			: never
+			: Text
 		: never;
 
-/** For a locale, the locales to try when a text is missing, in order: `{ ca: ["es", "fr"] }`. */
-export type FallbackMap<L extends string> = Readonly<
-	Partial<Record<L, readonly L[]>>
+/**
+ * A locale when it looks like one, or never.
+ *
+ * **Details**
+ *
+ * It looks at the language, which has two or three letters. There is no list of languages, so a rare one is never
+ * refused. A locale that is only known when the app runs is a plain string, and passes. `defineConfig`
+ * then checks all of them for real.
+ *
+ * **Example** (Two that pass, two that do not, and one not known yet)
+ *
+ * ```ts
+ * type Good = LocaleTag<"en" | "zh-Hant-HK">;
+ * // => "en" | "zh-Hant-HK"
+ *
+ * type Bad = LocaleTag<"english" | "en_US">;
+ * // => never
+ *
+ * type Loaded = LocaleTag<string>;
+ * // => string
+ * ```
+ *
+ * @template Locale - Locales to check
+ */
+export type LocaleTag<Locale extends string> = string extends Locale
+	? Locale
+	: Locale extends string
+		? [TwoOrThree<Language<Locale>>] extends [never]
+			? never
+			: Locale
+		: never;
+
+/**
+ * For a locale, the locales to try when a text is missing, in order.
+ *
+ * **Example** (Catalan readers get Spanish, then French)
+ *
+ * ```ts
+ * const fallback: FallbackMap<"en" | "es" | "fr" | "ca"> = { ca: ["es", "fr"] };
+ * ```
+ *
+ * @template Locale - Locales of the app
+ */
+export type FallbackMap<Locale extends string> = Readonly<
+	Partial<Record<Locale, readonly Locale[]>>
 >;
 
-/** The locales of an app. `L` is the name of every locale, and `D` the name of the default one. */
-export type LocaleSettings<L extends string = string, D extends L = L> = {
+/**
+ * The locales of an app.
+ *
+ * @template Locale - Every locale, as literals such as `"en" | "fr"`
+ * @template Default - The one used when nothing better is found
+ */
+export type LocaleSettings<
+	Locale extends string = string,
+	Default extends Locale = Locale,
+> = {
 	/** Every locale the app has, such as `["en", "fr"]`. */
-	readonly locales: readonly L[];
+	readonly locales: readonly Locale[];
 	/** The locale used when nothing better is found. Must be in `locales`. */
-	readonly defaultLocale: D;
+	readonly defaultLocale: Default;
 	/** Locales to try before the parent language and the default. None by default. */
-	readonly fallback?: FallbackMap<L>;
+	readonly fallback?: FallbackMap<Locale>;
 };
 
 /** The locales of an app after they were checked. */
 export type CheckedLocales<
-	L extends string = string,
-	D extends L = L,
-> = Readonly<Required<LocaleSettings<L, D>>>;
+	Locale extends string = string,
+	Default extends Locale = Locale,
+> = Readonly<Required<LocaleSettings<Locale, Default>>>;
