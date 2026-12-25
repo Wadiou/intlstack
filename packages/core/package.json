@@ -38,6 +38,7 @@
 		"@types/node": "catalog:",
 		"@workspace/typescript-config": "workspace:^",
 		"esbuild": "catalog:",
+		"tstyche": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
