@@ -3,6 +3,8 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    # Paused while the engine is being built. Remove this line to turn it back on.
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     commit-message:
@@ -17,6 +19,8 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    # Paused while the engine is being built. Remove this line to turn it back on.
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     commit-message:
