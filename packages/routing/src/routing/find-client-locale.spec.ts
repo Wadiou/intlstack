@@ -27,7 +27,7 @@ const find = (url: string | URL, settings: Settings = {}) => {
 		persist: [localStorage()],
 		...settings,
 	});
-	return { found: routing.findClientLocale(url), onError };
+	return { found: routing.client.findLocale(url), onError };
 };
 
 describe("the language of a page, in a browser", () => {

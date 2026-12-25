@@ -19,7 +19,7 @@ const weight = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/u;
  * ```ts
  * const headers = new Headers({ "accept-language": "zh-TW,zh;q=0.9,en;q=0.8" });
  *
- * acceptLanguage().server.read({ request: { url: "/", headers } }); // => ["zh-TW", "zh", "en"]
+ * acceptLanguage().server.read({ request: { url: "/", method: "GET", headers } }); // => ["zh-TW", "zh", "en"]
  * ```
  *
  * @returns The guess, for `infer`

@@ -18,7 +18,7 @@ const find = (
 	headers: Record<string, string> = {},
 	settings: Settings = {},
 ) =>
-	defineRouting({ config, ...settings }).findLocale(
+	defineRouting({ config, ...settings }).server.findLocale(
 		new Request(`https://shop.test${path}`, { headers }),
 	);
 
@@ -137,7 +137,7 @@ describe("the places of the app", () => {
 		});
 
 		await expect(
-			routing.findLocale(new Request("https://shop.test/")),
+			routing.server.findLocale(new Request("https://shop.test/")),
 		).resolves.toStrictEqual({ locale: "ar", from: "infer" });
 		expect(onError.mock.calls.map(([{ code }]) => code)).toStrictEqual([
 			"PERSIST_FAILED",

@@ -1,20 +1,15 @@
 import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
-import { findPreferredLocale } from "../locale/find-preferred-locale.ts";
-import type { RoutingRequest } from "../locale/locale.types.ts";
-import { clientReaders, serverReaders } from "../locale/readers.ts";
+import { detectLocale } from "../locale/detect-locale.ts";
 import { saveClientLocale } from "../locale/save-locale.ts";
+import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
-import type { Routing, RoutingSettings, UrlParts } from "./routing.types.ts";
+import type { Routing, RoutingSettings } from "./routing.types.ts";
 
 /** A path of the app: it starts with one slash. Two lead to another site. */
 const appPath = /^\/(?!\/)/u;
-
-// `window.location` becomes "/fr/about?page=2#top".
-const textOf = (url: string | UrlParts): string =>
-	typeof url === "string" ? url : url.pathname + url.search + url.hash;
 
 /**
  * Checks the routing of an app, and gives the functions that put a language in its URLs, take it out, and find the one of a request.
@@ -54,37 +49,47 @@ export function defineRouting<Locale extends string>(
 	});
 	const places = { persist, infer };
 	const closestLocale = createClosestLocale(config.locales);
-	const findPreferred = (request: RoutingRequest) =>
-		findPreferredLocale(config, closestLocale, serverReaders(places, request));
 
 	return {
 		delocalizeUrl: (url) => {
-			const { locale, path, rest } = urls.delocalize(textOf(url));
+			const { locale, path, rest } = urls.delocalize(url);
 			return { locale, path: path + rest };
 		},
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
-		findLocale: async (request) => {
-			const { locale } = urls.delocalize(request.url);
-			// The URL wins. The cookie and the browser are only asked when it has no language.
-			return locale === undefined
-				? findPreferred(request)
-				: { locale, from: "url" };
+		server: {
+			findLocale: async (request) => {
+				// The URL wins. The cookie and the browser are only asked when it has no language.
+				const { locale } = urls.delocalize(request.url);
+				if (locale !== undefined) return { locale, from: "url" };
+				return detectLocale(
+					config,
+					closestLocale,
+					serverSources(places, request),
+				);
+			},
+			resolveRequest: (request) =>
+				resolveRequest(request, {
+					config,
+					persist,
+					urls,
+					detectLocale: () =>
+						detectLocale(config, closestLocale, serverSources(places, request)),
+				}),
 		},
-		findClientLocale: async (url) => {
-			const { locale } = urls.delocalize(textOf(url));
-			// The same order as on a server. Only the places are read in another way.
-			return locale === undefined
-				? findPreferredLocale(config, closestLocale, clientReaders(places))
-				: { locale, from: "url" };
+		client: {
+			findLocale: async (url) => {
+				// The same order as on the server. Only what is read changes.
+				const { locale } = urls.delocalize(url);
+				if (locale !== undefined) return { locale, from: "url" };
+				return detectLocale(config, closestLocale, clientSources(places));
+			},
+			changeLocale: async (url, locale) => {
+				await saveClientLocale(config, persist, locale);
+				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
+				const { path, rest } = urls.delocalize(url);
+				return urls.localize(path + rest, locale);
+			},
 		},
-		changeLocale: async (url, locale) => {
-			await saveClientLocale(config, persist, locale);
-			// "/fr/about?page=2" is the page "/about?page=2". In English, it is "/about?page=2".
-			const { path, rest } = urls.delocalize(textOf(url));
-			return urls.localize(path + rest, locale);
-		},
-		resolveRequest: (request) =>
-			resolveRequest(request, { config, persist, urls, findPreferred }),
 	};
 }

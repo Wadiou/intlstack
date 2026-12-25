@@ -6,14 +6,13 @@ export { localStorage } from "./locale/local-storage.ts";
 export type { LocalStorageSettings } from "./locale/local-storage.ts";
 export type {
 	FoundLocale,
-	IncomingRequest,
+	RoutingRequest,
 	Infer,
 	InferClient,
 	InferServer,
 	Persist,
 	PersistClient,
 	PersistServer,
-	RoutingRequest,
 } from "./locale/locale.types.ts";
 export type { ResolvedRequest } from "./request/resolve-request.ts";
 export { defineRouting } from "./routing/define-routing.ts";

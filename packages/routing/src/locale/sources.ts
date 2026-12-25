@@ -11,12 +11,12 @@ import type {
  * **Example** (A reader who saved French, on a browser in English)
  *
  * ```ts
- * const readers: Readers = { persist: [() => "fr"], infer: [() => ["en"]] };
+ * const sources: Sources = { persist: [() => "fr"], infer: [() => ["en"]] };
  * ```
  *
  * @internal
  */
-export type Readers = {
+export type Sources = {
 	/** Each gives a saved language. */
 	readonly persist: readonly (() => Awaitable<string | undefined>)[];
 	/** Each gives the languages of a guess, best first. */
@@ -39,7 +39,7 @@ type Places = {
  * ```ts
  * const headers = new Headers({ cookie: "LOCALE=fr" });
  * const places = { persist: [localStorage(), cookie()], infer: [] };
- * const { persist } = serverReaders(places, { url: "/", headers });
+ * const { persist } = serverSources(places, { url: "/", method: "GET", headers });
  *
  * persist.length; // => 1
  * persist[0]?.(); // => "fr"
@@ -52,10 +52,10 @@ type Places = {
  * @param request - The request they read
  * @returns What to ask, in order
  */
-export function serverReaders(
+export function serverSources(
 	{ persist, infer }: Places,
 	request: RoutingRequest,
-): Readers {
+): Sources {
 	return {
 		// [localStorage(), cookie()] becomes one function, which reads the cookie.
 		persist: persist.flatMap(({ server }) =>
@@ -73,7 +73,7 @@ export function serverReaders(
  * **Example** (The settings of the browser)
  *
  * ```ts
- * const { infer } = clientReaders({ persist: [], infer: [acceptLanguage()] });
+ * const { infer } = clientSources({ persist: [], infer: [acceptLanguage()] });
  *
  * infer.length; // => 1
  * ```
@@ -84,7 +84,7 @@ export function serverReaders(
  * @param places.infer - How one is guessed
  * @returns What to ask, in order
  */
-export function clientReaders({ persist, infer }: Places): Readers {
+export function clientSources({ persist, infer }: Places): Sources {
 	return {
 		persist: persist.flatMap(({ client }) =>
 			client === false ? [] : [() => client.read()],

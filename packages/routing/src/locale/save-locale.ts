@@ -10,9 +10,9 @@ import type { Persist, RoutingRequest } from "./locale.types.ts";
  *
  * ```ts
  * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
- * const request = { url: "/fr/about", headers: new Headers() };
+ * const request = { url: "/fr/about", method: "GET", headers: new Headers() };
  *
- * await saveLocale(config, [cookie()], "fr", request);
+ * await saveServerLocale(config, [cookie()], "fr", request);
  * // => { cookies: ["LOCALE=fr; Path=/; Max-Age=31536000; SameSite=Lax"], isSaved: true }
  * ```
  *
@@ -23,7 +23,7 @@ import type { Persist, RoutingRequest } from "./locale.types.ts";
  * @param request - The request it comes from
  * @returns The `Set-Cookie` headers to send, and whether every place saved it
  */
-export async function saveLocale<Locale extends string>(
+export async function saveServerLocale<Locale extends string>(
 	config: Config<Locale>,
 	persist: readonly Persist[],
 	locale: Locale,

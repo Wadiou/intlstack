@@ -1,4 +1,4 @@
-import type { IncomingRequest } from "../locale/locale.types.ts";
+import type { RoutingRequest } from "../locale/locale.types.ts";
 
 /**
  * Tells whether a reader opens a page. A form, an image or a fetch is something else.
@@ -18,7 +18,7 @@ import type { IncomingRequest } from "../locale/locale.types.ts";
  * @param request - The request
  * @returns Whether a page is opened
  */
-export function isPageRequest(request: IncomingRequest): boolean {
+export function isPageRequest(request: RoutingRequest): boolean {
 	const { headers, method } = request;
 	// A form is sent with "POST". It would lose its data in a redirect.
 	if (method !== "GET" && method !== "HEAD") return false;

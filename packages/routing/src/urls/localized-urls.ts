@@ -16,12 +16,33 @@ type UrlSettings<Locale extends string> = {
 };
 
 /**
- * What a URL says.
+ * The parts of a URL that are read. A `URL` and `window.location` have them.
+ *
+ * **Example** (The page a reader is on)
+ *
+ * ```ts
+ * const url: UrlParts = new URL("https://shop.test/fr/about?page=2#top");
+ *
+ * url.pathname; // => "/fr/about"
+ * url.search; // => "?page=2"
+ * url.hash; // => "#top"
+ * ```
+ *
+ * @internal
+ */
+export type UrlParts = {
+	readonly pathname: string;
+	readonly search: string;
+	readonly hash: string;
+};
+
+/**
+ * What `delocalize` gives: a URL in parts, with its language taken out.
  *
  * **Example** (`/fr/about?page=2`)
  *
  * ```ts
- * const parts: LocalizedUrl<"en" | "fr"> = {
+ * const parts: DelocalizedParts<"en" | "fr"> = {
  * 	pathname: "/fr/about",
  * 	locale: "fr",
  * 	path: "/about",
@@ -32,7 +53,7 @@ type UrlSettings<Locale extends string> = {
  *
  * @template Locale - Locales of the app
  */
-export type LocalizedUrl<Locale extends string> = {
+export type DelocalizedParts<Locale extends string> = {
 	/** The whole path, made safe. */
 	readonly pathname: string;
 	/** The language in it, if any. */
@@ -59,9 +80,9 @@ export type LocalizedUrl<Locale extends string> = {
  * @template Locale - Locales of the app
  */
 export type LocalizedUrls<Locale extends string> = {
-	/** Reads a URL, with or without its host. */
-	readonly delocalize: (url: string) => LocalizedUrl<Locale>;
-	/** Writes the URL of a page. A language the page already has is replaced. */
+	/** Takes the language out of a URL: a text, with or without its host, or `window.location`. */
+	readonly delocalize: (url: string | UrlParts) => DelocalizedParts<Locale>;
+	/** Puts a language in the URL of a page. A language the page already has is replaced. */
 	readonly localize: (path: string, locale: Locale) => string;
 };
 
@@ -106,8 +127,13 @@ export function createLocalizedUrls<Locale extends string>(
 
 	return {
 		delocalize: (url) => {
-			// "https://shop.test/fr/about?page=2" becomes "/fr/about" and "?page=2".
-			const { pathname, rest } = splitPath(url.replace(origin, ""));
+			// `window.location` becomes "/fr/about?page=2", and so does "https://shop.test/fr/about?page=2".
+			const whole =
+				typeof url === "string"
+					? url.replace(origin, "")
+					: url.pathname + url.search + url.hash;
+			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
+			const { pathname, rest } = splitPath(whole);
 			return { pathname, rest, ...readPath(pathname) };
 		},
 		localize: (localized, locale) => {

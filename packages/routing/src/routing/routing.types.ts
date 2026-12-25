@@ -2,13 +2,13 @@ import type { Config } from "intlstack";
 
 import type {
 	FoundLocale,
-	IncomingRequest,
+	RoutingRequest,
 	Infer,
 	Persist,
-	RoutingRequest,
 } from "../locale/locale.types.ts";
 import type { ResolvedRequest } from "../request/resolve-request.ts";
 import type { Ignore } from "../urls/ignore.ts";
+import type { UrlParts } from "../urls/localized-urls.ts";
 
 /**
  * Which languages have a prefix in the URL.
@@ -61,27 +61,6 @@ export type RoutingSettings<Locale extends string = string> = {
 	readonly persist?: readonly Persist[];
 	/** How the language is guessed when none was chosen. `[acceptLanguage()]` by default. */
 	readonly infer?: readonly Infer[];
-};
-
-/**
- * The parts of a URL that are read. A `URL` and `window.location` have them.
- *
- * **Example** (The page a reader is on)
- *
- * ```ts
- * const url: UrlParts = new URL("https://shop.test/fr/about?page=2#top");
- *
- * url.pathname; // => "/fr/about"
- * url.search; // => "?page=2"
- * url.hash; // => "#top"
- * ```
- *
- * @internal
- */
-export type UrlParts = {
-	readonly pathname: string;
-	readonly search: string;
-	readonly hash: string;
 };
 
 /**
@@ -142,64 +121,70 @@ export type Routing<Locale extends string = string> = {
 	 * ```
 	 */
 	readonly localizeUrl: (path: string, locale: Locale) => string;
-	/**
-	 * Finds the language of a request, on a server: the one in the URL, then the one the reader chose, then a guess, and then the
-	 * default one.
-	 *
-	 * **Example** (A reader who chose French before)
-	 *
-	 * ```ts
-	 * const headers = new Headers({ cookie: "LOCALE=fr" });
-	 *
-	 * await routing.findLocale({ url: "/about", headers }); // => { locale: "fr", from: "persist" }
-	 * await routing.findLocale({ url: "/en/about", headers }); // => { locale: "en", from: "url" }
-	 * ```
-	 */
-	readonly findLocale: (
-		request: RoutingRequest,
-	) => Promise<FoundLocale<Locale>>;
-	/**
-	 * Finds the language of a page, in a browser. The order is the one of `findLocale`. For an app without a server.
-	 *
-	 * **Example** (When the app starts)
-	 *
-	 * ```ts
-	 * const { locale } = await routing.findClientLocale(window.location);
-	 * ```
-	 */
-	readonly findClientLocale: (
-		url: string | UrlParts,
-	) => Promise<FoundLocale<Locale>>;
-	/**
-	 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
-	 *
-	 * It does not go there: the router of the app does, so the page is not loaded again.
-	 *
-	 * **Example** (A button that switches to French, on `/about`)
-	 *
-	 * ```ts
-	 * await routing.changeLocale(window.location, "fr"); // => "/fr/about"
-	 * ```
-	 */
-	readonly changeLocale: (
-		url: string | UrlParts,
-		locale: Locale,
-	) => Promise<string>;
-	/**
-	 * Finds the language of a request, where to send the reader, and what to save. For servers.
-	 *
-	 * **Example** (A reader who chose French opens a page without a language)
-	 *
-	 * ```ts
-	 * const request = new Request("https://shop.test/about", {
-	 * 	headers: { cookie: "LOCALE=fr" },
-	 * });
-	 *
-	 * await routing.resolveRequest(request);
-	 * // => { locale: "fr", from: "persist", path: "/about", redirect: "/fr/about", cookies: [] }
-	 * ```
-	 */
-	readonly resolveRequest: (
-		request: IncomingRequest,
-	) => Promise<ResolvedRequest<Locale>>;
+	/** What only a server can do: it has the request. */
+	readonly server: {
+		/**
+		 * Finds the language of a request, on a server: the one in the URL, then the one the reader chose, then a guess, and then the
+		 * default one.
+		 *
+		 * **Example** (A reader who chose French before)
+		 *
+		 * ```ts
+		 * const headers = new Headers({ cookie: "LOCALE=fr" });
+		 *
+		 * await routing.server.findLocale({ url: "/about", method: "GET", headers }); // => { locale: "fr", from: "persist" }
+		 * await routing.server.findLocale({ url: "/en/about", method: "GET", headers }); // => { locale: "en", from: "url" }
+		 * ```
+		 */
+		readonly findLocale: (
+			request: RoutingRequest,
+		) => Promise<FoundLocale<Locale>>;
+		/**
+		 * Finds the language of a request, where to send the reader, and what to save. For servers.
+		 *
+		 * **Example** (A reader who chose French opens a page without a language)
+		 *
+		 * ```ts
+		 * const request = new Request("https://shop.test/about", {
+		 * 	headers: { cookie: "LOCALE=fr" },
+		 * });
+		 *
+		 * await routing.server.resolveRequest(request);
+		 * // => { locale: "fr", from: "persist", path: "/about", redirect: "/fr/about", cookies: [] }
+		 * ```
+		 */
+		readonly resolveRequest: (
+			request: RoutingRequest,
+		) => Promise<ResolvedRequest<Locale>>;
+	};
+	/** What only a browser can do: it has the page. */
+	readonly client: {
+		/**
+		 * Finds the language of a page, in a browser. The order is the one of `findLocale`. For an app without a server.
+		 *
+		 * **Example** (When the app starts)
+		 *
+		 * ```ts
+		 * const { locale } = await routing.client.findLocale(window.location);
+		 * ```
+		 */
+		readonly findLocale: (
+			url: string | UrlParts,
+		) => Promise<FoundLocale<Locale>>;
+		/**
+		 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
+		 *
+		 * It does not go there: the router of the app does, so the page is not loaded again.
+		 *
+		 * **Example** (A button that switches to French, on `/about`)
+		 *
+		 * ```ts
+		 * await routing.client.changeLocale(window.location, "fr"); // => "/fr/about"
+		 * ```
+		 */
+		readonly changeLocale: (
+			url: string | UrlParts,
+			locale: Locale,
+		) => Promise<string>;
+	};
 };

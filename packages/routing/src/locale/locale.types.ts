@@ -1,34 +1,22 @@
 /**
  * What is read of a request. A `Request` has it.
  *
- * **Example** (In a place that has the headers, but no request)
- *
- * ```ts
- * const request: RoutingRequest = { url: "/about", headers: new Headers() };
- * ```
- */
-export type RoutingRequest = {
-	/** The full URL, or the path. */
-	readonly url: string;
-	readonly headers: { readonly get: (name: string) => string | null };
-};
-
-/**
- * A request that a server answers. A `Request` is one.
- *
  * **Example** (A reader who opens a page)
  *
  * ```ts
- * const request: IncomingRequest = {
+ * const request: RoutingRequest = {
  * 	url: "/about",
  * 	method: "GET",
  * 	headers: new Headers(),
  * };
  * ```
  */
-export type IncomingRequest = RoutingRequest & {
+export type RoutingRequest = {
+	/** The full URL, or the path. */
+	readonly url: string;
 	/** `GET` when a page is opened, and `POST` when a form is sent. */
 	readonly method: string;
+	readonly headers: { readonly get: (name: string) => string | null };
 };
 
 /**

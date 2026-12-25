@@ -26,7 +26,7 @@ export type CookieSettings = {
  *
  * ```ts
  * const headers = new Headers({ cookie: "theme=dark; lang=fr" });
- * const request = { url: "/", headers };
+ * const request = { url: "/", method: "GET", headers };
  *
  * cookie({ name: "lang" }).server.read({ request }); // => "fr"
  * cookie().server.read({ request }); // => undefined

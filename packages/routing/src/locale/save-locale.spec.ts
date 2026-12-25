@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { cookie } from "./cookie.ts";
 import { custom } from "./custom.ts";
 import type { Persist } from "./locale.types.ts";
-import { saveLocale } from "./save-locale.ts";
+import { saveServerLocale } from "./save-locale.ts";
 
 const save = async (persist: readonly Persist[]) => {
 	const onError = vi.fn<(error: IntlstackError) => void>();
@@ -14,7 +14,7 @@ const save = async (persist: readonly Persist[]) => {
 		onError,
 	});
 	const request = new Request("https://shop.test/fr/about");
-	const result = await saveLocale(config, persist, "fr", request);
+	const result = await saveServerLocale(config, persist, "fr", request);
 	return { ...result, errors: onError.mock.calls.map(([{ code }]) => code) };
 };
 
@@ -24,7 +24,7 @@ const account = (write: (locale: string) => Promise<void>) =>
 
 const inCookie = [expect.stringContaining("LOCALE=fr;")];
 
-describe(saveLocale, () => {
+describe(saveServerLocale, () => {
 	it("saves in every place, and gives the cookies to send", async () => {
 		const write = vi.fn<(locale: string) => Promise<void>>(() =>
 			Promise.resolve(),

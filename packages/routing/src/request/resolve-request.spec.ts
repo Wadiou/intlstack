@@ -27,7 +27,7 @@ const open = (path: string, reader: Reader = {}, prefix?: PrefixMode) => {
 		config,
 		ignore: ["/api"],
 		...settings,
-	}).resolveRequest(request);
+	}).server.resolveRequest(request);
 };
 
 describe("a URL without a language", () => {
@@ -99,7 +99,7 @@ const visit = (path: string, write: (locale: string) => Promise<void>) => {
 		persist: [account, cookie()],
 	});
 	const request = new Request(`https://shop.test${path}`);
-	return { answer: routing.resolveRequest(request), onError };
+	return { answer: routing.server.resolveRequest(request), onError };
 };
 
 /** What a browser sends when it loads a page before the reader clicks. */
@@ -167,7 +167,7 @@ describe("saving the language of the URL", () => {
 			server: { read, write: () => {} },
 			client: false,
 		});
-		await defineRouting({ config, persist: [account] }).resolveRequest(
+		await defineRouting({ config, persist: [account] }).server.resolveRequest(
 			new Request("https://shop.test/fr/logo.png", {
 				headers: { "sec-fetch-dest": "image" },
 			}),

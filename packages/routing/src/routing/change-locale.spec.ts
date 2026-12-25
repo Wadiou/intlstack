@@ -45,7 +45,9 @@ describe("changing the language, in a browser", () => {
 		async (url, locale, settings, expected) => {
 			const { routing } = open(settings);
 
-			await expect(routing.changeLocale(url, locale)).resolves.toBe(expected);
+			await expect(routing.client.changeLocale(url, locale)).resolves.toBe(
+				expected,
+			);
 		},
 	);
 
@@ -53,7 +55,10 @@ describe("changing the language, in a browser", () => {
 		const { routing } = open();
 
 		await expect(
-			routing.changeLocale(new URL("https://shop.test/auth?page=2"), "ar"),
+			routing.client.changeLocale(
+				new URL("https://shop.test/auth?page=2"),
+				"ar",
+			),
 		).resolves.toBe("/ar/auth?page=2");
 	});
 
@@ -65,7 +70,7 @@ describe("changing the language, in a browser", () => {
 		const { routing, items, document } = open({
 			persist: [account, localStorage(), cookie()],
 		});
-		await routing.changeLocale("/auth", "ar");
+		await routing.client.changeLocale("/auth", "ar");
 
 		expect([...items]).toStrictEqual([["LOCALE", "ar"]]);
 		expect(document.cookie).toContain("LOCALE=ar;");
@@ -81,7 +86,9 @@ describe("changing the language, in a browser", () => {
 		});
 		const { routing, document, onError } = open({ persist: [down, cookie()] });
 
-		await expect(routing.changeLocale("/auth", "ar")).resolves.toBe("/ar/auth");
+		await expect(routing.client.changeLocale("/auth", "ar")).resolves.toBe(
+			"/ar/auth",
+		);
 		expect(document.cookie).toContain("LOCALE=ar;");
 		expect(onError.mock.calls.map(([{ code }]) => code)).toStrictEqual([
 			"PERSIST_FAILED",
