@@ -38,6 +38,10 @@ export type ErrorCode =
 	| "INVALID_PREFIX"
 	/** Two locales have the same prefix. */
 	| "DUPLICATE_PREFIX"
+	/** A place of `persist` could not be read or written, such as a database. See `cause`. */
+	| "PERSIST_FAILED"
+	/** A guess of `infer` failed. See `cause`. */
+	| "INFER_FAILED"
 	/** A hook was used outside the provider of its framework. */
 	| "NO_PROVIDER"
 	/** Writing a text failed outside intlstack, such as in a style of the app. See `cause`. */
