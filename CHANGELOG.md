@@ -1,3 +1,10 @@
+## [0.1.2](https://github.com/Wadiou/intlstack/compare/v0.1.1...v0.1.2) (2026-12-25)
+
+### Features
+
+* **react:** publish the package, with the same version of the core ([9436450](https://github.com/Wadiou/intlstack/commit/94364509023b11883a15c26cfedafe177fe7d78d))
+* **routing:** publish the package ([3e8c477](https://github.com/Wadiou/intlstack/commit/3e8c47714590dc49dd3dbd16a549a0f2d30e0b36))
+
 ## [0.1.1](https://github.com/Wadiou/intlstack/compare/v0.1.0...v0.1.1) (2026-12-25)
 
 ### Features

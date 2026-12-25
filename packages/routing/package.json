@@ -1,6 +1,6 @@
 {
 	"name": "@intlstack/routing",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Language routing for intlstack: URLs with a language, for any framework.",
 	"license": "MIT",
 	"repository": {
