@@ -1,0 +1,32 @@
+/** Why intlstack failed. These names are stable, so an app can check them. */
+export type ErrorCode =
+	/** `locales` is empty. */
+	| "NO_LOCALES"
+	/** A locale is empty, or has spaces around it. */
+	| "INVALID_LOCALE"
+	/** A locale is in `locales` twice. */
+	| "DUPLICATE_LOCALE"
+	/** `defaultLocale` is not in `locales`. */
+	| "UNKNOWN_DEFAULT_LOCALE"
+	/** `fallback` uses a locale that is not in `locales`. */
+	| "UNKNOWN_FALLBACK_LOCALE"
+	/** A message is not valid ICU. The detail says what was expected, and where. */
+	| "INVALID_MESSAGE"
+	/** A message uses a style that is neither an ICU one nor in `formats`. */
+	| "UNKNOWN_FORMAT"
+	/** A message needs a value that was not given. */
+	| "MISSING_VALUE"
+	/** A value has the wrong type, such as a string where the message needs a number. */
+	| "INVALID_VALUE"
+	/** No locale has the text of a key. */
+	| "MISSING_MESSAGE"
+	/** Writing a text failed outside intlstack, such as in a style of the app. See `cause`. */
+	| "FORMAT_FAILED";
+
+/** What is known about a failure, besides its code. */
+export type ErrorDetails = {
+	/** The locale, style or place that is wrong. Kept short, because it ships to the browser. */
+	readonly detail?: string;
+	/** The error that led to this one. */
+	readonly cause?: unknown;
+};
