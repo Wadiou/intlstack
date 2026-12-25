@@ -3,7 +3,7 @@ import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
 
 import { verifyRelease } from "./release.guard.mjs";
-import { leavePlaceholder, preset, releaseRules } from "./release.rules.mjs";
+import { preset, releaseRules } from "./release.rules.mjs";
 
 const require = createRequire(import.meta.url);
 const commitAnalyzer = require("@semantic-release/commit-analyzer");
@@ -30,13 +30,11 @@ function filterCommits(commits) {
 
 const corePackagePlugin = {
 	verifyRelease,
-	analyzeCommits: async (pluginConfig, context) => {
-		const release = await commitAnalyzer.analyzeCommits(pluginConfig, {
+	analyzeCommits: (pluginConfig, context) =>
+		commitAnalyzer.analyzeCommits(pluginConfig, {
 			...context,
 			commits: filterCommits(context.commits),
-		});
-		return leavePlaceholder(release, context.lastRelease.version);
-	},
+		}),
 	generateNotes: (pluginConfig, context) =>
 		releaseNotesGenerator.generateNotes(pluginConfig, {
 			...context,

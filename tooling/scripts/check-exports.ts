@@ -10,13 +10,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 /**
  * Packs the built package, installs the tarball into an empty project and imports every export from there.
+ * Run it from the folder of the package.
  * It also proves that importing the package adds no global (the `sideEffects: false` promise).
  */
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = process.cwd();
 const pkg = JSON.parse(
 	readFileSync(path.join(root, "package.json"), "utf-8"),
 ) as {

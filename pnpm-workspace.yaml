@@ -1,6 +1,7 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  - 'tooling/*'
 
 # Flat node_modules, as in the other workspaces of this machine.
 nodeLinker: hoisted

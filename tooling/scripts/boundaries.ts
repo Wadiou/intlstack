@@ -1,25 +1,21 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-export type Violation = {
+type Violation = {
 	file: string;
 	line: number;
 	rule: string;
 	message: string;
 };
 
-/** The folders of `src/`, each with the ones it may import. A new folder is added here first. */
-const folders = new Map<string, readonly string[]>([
-	["core", []],
-	["locales", ["core"]],
-	["formats", ["core", "locales"]],
-	["config", ["core", "locales", "formats"]],
-	["formatter", ["core", "locales", "formats", "config"]],
-	["messages", ["core", "locales", "formats", "config", "formatter"]],
-	["routing", ["core", "locales", "config"]],
-]);
+/**
+ * Checks what the files of a package import. Run it from the folder of the package.
+ *
+ * `boundaries.json` there lists the folders of `src/`, each with the ones it may import. A new folder is added
+ * to it first.
+ */
+type Folders = Readonly<Record<string, readonly string[]>>;
 
 /** The public entry. It may import every folder, and no folder may import it. */
 const entry = "index.ts";
@@ -39,6 +35,7 @@ function folderOf(file: string): string {
 function checkImport(
 	specifier: string,
 	file: string,
+	folders: Folders,
 ): Pick<Violation, "rule" | "message"> | undefined {
 	if (specifier.startsWith("node:") || builtinModules.includes(specifier)) {
 		return {
@@ -54,7 +51,7 @@ function checkImport(
 	}
 	const own = folderOf(file);
 	const target = folderOf(path.posix.join(path.posix.dirname(file), specifier));
-	if (own === entry || own === target || folders.get(own)?.includes(target)) {
+	if (own === entry || own === target || folders[own]?.includes(target)) {
 		return undefined;
 	}
 	return {
@@ -64,10 +61,14 @@ function checkImport(
 }
 
 /** Finds the broken rules in one file. `file` is relative to the package, like `src/core/a.ts`. */
-export function findViolations(source: string, file: string): Violation[] {
+function findViolations(
+	source: string,
+	file: string,
+	folders: Folders,
+): Violation[] {
 	const folder = folderOf(file);
-	if (folder !== entry && !folders.has(folder)) {
-		const message = `"${folder}" is not a known folder, name it by feature and add it to the list`;
+	if (folder !== entry && !folders[folder]) {
+		const message = `"${folder}" is not a known folder, name it by feature and add it to boundaries.json`;
 		return [{ file, line: 1, rule: "unknown-folder", message }];
 	}
 
@@ -80,7 +81,7 @@ export function findViolations(source: string, file: string): Violation[] {
 
 	for (const match of code.matchAll(imports)) {
 		const specifier = match.groups?.from ?? match.groups?.bare ?? "";
-		const problem = checkImport(specifier, file);
+		const problem = checkImport(specifier, file, folders);
 		if (problem) {
 			violations.push({ file, line: lineAt(match.index), ...problem });
 		}
@@ -97,14 +98,17 @@ export function findViolations(source: string, file: string): Violation[] {
 }
 
 function main(): void {
-	const root = fileURLToPath(new URL("../", import.meta.url));
+	const root = process.cwd();
+	const folders = JSON.parse(
+		readFileSync(path.join(root, "boundaries.json"), "utf-8"),
+	) as Folders;
 	const files = readdirSync(path.join(root, "src"), { recursive: true })
 		.map((name) => path.posix.join("src", String(name)))
 		.filter(
 			(name) => name.endsWith(".ts") && !/\.(?:spec|tst)\.ts$/u.test(name),
 		);
 	const violations = files.flatMap((file) =>
-		findViolations(readFileSync(path.join(root, file), "utf-8"), file),
+		findViolations(readFileSync(path.join(root, file), "utf-8"), file, folders),
 	);
 	for (const { file, line, rule, message } of violations) {
 		console.error(`${file}:${line} ${rule}: ${message}`);
@@ -113,4 +117,4 @@ function main(): void {
 	console.log(`boundaries: ${files.length} file(s) ok`);
 }
 
-if (process.argv[1] === import.meta.filename) main();
+main();

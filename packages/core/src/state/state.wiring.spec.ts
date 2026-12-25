@@ -1,0 +1,375 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { Behaviour } from "../config/config.types.ts";
+import { defineConfig } from "../config/define-config.ts";
+import type { Messages } from "../messages/catalogs/catalogs.types.ts";
+import { createI18n } from "./state.wiring.ts";
+
+const en = { hello: "Hello", onlyEnglish: "English" };
+const fr = { hello: "Bonjour" };
+const de = { hello: "Hallo" };
+
+const nothing = () => {};
+
+/** A download that ends when the test says so. */
+function download(messages: Messages) {
+	const end = { finish: nothing, fail: nothing };
+	// oxlint-disable-next-line promise/avoid-new -- only a new promise can be ended from outside
+	const answer = new Promise<Messages>((resolve, reject) => {
+		end.finish = () => resolve(messages);
+		end.fail = () => reject(new Error("offline"));
+	});
+	return Object.assign(end, { source: () => answer });
+}
+
+function setup() {
+	const onError = vi.fn<Behaviour["onError"]>();
+	const config = defineConfig({
+		locales: ["en", "fr", "de", "ca"],
+		defaultLocale: "en",
+		fallback: { ca: ["fr"] },
+		onError,
+	});
+	return { config, onError };
+}
+
+describe("the current language", () => {
+	it("is the default one when none is given", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en, fr } });
+
+		expect(i18n.locale).toBe("en");
+		expect(i18n.t("hello")).toBe("Hello");
+	});
+
+	it("is the closest one the app has", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, locale: "fr-CA", messages: { en, fr } });
+
+		expect(i18n.locale).toBe("fr");
+	});
+
+	it("changes at once when the messages are already there", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en, fr } });
+		void i18n.setLocale("fr");
+
+		expect(i18n.t("hello")).toBe("Bonjour");
+	});
+});
+
+describe("listeners", () => {
+	it("are called for each change, until they stop listening", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en, fr, de } });
+		const listener = vi.fn<() => void>();
+		const stop = i18n.subscribe(listener);
+		void i18n.setLocale("fr");
+
+		expect(listener).toHaveBeenCalledOnce();
+
+		stop();
+		void i18n.setLocale("de");
+
+		expect(listener).toHaveBeenCalledOnce();
+	});
+
+	it("are not called when the language is already the current one", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en } });
+		const listener = vi.fn<() => void>();
+		i18n.subscribe(listener);
+		void i18n.setLocale("en");
+
+		expect(listener).not.toHaveBeenCalled();
+	});
+
+	it("that are the same function twice are stopped one by one", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en, fr } });
+		const listener = vi.fn<() => void>();
+		const stop = i18n.subscribe(listener);
+		i18n.subscribe(listener);
+		stop();
+		stop();
+		void i18n.setLocale("fr");
+
+		expect(listener).toHaveBeenCalledOnce();
+	});
+});
+
+describe("downloading a language", () => {
+	it("keeps the old texts until the new ones are there", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const i18n = createI18n({ config, messages: { en, fr: french.source } });
+		const changed = i18n.setLocale("fr");
+
+		expect(i18n).toMatchObject({ locale: "en", pending: "fr" });
+		expect(i18n.t("hello")).toBe("Hello");
+
+		french.finish();
+		await changed;
+
+		expect(i18n).toMatchObject({
+			locale: "fr",
+			pending: undefined,
+		});
+		expect(i18n.t("hello")).toBe("Bonjour");
+	});
+
+	it("happens once", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<Messages>>(async () => fr);
+		const i18n = createI18n({ config, messages: { en, fr: source } });
+
+		expect(source).not.toHaveBeenCalled();
+
+		await Promise.all([i18n.setLocale("fr"), i18n.setLocale("fr")]);
+		await i18n.setLocale("en");
+		await i18n.setLocale("fr");
+
+		expect(source).toHaveBeenCalledOnce();
+	});
+
+	it("takes the default export of a file", async () => {
+		const { config } = setup();
+		const i18n = createI18n({
+			config,
+			messages: { en, fr: async () => ({ default: fr }) },
+		});
+		await i18n.setLocale("fr");
+
+		expect(i18n.t("hello")).toBe("Bonjour");
+	});
+
+	it("brings the languages it falls back to", async () => {
+		const { config } = setup();
+		const french = vi.fn<() => Promise<Messages>>(async () => fr);
+		const i18n = createI18n({
+			config,
+			messages: { en, fr: french, ca: async () => ({}) },
+		});
+		await i18n.setLocale("ca");
+
+		expect(french).toHaveBeenCalledOnce();
+		expect(i18n.t("hello")).toBe("Bonjour");
+	});
+});
+
+describe("quick changes", () => {
+	it("end in the last language, even when an older one arrives later", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const german = download(de);
+		const i18n = createI18n({
+			config,
+			messages: { en, fr: french.source, de: german.source },
+		});
+		const first = i18n.setLocale("fr");
+		const second = i18n.setLocale("de");
+		german.finish();
+		await second;
+		french.finish();
+		await first;
+
+		expect(i18n).toMatchObject({
+			locale: "de",
+			pending: undefined,
+		});
+	});
+
+	it("share a download that is still on its way", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const source = vi.fn<() => Promise<Messages>>(french.source);
+		const i18n = createI18n({ config, messages: { en, fr: source, de } });
+		void i18n.setLocale("fr");
+		void i18n.setLocale("de");
+		const again = i18n.setLocale("fr");
+		french.finish();
+		await again;
+
+		expect(source).toHaveBeenCalledOnce();
+		expect(i18n.locale).toBe("fr");
+	});
+
+	it("can go back to the current language", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const i18n = createI18n({ config, messages: { en, fr: french.source } });
+		const first = i18n.setLocale("fr");
+		await i18n.setLocale("en");
+
+		expect(i18n.pending).toBeUndefined();
+
+		french.finish();
+		await first;
+
+		expect(i18n.locale).toBe("en");
+	});
+});
+
+describe("a failed download", () => {
+	it("is reported, and the old language stays", async () => {
+		const { config, onError } = setup();
+		const cause = new Error("offline");
+		const i18n = createI18n({
+			config,
+			messages: { en, fr: () => Promise.reject(cause) },
+		});
+		await i18n.setLocale("fr");
+
+		expect(i18n).toMatchObject({
+			locale: "en",
+			pending: undefined,
+		});
+		expect(onError).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				code: "LOAD_FAILED",
+				message: "LOAD_FAILED: fr",
+				cause,
+			}),
+			{ key: undefined, locale: "fr" },
+		);
+	});
+
+	it("is tried again the next time", async () => {
+		const { config } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValueOnce(fr);
+		const i18n = createI18n({ config, messages: { en, fr: source } });
+		await i18n.setLocale("fr");
+		await i18n.setLocale("fr");
+
+		expect(i18n.locale).toBe("fr");
+	});
+
+	it("of a language it falls back to stops the change too", async () => {
+		const { config, onError } = setup();
+		const i18n = createI18n({
+			config,
+			messages: {
+				en,
+				fr: () => Promise.reject(new Error("offline")),
+				ca: async () => ({}),
+			},
+		});
+		await i18n.setLocale("ca");
+
+		expect(i18n.locale).toBe("en");
+		expect(onError).toHaveBeenCalledOnce();
+	});
+
+	it("is not reported when the reader already chose another language", async () => {
+		const { config, onError } = setup();
+		const french = download(fr);
+		const i18n = createI18n({
+			config,
+			messages: { en, fr: french.source, de },
+		});
+		const first = i18n.setLocale("fr");
+		await i18n.setLocale("de");
+		french.fail();
+		await first;
+
+		expect(i18n.locale).toBe("de");
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it("includes a source that throws, or gives something else than messages", async () => {
+		const { config, onError } = setup();
+		const i18n = createI18n({
+			config,
+			messages: {
+				en,
+				fr: () => {
+					throw new Error("broken");
+				},
+				de: async () => "<html>" as never,
+			},
+		});
+		await i18n.setLocale("fr");
+		await i18n.setLocale("de");
+
+		expect(onError).toHaveBeenCalledTimes(2);
+		expect(i18n.locale).toBe("en");
+	});
+});
+
+describe("starting in a language that is not there yet", () => {
+	it("downloads it at once, and setLocale waits for it", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<Messages>>(async () => fr);
+		const i18n = createI18n({
+			config,
+			locale: "fr",
+			messages: { en, fr: source },
+		});
+
+		expect(i18n).toMatchObject({ locale: "fr", pending: "fr" });
+
+		await i18n.setLocale("fr");
+
+		expect(source).toHaveBeenCalledOnce();
+		expect(i18n.pending).toBeUndefined();
+		expect(i18n.t("hello")).toBe("Bonjour");
+	});
+
+	it("does not report texts that are only late", async () => {
+		const { config, onError } = setup();
+		const i18n = createI18n({ config, messages: { en: async () => en } });
+
+		expect(i18n.t("hello")).toBe("hello");
+
+		await i18n.setLocale("en");
+
+		expect(i18n.t("hello")).toBe("Hello");
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it("stays in that language when the download fails, with the texts there are", async () => {
+		const { config, onError } = setup();
+		const i18n = createI18n({
+			config,
+			locale: "fr",
+			messages: { en, fr: () => Promise.reject(new Error("offline")) },
+		});
+		await i18n.setLocale("fr");
+
+		expect(i18n).toMatchObject({
+			locale: "fr",
+			pending: undefined,
+		});
+		expect(i18n.t("hello")).toBe("Hello");
+		expect(onError).toHaveBeenCalledOnce();
+	});
+});
+
+describe("snapshots, for adapters", () => {
+	it("stay the same object until something changes, and never change themselves", () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en, fr } });
+		const before = i18n.getSnapshot();
+
+		expect(i18n.getSnapshot()).toBe(before);
+
+		void i18n.setLocale("fr");
+
+		expect(i18n.getSnapshot()).not.toBe(before);
+		expect(before.locale).toBe("en");
+		expect(before.t("hello")).toBe("Hello");
+	});
+
+	it("keep the same t while another language is on its way", () => {
+		const { config } = setup();
+		const french = download(fr);
+		const i18n = createI18n({ config, messages: { en, fr: french.source } });
+		const { t } = i18n.getSnapshot();
+		void i18n.setLocale("fr");
+
+		expect(i18n.getSnapshot().t).toBe(t);
+	});
+});

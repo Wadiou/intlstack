@@ -1,15 +1,18 @@
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { gzipSync } from "node:zlib";
 
 import { build } from "esbuild";
 
-import pkg from "../package.json" with { type: "json" };
-import budget from "../size-budget.json" with { type: "json" };
-
 type Sizes = Readonly<Record<string, number>>;
 
+/** Reads a JSON file of the package. The script runs from the folder of the package. */
+function readJson(name: string): unknown {
+	return JSON.parse(readFileSync(path.resolve(name), "utf-8"));
+}
+
 /** Compares the gzipped size of every exported path with its limit. */
-export function findSizeProblems(sizes: Sizes, limits: Sizes): string[] {
+function findSizeProblems(sizes: Sizes, limits: Sizes): string[] {
 	return Object.entries(sizes).flatMap(([name, size]) => {
 		const limit = limits[name];
 		if (limit === undefined) {
@@ -39,9 +42,14 @@ async function measure(file: string): Promise<number> {
 }
 
 async function main(): Promise<void> {
-	const root = fileURLToPath(new URL("../", import.meta.url));
-	const paths = Object.entries(pkg.exports).flatMap(([name, target]) =>
-		typeof target === "string" ? [] : [{ name, file: root + target.import }],
+	const { exports } = readJson("package.json") as {
+		exports: Record<string, string | { import: string }>;
+	};
+	const budget = readJson("size-budget.json") as Sizes;
+	const paths = Object.entries(exports).flatMap(([name, target]) =>
+		typeof target === "string"
+			? []
+			: [{ name, file: path.resolve(target.import) }],
 	);
 	const sizes = Object.fromEntries(
 		await Promise.all(
@@ -56,4 +64,4 @@ async function main(): Promise<void> {
 	if (problems.length > 0) process.exit(1);
 }
 
-if (process.argv[1] === import.meta.filename) await main();
+await main();

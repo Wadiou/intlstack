@@ -1,4 +1,4 @@
-import type { Config } from "../../config/config.types.ts";
+import type { Behaviour, Config } from "../../config/config.types.ts";
 import type { MessageGroup, Messages } from "../catalogs/catalogs.types.ts";
 import type { RichValues, Values } from "../formatting/formatting.types.ts";
 
@@ -116,4 +116,20 @@ export type TranslatorOptions<
 	readonly messages: Loaded & UnknownLocales<Locale, Loaded>;
 	/** A group to look in, such as `cart`, so its keys can be written without it. */
 	readonly namespace?: Group;
+};
+
+/** What a translator needs, for code that types its keys by itself. */
+export type UntypedOptions<Locale extends string> = {
+	/** The config of the app. */
+	readonly config: Config<Locale>;
+	/** Locale of the reader. */
+	readonly locale: string;
+	/** Time zone of the reader. */
+	readonly timeZone?: string | undefined;
+	/** The messages there are, by locale. */
+	readonly messages: LoadedMessages<Locale>;
+	/** A group to look in. */
+	readonly namespace?: string | undefined;
+	/** Called on a problem, in place of the one of the config. */
+	readonly onError?: Behaviour["onError"] | undefined;
 };
