@@ -2,6 +2,8 @@ import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findPreferredLocale } from "../locale/find-preferred-locale.ts";
+import type { RoutingRequest } from "../locale/locale.types.ts";
+import { resolveRequest } from "../request/resolve-request.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
 import type { Routing, RoutingSettings } from "./routing.types.ts";
 
@@ -52,6 +54,8 @@ export function defineRouting<Locale extends string>(
 		infer,
 		closestLocale: createClosestLocale(config.locales),
 	};
+	const findPreferred = (request: RoutingRequest) =>
+		findPreferredLocale(config, places, request);
 
 	return {
 		delocalizeUrl: (url) => {
@@ -68,8 +72,15 @@ export function defineRouting<Locale extends string>(
 			const { locale } = urls.delocalize(path);
 			// The URL wins. The cookie and the browser are only asked when it has no language.
 			return locale === undefined
-				? findPreferredLocale(config, places, request)
+				? findPreferred(request)
 				: { locale, from: "url" };
 		},
+		resolveRequest: (request) =>
+			resolveRequest(
+				request,
+				request.url.replace(origin, ""),
+				urls,
+				findPreferred,
+			),
 	};
 }

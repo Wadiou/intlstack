@@ -3,10 +3,12 @@ export { cookie } from "./locale/cookie.ts";
 export type { CookieSettings } from "./locale/cookie.ts";
 export type {
 	FoundLocale,
+	IncomingRequest,
 	Infer,
 	Persist,
 	RoutingRequest,
 } from "./locale/locale.types.ts";
+export type { ResolvedRequest } from "./request/resolve-request.ts";
 export { defineRouting } from "./routing/define-routing.ts";
 export type {
 	DelocalizedUrl,

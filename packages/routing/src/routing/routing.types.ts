@@ -2,10 +2,12 @@ import type { Config } from "intlstack";
 
 import type {
 	FoundLocale,
+	IncomingRequest,
 	Infer,
 	Persist,
 	RoutingRequest,
 } from "../locale/locale.types.ts";
+import type { ResolvedRequest } from "../request/resolve-request.ts";
 import type { Ignore } from "../urls/ignore.ts";
 
 /**
@@ -156,4 +158,21 @@ export type Routing<Locale extends string = string> = {
 	readonly findLocale: (
 		request: RoutingRequest,
 	) => Promise<FoundLocale<Locale>>;
+	/**
+	 * Finds the language of a request, and where to send the reader. For servers.
+	 *
+	 * **Example** (A reader who chose French opens a page without a language)
+	 *
+	 * ```ts
+	 * const request = new Request("https://shop.test/about", {
+	 * 	headers: { cookie: "LOCALE=fr" },
+	 * });
+	 *
+	 * await routing.resolveRequest(request);
+	 * // => { locale: "fr", from: "persist", path: "/about", redirect: "/fr/about" }
+	 * ```
+	 */
+	readonly resolveRequest: (
+		request: IncomingRequest,
+	) => Promise<ResolvedRequest<Locale>>;
 };
