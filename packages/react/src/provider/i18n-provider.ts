@@ -1,0 +1,33 @@
+"use client";
+
+import type { RegisteredI18n } from "intlstack/state";
+import { createElement, type ReactElement, type ReactNode } from "react";
+
+import { I18nContext } from "./i18n-context.ts";
+
+/** What `I18nProvider` needs. */
+export type I18nProviderProps = {
+	/** The state of the app, from `createI18n`. On a server, make one for each request. */
+	readonly i18n: RegisteredI18n;
+	/** The app. */
+	readonly children?: ReactNode;
+};
+
+/**
+ * Gives the hooks inside it the language and the texts of the app.
+ *
+ * **Example** (Around the whole app)
+ *
+ * ```tsx
+ * <I18nProvider i18n={i18n}>
+ * 	<App />
+ * </I18nProvider>
+ * ```
+ *
+ * @param props - The state, and the app
+ * @returns The app
+ */
+export function I18nProvider(props: I18nProviderProps): ReactElement {
+	const { children, i18n } = props;
+	return createElement(I18nContext.Provider, { value: i18n }, children);
+}
