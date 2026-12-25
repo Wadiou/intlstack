@@ -1,12 +1,33 @@
 import type { Behaviour } from "./config.types.ts";
 
-/** The part of a config that decides how values are written. */
+/**
+ * The part of a config that decides how values are written.
+ *
+ * **Example** (One style for prices)
+ *
+ * ```ts
+ * const settings: FormatSettings = {
+ * 	formats: { number: { money: { style: "currency", currency: "EUR" } } },
+ * };
+ * ```
+ */
 export type FormatSettings = Partial<Pick<Behaviour, "formats">>;
 
 /**
  * Makes something once for each time zone, and keeps it.
  *
  * Only give it checked names, so a request cannot fill it with wrong ones.
+ *
+ * **Example** (The same object for the same time zone)
+ *
+ * ```ts
+ * const formatOf = perTimeZone(
+ * 	(timeZone) => new Intl.DateTimeFormat("en", { timeZone }),
+ * );
+ *
+ * formatOf("Asia/Tokyo") === formatOf("Asia/Tokyo"); // => true
+ * formatOf("Asia/Tokyo") === formatOf("Europe/Paris"); // => false
+ * ```
  *
  * @internal
  * @param create - Makes it for one time zone, or for that of the machine when there is none
@@ -33,6 +54,16 @@ export function perTimeZone<Made>(
  *
  * An app has one config and serves many requests, so what is slow to build is kept with the config, and freed
  * with it.
+ *
+ * **Example** (The same object for the same config and locale)
+ *
+ * ```ts
+ * const rulesOf = perLocale((_, locale) => new Intl.PluralRules(locale));
+ * const config = { formats: {} };
+ *
+ * rulesOf(config, "fr") === rulesOf(config, "fr"); // => true
+ * rulesOf(config, "fr") === rulesOf({ formats: {} }, "fr"); // => false
+ * ```
  *
  * @internal
  * @param create - Makes it for one locale

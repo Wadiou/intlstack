@@ -6,7 +6,15 @@ import type {
 	LocaleSettings,
 } from "../locales/locales.types.ts";
 
-/** What a problem is about. */
+/**
+ * What a problem is about.
+ *
+ * **Example** (A text of the cart, for a French reader)
+ *
+ * ```ts
+ * const context: ProblemContext = { key: "cart.items", locale: "fr" };
+ * ```
+ */
 export type ProblemContext = {
 	/** Key that was asked for, such as `cart.items`. Undefined when a formatter was used without a message. */
 	readonly key: string | undefined;
@@ -14,7 +22,16 @@ export type ProblemContext = {
 	readonly locale: string;
 };
 
-/** Everything `onMissing` is told. */
+/**
+ * Everything `onMissing` is told.
+ *
+ * **Example** (Showing which text is missing, and in which language)
+ *
+ * ```ts
+ * const onMissing = ({ key, locale }: MissingContext): string =>
+ * 	`[${locale}: ${key}]`;
+ * ```
+ */
 export type MissingContext = ProblemContext & {
 	/** Key that was asked for, such as `cart.items`. */
 	readonly key: string;
@@ -22,7 +39,20 @@ export type MissingContext = ProblemContext & {
 	readonly error: IntlstackError;
 };
 
-/** What an app can choose besides its locales. */
+/**
+ * What an app can choose besides its locales.
+ *
+ * **Example** (An app that sends its problems to a log)
+ *
+ * ```ts
+ * const behaviour: Behaviour = {
+ * 	formats: { number: { money: { style: "currency", currency: "EUR" } } },
+ * 	timeZone: "Europe/Paris",
+ * 	onError: (error, { key }) => console.warn(error.code, key),
+ * 	onMissing: ({ key }) => `[${key}]`,
+ * };
+ * ```
+ */
 export type Behaviour = {
 	/** The styles of the app for numbers, dates and times. */
 	readonly formats: Formats;
@@ -36,6 +66,17 @@ export type Behaviour = {
 
 /**
  * Settings given to `defineConfig`. Only the locales are required.
+ *
+ * **Example** (Two languages, a time zone, and what to show for a missing text)
+ *
+ * ```ts
+ * const settings: Settings<"en" | "fr", "en"> = {
+ * 	locales: ["en", "fr"],
+ * 	defaultLocale: "en",
+ * 	timeZone: "Europe/Paris",
+ * 	onMissing: ({ key }) => `[${key}]`,
+ * };
+ * ```
  *
  * @template Locale - Locales of the app
  * @template Default - Default locale, one of them
