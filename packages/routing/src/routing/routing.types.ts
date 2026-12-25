@@ -1,5 +1,11 @@
 import type { Config } from "intlstack";
 
+import type {
+	FoundLocale,
+	Infer,
+	Persist,
+	RoutingRequest,
+} from "../locale/locale.types.ts";
 import type { Ignore } from "../urls/ignore.ts";
 
 /**
@@ -33,6 +39,8 @@ export type PrefixMode = "as-needed" | "always" | "never";
  * 	prefix: "as-needed",
  * 	prefixes: { ar: "arabic" },
  * 	ignore: ["/api"],
+ * 	persist: [cookie({ name: "lang" })],
+ * 	infer: [acceptLanguage()],
  * };
  * ```
  *
@@ -47,6 +55,10 @@ export type RoutingSettings<Locale extends string = string> = {
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>>;
 	/** Paths that never have a language, such as `["/api"]`, or a function that tells. None by default. */
 	readonly ignore?: Ignore;
+	/** Where the language a reader chose is saved. The first with an answer wins. `[cookie()]` by default. */
+	readonly persist?: readonly Persist[];
+	/** How the language is guessed when none was chosen. `[acceptLanguage()]` by default. */
+	readonly infer?: readonly Infer[];
 };
 
 /**
@@ -88,7 +100,7 @@ export type DelocalizedUrl<Locale extends string = string> = {
 };
 
 /**
- * Puts a language in the URLs of an app, and takes it out. `defineRouting` makes it.
+ * Puts a language in the URLs of an app, takes it out, and finds the one of a request. `defineRouting` makes it.
  *
  * **Example** (A link to the same page in another language)
  *
@@ -126,4 +138,20 @@ export type Routing<Locale extends string = string> = {
 	 * ```
 	 */
 	readonly localizeUrl: (path: string, locale: Locale) => string;
+	/**
+	 * Finds the language of a request: the one in the URL, then the one the reader chose, then a guess, and then the
+	 * default one.
+	 *
+	 * **Example** (A reader who chose French before)
+	 *
+	 * ```ts
+	 * const headers = new Headers({ cookie: "LOCALE=fr" });
+	 *
+	 * await routing.findLocale({ url: "/about", headers }); // => { locale: "fr", from: "persist" }
+	 * await routing.findLocale({ url: "/en/about", headers }); // => { locale: "en", from: "url" }
+	 * ```
+	 */
+	readonly findLocale: (
+		request: RoutingRequest,
+	) => Promise<FoundLocale<Locale>>;
 };
