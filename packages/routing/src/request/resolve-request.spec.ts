@@ -102,6 +102,9 @@ const visit = (path: string, write: (locale: string) => Promise<void>) => {
 	return { answer: routing.resolveRequest(request), onError };
 };
 
+/** What a browser sends when it loads a page before the reader clicks. */
+const ahead = { "sec-fetch-dest": "document", "sec-purpose": "prefetch" };
+
 describe("saving the language of the URL", () => {
 	it.each<[string, Reader, string]>([
 		["/fr/about", {}, "fr"],
@@ -120,8 +123,16 @@ describe("saving the language of the URL", () => {
 		["/about", { browser: "fr" }],
 		["/fr/logo.png", { headers: { "sec-fetch-dest": "image" } }],
 		["/fr/about", { method: "POST" }],
+		["/fr/about", { cookie: "en", headers: ahead }],
 	])("%s for %j saves nothing", async (path, reader) => {
 		await expect(open(path, reader)).resolves.toMatchObject({ cookies: [] });
+	});
+
+	it("does not send a page that is loaded in advance elsewhere", async () => {
+		// English is not saved, so "/about" would load the French page.
+		await expect(
+			open("/en/about", { cookie: "fr", headers: ahead }),
+		).resolves.toMatchObject({ locale: "en", redirect: undefined });
 	});
 
 	it("saves it in every place", async () => {
