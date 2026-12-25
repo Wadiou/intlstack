@@ -1,39 +1,55 @@
-import type { DateStyle, FormatDate } from "./formats.types.ts";
+import type {
+	DateRange,
+	DateStyle,
+	FormatDate,
+	FormatDateRange,
+	StyleContext,
+} from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
 
 /** Settings of a date or time format. */
 type DateFormatOptions = {
 	/** Time zone name, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
-	readonly timeZone?: string;
+	readonly timeZone?: string | undefined;
 	/** Styles of the app, by name. A style can set its own time zone. */
-	readonly styles?: Readonly<Record<string, DateStyle>>;
+	readonly styles?: Readonly<Record<string, DateStyle>> | undefined;
 };
 
 /** The style names of ICU, which are also those of `Intl`. */
 type IcuStyle = "short" | "medium" | "long" | "full";
 
+/** The ICU styles of a date. */
+const dateStyles = {
+	short: { dateStyle: "short" },
+	medium: { dateStyle: "medium" },
+	long: { dateStyle: "long" },
+	full: { dateStyle: "full" },
+} satisfies Record<IcuStyle, Intl.DateTimeFormatOptions>;
+
+/** The ICU styles of a time. */
+const timeStyles = {
+	short: { timeStyle: "short" },
+	medium: { timeStyle: "medium" },
+	long: { timeStyle: "long" },
+	full: { timeStyle: "full" },
+} satisfies Record<IcuStyle, Intl.DateTimeFormatOptions>;
+
 /**
- * Creates a date or time format, which differ only in the `Intl` option they set.
+ * Creates a date or time format, which differ only in their ICU styles.
  *
  * @param locale - Locale to format for
  * @param options - Time zone and styles of the app
- * @param toIntl - Gives the `Intl` options of an ICU style
+ * @param icuStyles - The ICU styles
  * @returns The format function
  */
 function createFormat(
 	locale: string,
 	options: DateFormatOptions,
-	toIntl: (style: IcuStyle) => Intl.DateTimeFormatOptions,
+	icuStyles: Record<IcuStyle, Intl.DateTimeFormatOptions>,
 ): FormatDate {
 	return createStyledFormat<Intl.DateTimeFormatOptions, Date | number>({
 		locale,
-		styles: {
-			short: toIntl("short"),
-			medium: toIntl("medium"),
-			long: toIntl("long"),
-			full: toIntl("full"),
-			...options.styles,
-		},
+		styles: { ...icuStyles, ...options.styles },
 		unnamed: "medium",
 		build: (style) => {
 			const format = new Intl.DateTimeFormat(locale, {
@@ -43,6 +59,37 @@ function createFormat(
 			return (value) => format.format(value);
 		},
 	});
+}
+
+/**
+ * Writes each date of a range on its own.
+ *
+ * @internal
+ * @param range - The two dates
+ * @param write - Writes one date
+ * @returns Both texts, with a dash between them
+ */
+export function joinRange(
+	range: DateRange,
+	write: (date: Date | number) => string,
+): string {
+	return range.map((date) => write(date)).join(" – ");
+}
+
+/**
+ * Makes a style for one date work for two.
+ *
+ * @param style - The style of the app
+ * @returns The same `Intl` options, or a function that writes both dates
+ */
+function toRangeStyle(
+	style: DateStyle,
+):
+	| Intl.DateTimeFormatOptions
+	| ((range: DateRange, context: StyleContext) => string) {
+	return typeof style === "function"
+		? (range, context) => joinRange(range, (date) => style(date, context))
+		: style;
 }
 
 /**
@@ -74,7 +121,7 @@ export function createDateFormat(
 	locale: string,
 	options: DateFormatOptions = {},
 ): FormatDate {
-	return createFormat(locale, options, (dateStyle) => ({ dateStyle }));
+	return createFormat(locale, options, dateStyles);
 }
 
 /**
@@ -94,5 +141,43 @@ export function createTimeFormat(
 	locale: string,
 	options: DateFormatOptions = {},
 ): FormatDate {
-	return createFormat(locale, options, (timeStyle) => ({ timeStyle }));
+	return createFormat(locale, options, timeStyles);
+}
+
+/**
+ * Creates the format of one locale for two dates, such as "Jan 5 – 8, 2026".
+ *
+ * **Details**
+ *
+ * The styles are those of a date, and what both dates share is written once. A style that is a function of the
+ * app writes each date, and so does a runtime that cannot write ranges.
+ *
+ * @internal
+ * @param locale - Locale that decides how a range looks
+ * @param options - Time zone and styles of the app
+ * @returns The format function
+ */
+export function createDateRangeFormat(
+	locale: string,
+	options: DateFormatOptions = {},
+): FormatDateRange {
+	const styles = Object.entries(options.styles ?? {}).map(
+		([name, style]) => [name, toRangeStyle(style)] as const,
+	);
+	return createStyledFormat<Intl.DateTimeFormatOptions, DateRange>({
+		locale,
+		styles: { ...dateStyles, ...Object.fromEntries(styles) },
+		unnamed: "medium",
+		build: (style) => {
+			const format = new Intl.DateTimeFormat(locale, {
+				timeZone: options.timeZone,
+				...style,
+			});
+			const write = (date: Date | number) => format.format(date);
+			return ([start, end]) =>
+				"formatRange" in format
+					? format.formatRange(start, end)
+					: joinRange([start, end], write);
+		},
+	});
 }

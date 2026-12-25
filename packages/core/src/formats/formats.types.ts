@@ -70,6 +70,12 @@ export type FormatNumber = (value: number | bigint, style?: string) => string;
 /** Writes a date or time in one locale. A number is milliseconds, and `style` is the name of a style. */
 export type FormatDate = (value: Date | number, style?: string) => string;
 
+/** The first and last date of a range. A number is milliseconds. */
+export type DateRange = readonly [start: Date | number, end: Date | number];
+
+/** Writes a range of dates in one locale. `style` is the name of a date style. */
+export type FormatDateRange = (range: DateRange, style?: string) => string;
+
 /** Writes a list in one locale. `style` is the name of a style. */
 export type FormatList = (items: readonly string[], style?: string) => string;
 
