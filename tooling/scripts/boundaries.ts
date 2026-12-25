@@ -12,12 +12,12 @@ type Violation = {
 /**
  * Checks what the files of a package import. Run it from the folder of the package.
  *
- * `boundaries.json` there lists the folders of `src/`, each with the ones it may import. A new folder is added
- * to it first.
+ * `boundaries.json` there lists the folders of `src/`, each with the folders and packages it may import. A new
+ * folder is added to it first.
  */
 type Folders = Readonly<Record<string, readonly string[]>>;
 
-/** The public entry. It may import every folder, and no folder may import it. */
+/** The public entry. It may import every folder, and the packages listed for it. No folder may import it. */
 const entry = "index.ts";
 
 /** Not on every runtime. React Native Hermes has none of them. */
@@ -43,13 +43,14 @@ function checkImport(
 			message: `"${specifier}" only exists in Node`,
 		};
 	}
+	const own = folderOf(file);
 	if (!specifier.startsWith(".")) {
+		if (folders[own]?.includes(specifier)) return undefined;
 		return {
 			rule: "no-packages",
-			message: `"${specifier}" would be a runtime dependency`,
+			message: `"${specifier}" is a package that boundaries.json does not allow in "${own}"`,
 		};
 	}
-	const own = folderOf(file);
 	const target = folderOf(path.posix.join(path.posix.dirname(file), specifier));
 	if (own === entry || own === target || folders[own]?.includes(target)) {
 		return undefined;
@@ -105,7 +106,7 @@ function main(): void {
 	const files = readdirSync(path.join(root, "src"), { recursive: true })
 		.map((name) => path.posix.join("src", String(name)))
 		.filter(
-			(name) => name.endsWith(".ts") && !/\.(?:spec|tst)\.ts$/u.test(name),
+			(name) => /\.tsx?$/u.test(name) && !/\.(?:spec|tst)\.tsx?$/u.test(name),
 		);
 	const violations = files.flatMap((file) =>
 		findViolations(readFileSync(path.join(root, file), "utf-8"), file, folders),

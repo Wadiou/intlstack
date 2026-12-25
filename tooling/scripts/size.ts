@@ -25,11 +25,18 @@ function findSizeProblems(sizes: Sizes, limits: Sizes): string[] {
 	});
 }
 
-/** What an app pays for importing everything from one file: bundled, minified and gzipped. */
-async function measure(file: string): Promise<number> {
+/**
+ * What an app pays for importing everything from one file: bundled, minified and gzipped. A framework is left
+ * out, because the app has it already.
+ */
+async function measure(
+	file: string,
+	external: readonly string[],
+): Promise<number> {
 	const { outputFiles } = await build({
 		bundle: true,
 		entryPoints: [file],
+		external: [...external],
 		format: "esm",
 		minify: true,
 		target: "es2020",
@@ -42,8 +49,9 @@ async function measure(file: string): Promise<number> {
 }
 
 async function main(): Promise<void> {
-	const { exports } = readJson("package.json") as {
+	const { exports, peerDependencies = {} } = readJson("package.json") as {
 		exports: Record<string, string | { import: string }>;
+		peerDependencies?: Record<string, string>;
 	};
 	const budget = readJson("size-budget.json") as Sizes;
 	const paths = Object.entries(exports).flatMap(([name, target]) =>
@@ -53,7 +61,10 @@ async function main(): Promise<void> {
 	);
 	const sizes = Object.fromEntries(
 		await Promise.all(
-			paths.map(async ({ name, file }) => [name, await measure(file)] as const),
+			paths.map(
+				async ({ name, file }) =>
+					[name, await measure(file, Object.keys(peerDependencies))] as const,
+			),
 		),
 	);
 	for (const [name, size] of Object.entries(sizes)) {

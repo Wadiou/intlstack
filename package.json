@@ -13,7 +13,7 @@
 		"docs:public:dev": "pnpm --dir apps/docs run dev",
 		"docs:build": "pnpm --dir apps/docs run build",
 		"docs:preview": "pnpm --dir apps/docs run build && pnpm --dir apps/docs run start",
-		"build": "pnpm --filter intlstack build",
+		"build": "pnpm -r --filter \"./packages/*\" run build",
 		"test": "pnpm -r --if-present run test",
 		"check": "ultracite check",
 		"fix": "ultracite fix",
@@ -21,7 +21,7 @@
 		"typecheck": "pnpm -r --if-present run typecheck",
 		"prepare": "husky",
 		"clean": "pnpm -r --if-present run clean && rm -rf node_modules",
-		"guardrails": "pnpm --filter intlstack guardrails"
+		"guardrails": "pnpm -r --filter \"./packages/*\" run guardrails"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "catalog:",

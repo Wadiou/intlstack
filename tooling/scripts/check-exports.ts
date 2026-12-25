@@ -8,19 +8,22 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 /**
  * Packs the built package, installs the tarball into an empty project and imports every export from there.
- * Run it from the folder of the package.
+ * Run it from the folder of the package. Packages of this workspace it depends on are packed too, so build them first.
  * It also proves that importing the package adds no global (the `sideEffects: false` promise).
  */
 const root = process.cwd();
+const { resolve } = createRequire(path.join(root, "package.json"));
 const pkg = JSON.parse(
 	readFileSync(path.join(root, "package.json"), "utf-8"),
 ) as {
 	name: string;
+	dependencies?: Record<string, string>;
 	exports: Record<string, string | { types?: string; import?: string }>;
 };
 
@@ -31,11 +34,18 @@ if (!existsSync(path.join(root, "dist"))) {
 
 const work = mkdtempSync(path.join(tmpdir(), "intlstack-exports-"));
 try {
-	execFileSync("pnpm", ["pack", "--pack-destination", work], {
-		cwd: root,
-		stdio: "ignore",
-	});
-	const tarball = readdirSync(work).find((name) => name.endsWith(".tgz")) ?? "";
+	const siblings = Object.entries(pkg.dependencies ?? {})
+		.filter(([, version]) => version.startsWith("workspace:"))
+		.map(([name]) => path.dirname(resolve(`${name}/package.json`)));
+	for (const folder of [root, ...siblings]) {
+		execFileSync("pnpm", ["pack", "--pack-destination", work], {
+			cwd: folder,
+			stdio: "ignore",
+		});
+	}
+	const tarballs = readdirSync(work)
+		.filter((name) => name.endsWith(".tgz"))
+		.map((name) => path.join(work, name));
 	const project = path.join(work, "project");
 	mkdirSync(project);
 	writeFileSync(
@@ -44,7 +54,7 @@ try {
 	);
 	execFileSync(
 		"npm",
-		["install", "--silent", "--ignore-scripts", path.join(work, tarball)],
+		["install", "--silent", "--ignore-scripts", ...tarballs],
 		{ cwd: project, stdio: "inherit" },
 	);
 
