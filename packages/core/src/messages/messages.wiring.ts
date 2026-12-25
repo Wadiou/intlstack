@@ -78,7 +78,7 @@ export function createMessageWriter(
 }
 
 /** Gives the writer of a locale, with what it already parsed. */
-const writerOf = perLocale((config, locale) =>
+const writerOf = /* @__PURE__ */ perLocale((config, locale) =>
 	createMessageWriter(locale, config),
 );
 

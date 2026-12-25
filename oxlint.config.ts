@@ -37,6 +37,8 @@ export default defineConfig({
 		curly: "off",
 		// Off for good: `import { type X }` inline is the style used.
 		"import/consistent-type-specifier-style": "off",
+		// The mark that lets a bundler drop a call nobody uses has to be inline.
+		"no-inline-comments": ["error", { ignorePattern: "@__PURE__" }],
 		// Off for good: `type` aliases are used in place of `interface`.
 		"typescript/consistent-type-definitions": "off",
 	},
