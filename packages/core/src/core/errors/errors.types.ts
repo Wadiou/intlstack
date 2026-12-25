@@ -22,6 +22,8 @@ export type ErrorCode =
 	| "INVALID_VALUE"
 	/** No locale has the text of a key. */
 	| "MISSING_MESSAGE"
+	/** The messages of a locale could not be downloaded. See `cause`. */
+	| "LOAD_FAILED"
 	/** Writing a text failed outside intlstack, such as in a style of the app. See `cause`. */
 	| "FORMAT_FAILED";
 
