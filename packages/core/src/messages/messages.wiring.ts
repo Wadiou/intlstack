@@ -1,4 +1,9 @@
-import { type FormatSettings, perLocale } from "../config/per-locale.ts";
+import {
+	type FormatSettings,
+	perLocale,
+	perTimeZone,
+} from "../config/per-locale.ts";
+import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { createPluralSelect } from "../formats/plural.ts";
 import { localeFormats } from "../formatter/formatter.wiring.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
@@ -47,39 +52,44 @@ function createParser(
 }
 
 /**
- * Joins the parser and the formats into a writer for the messages of one locale.
+ * Joins the parser and the formats into writers for the messages of one locale.
+ *
+ * **Details**
+ *
+ * What was parsed is shared by all time zones, because only the dates depend on them.
  *
  * @internal
  * @param locale - Locale whose plurals, numbers and dates are used
- * @param options - Styles of the app and time zone
- * @returns The writer
+ * @param options - Styles of the app
+ * @returns The function that gives the writer of a time zone
  */
-export function createMessageWriter(
+export function createMessageWriters(
 	locale: string,
 	options: FormatSettings = {},
-): MessageWriter {
-	const messageFormats: MessageFormats = {
-		...localeFormats(options, locale),
-		plural: createPluralSelect(locale),
-	};
+): (timeZone: string | undefined) => MessageWriter {
+	const formatsOf = localeFormats(options, locale);
+	const plural = createPluralSelect(locale);
 	const parse = createParser(false);
 	const parseRich = createParser(true);
 
-	return {
-		write: (message, values) =>
-			syntax.test(message)
-				? formatMessage(parse(message), values, messageFormats)
-				: message,
-		writeRich: (message, values) =>
-			richSyntax.test(message)
-				? formatRich(parseRich(message), values, messageFormats)
-				: [message],
-	};
+	return perTimeZone((timeZone) => {
+		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
+		return {
+			write: (message, values) =>
+				syntax.test(message)
+					? formatMessage(parse(message), values, messageFormats)
+					: message,
+			writeRich: (message, values) =>
+				richSyntax.test(message)
+					? formatRich(parseRich(message), values, messageFormats)
+					: [message],
+		};
+	});
 }
 
-/** Gives the writer of a locale, with what it already parsed. */
-const writerOf = /* @__PURE__ */ perLocale((config, locale) =>
-	createMessageWriter(locale, config),
+/** Gives the writers of a locale, with what they already parsed. */
+const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
+	createMessageWriters(locale, config),
 );
 
 /**
@@ -104,7 +114,7 @@ const writerOf = /* @__PURE__ */ perLocale((config, locale) =>
  * t.has("basket"); // => false
  * ```
  *
- * @param options - Config, locale of the reader, loaded messages, and a group to look in
+ * @param options - Config, locale and time zone of the reader, loaded messages, and a group to look in
  * @returns The function. Its keys are typed by the messages of the default locale
  */
 export function createTranslator<
@@ -116,12 +126,13 @@ export function createTranslator<
 	options: TranslatorOptions<L, D, M, Group>,
 ): Translate<MessageKey<MessagesIn<DefaultMessages<D, M>, Group>>> {
 	const { config, locale, messages, namespace } = options;
+	const timeZone = readerTimeZone(config, options);
 	return createTranslate({
 		locale,
 		chain: fallbackChain<L>(config, locale),
 		messages,
 		namespace,
-		writerOf: (candidate) => writerOf(config, candidate),
+		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
 		onError: config.onError,
 		onMissing: config.onMissing,
 	});

@@ -1,5 +1,11 @@
-import { perLocale } from "../config/per-locale.ts";
-import { createDateFormat, createTimeFormat } from "../formats/date.ts";
+import { perLocale, perTimeZone } from "../config/per-locale.ts";
+import { readerTimeZone } from "../config/reader-time-zone.ts";
+import {
+	createDateFormat,
+	createDateRangeFormat,
+	createTimeFormat,
+	joinRange,
+} from "../formats/date.ts";
 import type { Formats } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
@@ -16,28 +22,39 @@ import type {
 	LocaleFormats,
 } from "./formatter.types.ts";
 
+/** Gives what is kept for each time zone. */
+type PerTimeZone<Made> = (timeZone: string | undefined) => Made;
+
 /**
- * Gives the formats a message can use, with the styles of the app.
+ * Gives the formats a message can use, with the styles of the app, for each time zone.
  *
  * @internal
  */
-export const localeFormats = /* @__PURE__ */ perLocale<LocaleFormats>(
-	(config, locale) => {
-		const { formats = {}, timeZone } = config;
-		return {
-			number: createNumberFormat(locale, formats.number),
-			date: createDateFormat(locale, { timeZone, styles: formats.date }),
-			time: createTimeFormat(locale, { timeZone, styles: formats.time }),
-		};
-	},
-);
+export const localeFormats = /* @__PURE__ */ perLocale<
+	PerTimeZone<LocaleFormats>
+>(({ formats = {} }, locale) => {
+	const number = createNumberFormat(locale, formats.number);
+	return perTimeZone((timeZone) => ({
+		number,
+		date: createDateFormat(locale, { timeZone, styles: formats.date }),
+		time: createTimeFormat(locale, { timeZone, styles: formats.time }),
+	}));
+});
 
 /** Gives the other formats. They are apart, so an app that only shows messages does not load them. */
-const extraFormats = /* @__PURE__ */ perLocale<ExtraFormats>(
-	({ formats = {} }, locale) => ({
-		list: createListFormat(locale, formats.list),
-		relativeTime: createRelativeTimeFormat(locale, formats.relativeTime),
-	}),
+const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
+	({ formats = {} }, locale) => {
+		const list = createListFormat(locale, formats.list);
+		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
+		return perTimeZone((timeZone) => ({
+			list,
+			relativeTime,
+			dateRange: createDateRangeFormat(locale, {
+				timeZone,
+				styles: formats.date,
+			}),
+		}));
+	},
 );
 
 /**
@@ -64,7 +81,7 @@ const extraFormats = /* @__PURE__ */ perLocale<ExtraFormats>(
  * format.list(["a", "b"]); // => "a und b"
  * ```
  *
- * @param options - Config and locale of the reader
+ * @param options - Config, and the locale and time zone of the reader
  * @returns The functions. The names of the styles are typed by the config
  */
 export function createFormatter<F extends Formats>(
@@ -72,12 +89,19 @@ export function createFormatter<F extends Formats>(
 ): Formatter<F> {
 	const { config, locale } = options;
 	const [best = config.defaultLocale] = fallbackChain(config, locale);
-	const formats = localeFormats(config, best);
-	const extra = extraFormats(config, best);
+	const timeZone = readerTimeZone(config, options);
+	const formats = localeFormats(config, best)(timeZone);
+	const extra = extraFormats(config, best)(timeZone);
 	const { onError } = config;
 	return {
 		number: formatSafely(formats.number, { kind: "number", locale, onError }),
 		date: formatSafely(formats.date, { kind: "date", locale, onError }),
+		dateRange: (start, end, style) =>
+			formatSafely(
+				extra.dateRange,
+				{ kind: "dateRange", locale, onError },
+				(range) => joinRange(range, String),
+			)([start, end], style),
 		time: formatSafely(formats.time, { kind: "time", locale, onError }),
 		list: formatSafely(extra.list, { kind: "list", locale, onError }, (items) =>
 			items.join(", "),

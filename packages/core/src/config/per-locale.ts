@@ -1,7 +1,30 @@
 import type { Behaviour } from "./config.types.ts";
 
 /** The part of a config that decides how values are written. */
-export type FormatSettings = Partial<Pick<Behaviour, "formats" | "timeZone">>;
+export type FormatSettings = Partial<Pick<Behaviour, "formats">>;
+
+/**
+ * Makes something once for each time zone, and keeps it.
+ *
+ * Only give it checked names, so a request cannot fill it with wrong ones.
+ *
+ * @internal
+ * @param create - Makes it for one time zone, or for that of the machine when there is none
+ * @returns The function that finds it, or makes it the first time
+ */
+export function perTimeZone<Made>(
+	create: (timeZone: string | undefined) => Made,
+): (timeZone: string | undefined) => Made {
+	const made = new Map<string | undefined, Made>();
+	return (timeZone) => {
+		let found = made.get(timeZone);
+		if (found === undefined) {
+			found = create(timeZone);
+			made.set(timeZone, found);
+		}
+		return found;
+	};
+}
 
 /**
  * Makes something once for each locale of a config, and keeps it.

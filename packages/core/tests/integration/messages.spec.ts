@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createMessageWriter } from "../../src/messages/messages.wiring.ts";
+import { createMessageWriters } from "../../src/messages/messages.wiring.ts";
 
-const en = createMessageWriter("en", {
-	timeZone: "UTC",
+const en = createMessageWriters("en", {
 	formats: { number: { money: { style: "currency", currency: "EUR" } } },
-}).write;
+})("UTC").write;
 
 describe("ICU messages in English", () => {
 	it.each([
@@ -51,7 +50,7 @@ describe("ICU messages in English", () => {
 
 describe("other languages", () => {
 	it("uses the plural rules and digits of Arabic", () => {
-		const ar = createMessageWriter("ar-EG").write;
+		const ar = createMessageWriters("ar-EG")("UTC").write;
 		const message =
 			"{n, plural, zero {z} one {o} two {t} few {f #} many {m} other {x}}";
 
@@ -66,7 +65,7 @@ describe("other languages", () => {
 	});
 
 	it("uses the three plural cases of Polish", () => {
-		const pl = createMessageWriter("pl").write;
+		const pl = createMessageWriters("pl")("UTC").write;
 		const message =
 			"{n, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}";
 

@@ -57,6 +57,8 @@ export type TranslatorOptions<
 	readonly config: Config<L, D>;
 	/** Locale of the reader. It can be any string, such as one from a request. */
 	readonly locale: string;
+	/** Time zone of the reader, such as `Asia/Tokyo`. The one of the config when it is unknown or wrong. */
+	readonly timeZone?: string | undefined;
 	/** The messages of that locale, and of those it falls back to. */
 	readonly messages: M & UnknownLocales<L, M>;
 	/** A group to look in, such as `cart`, so its keys can be written without it. */

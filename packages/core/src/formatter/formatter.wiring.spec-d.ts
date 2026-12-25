@@ -32,6 +32,9 @@ describe("types of the styles", () => {
 		>();
 		expectTypeOf<DateName>().toEqualTypeOf<Icu | "monthOnly" | undefined>();
 		expectTypeOf<TimeName>().toEqualTypeOf<Icu | undefined>();
+		expectTypeOf<
+			Parameters<typeof format.dateRange>[2]
+		>().toEqualTypeOf<DateName>();
 	});
 
 	it("takes the names of Intl for lists and relative time", () => {
