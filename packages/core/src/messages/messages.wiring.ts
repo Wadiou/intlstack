@@ -59,6 +59,14 @@ function createParser(
  *
  * What was parsed is shared by all time zones, because only the dates depend on them.
  *
+ * **Example** (A plural in English)
+ *
+ * ```ts
+ * const writer = createMessageWriters("en")("Europe/Paris");
+ *
+ * writer.write("{n, plural, one {# item} other {# items}}", { n: 3 }); // => "3 items"
+ * ```
+ *
  * @internal
  * @param locale - Locale whose plurals, numbers and dates are used
  * @param options - Styles of the app
@@ -95,6 +103,16 @@ const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
 
 /**
  * Joins everything a translator needs. The caller says what its keys are.
+ *
+ * **Example** (One key, which the caller names)
+ *
+ * ```ts
+ * const config = defineConfig({ locales: ["en"], defaultLocale: "en" });
+ * const messages = { en: { title: "Shop" } };
+ * const t = translatorFor<"en", "title">({ config, locale: "en", messages });
+ *
+ * t("title"); // => "Shop"
+ * ```
  *
  * @internal
  * @param options - Config, locale and time zone of the reader, loaded messages, and a group to look in
