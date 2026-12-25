@@ -1,13 +1,9 @@
 import { defineConfig } from "vitest/config";
 
-const include = ["{scripts,src,tests}/**/*.spec.ts"];
-/** Specs that only check types. They are compiled, never run. */
-const typesOnly = "src/**/*.spec-d.ts";
-
+/** What runs. The types are tested by TSTyche, in the `.tst.ts` files. */
 export default defineConfig({
 	test: {
 		environment: "node",
-		include,
-		typecheck: { enabled: true, include: [...include, typesOnly] },
+		include: ["{scripts,src,tests}/**/*.spec.ts"],
 	},
 });

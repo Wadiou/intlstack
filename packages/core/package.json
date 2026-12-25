@@ -25,7 +25,8 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",
-		"test": "vitest run",
+		"test": "vitest run && pnpm test:types",
+		"test:types": "tstyche",
 		"test:built": "vitest run --config vitest.built.config.ts",
 		"names": "node scripts/update-intl-names.ts",
 		"boundaries": "node scripts/boundaries.ts",
