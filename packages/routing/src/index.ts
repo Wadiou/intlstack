@@ -1,3 +1,6 @@
+export { cookie } from "./locale/cookie.ts";
+export type { CookieSettings } from "./locale/cookie.ts";
+export type { RoutingRequest } from "./locale/locale.types.ts";
 export { defineRouting } from "./routing/define-routing.ts";
 export type {
 	DelocalizedUrl,
