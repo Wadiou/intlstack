@@ -44,7 +44,7 @@ export default defineConfig({
 		{
 			// The library is documented like storiha: a summary, every parameter and what is returned.
 			files: ["packages/core/src/**/*.ts"],
-			excludeFiles: ["**/*.spec.ts"],
+			excludeFiles: ["**/*.spec.ts", "**/*.spec-d.ts"],
 			rules: {
 				"jsdoc-js/require-jsdoc": [
 					"error",
@@ -62,12 +62,18 @@ export default defineConfig({
 			},
 		},
 		{
-			files: ["**/*.spec.ts"],
+			files: ["**/*.spec.ts", "**/*.spec-d.ts"],
 			plugins: ["vitest"],
 			rules: {
 				// Off for good: specs are named `.spec.ts` and sit beside the code they test.
 				"vitest/consistent-test-filename": "off",
 			},
+		},
+		{
+			// These files are only compiled, so `@ts-expect-error` is their assertion.
+			files: ["**/*.spec-d.ts"],
+			plugins: ["vitest"],
+			rules: { "vitest/expect-expect": "off" },
 		},
 	],
 });

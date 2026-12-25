@@ -70,7 +70,7 @@ try {
 	const shipped = readdirSync(path.join(project, "node_modules", pkg.name), {
 		recursive: true,
 	}).map(String);
-	const spec = shipped.find((file) => file.includes(".spec."));
+	const spec = shipped.find((file) => file.includes(".spec"));
 	if (spec) {
 		console.error(`exports: the spec ${spec} would be published`);
 		process.exit(1);

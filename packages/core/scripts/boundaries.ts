@@ -99,7 +99,9 @@ function main(): void {
 	const root = fileURLToPath(new URL("../", import.meta.url));
 	const files = readdirSync(path.join(root, "src"), { recursive: true })
 		.map((name) => path.posix.join("src", String(name)))
-		.filter((name) => name.endsWith(".ts") && !name.endsWith(".spec.ts"));
+		.filter(
+			(name) => name.endsWith(".ts") && !/\.spec(?:-d)?\.ts$/u.test(name),
+		);
 	const violations = files.flatMap((file) =>
 		findViolations(readFileSync(path.join(root, file), "utf-8"), file),
 	);
