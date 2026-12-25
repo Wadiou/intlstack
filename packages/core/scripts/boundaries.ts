@@ -15,8 +15,10 @@ const folders = new Map<string, readonly string[]>([
 	["core", []],
 	["locales", ["core"]],
 	["formats", ["core", "locales"]],
-	["messages", ["core", "locales", "formats"]],
-	["routing", ["core", "locales", "formats"]],
+	["config", ["core", "locales", "formats"]],
+	["formatter", ["core", "locales", "formats", "config"]],
+	["messages", ["core", "locales", "formats", "config", "formatter"]],
+	["routing", ["core", "locales", "config"]],
 ]);
 
 /** The public entry. It may import every folder, and no folder may import it. */
@@ -98,7 +100,9 @@ function main(): void {
 	const root = fileURLToPath(new URL("../", import.meta.url));
 	const files = readdirSync(path.join(root, "src"), { recursive: true })
 		.map((name) => path.posix.join("src", String(name)))
-		.filter((name) => name.endsWith(".ts") && !name.endsWith(".spec.ts"));
+		.filter(
+			(name) => name.endsWith(".ts") && !/\.spec(?:-d)?\.ts$/u.test(name),
+		);
 	const violations = files.flatMap((file) =>
 		findViolations(readFileSync(path.join(root, file), "utf-8"), file),
 	);

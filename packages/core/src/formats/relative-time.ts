@@ -1,0 +1,90 @@
+import type {
+	FormatRelativeTime,
+	Formats,
+	RelativeTime,
+} from "./formats.types.ts";
+import { createStyledFormat } from "./styled-format.ts";
+
+const day = 24 * 60 * 60 * 1000;
+
+/**
+ * Each unit in milliseconds, with the count from which the next one is used. Months and years are averages.
+ * A month is 4.35 weeks, so 4 weeks is still said in weeks.
+ */
+const units = [
+	["second", 1000, 60],
+	["minute", 60 * 1000, 60],
+	["hour", 60 * 60 * 1000, 24],
+	["day", day, 7],
+	["week", 7 * day, 5],
+	["month", (365 / 12) * day, 12],
+] as const;
+
+/** The lengths of text `Intl` knows, under the names it gives them. */
+const intlStyles = {
+	long: { style: "long" },
+	short: { style: "short" },
+	narrow: { style: "narrow" },
+} satisfies Record<string, Intl.RelativeTimeFormatOptions>;
+
+/**
+ * Says a duration in the largest unit that fits.
+ *
+ * **Details**
+ *
+ * The count is rounded before the unit is chosen, so 59.6 minutes is 1 hour and never 60 minutes.
+ *
+ * @internal
+ * @param milliseconds - The duration. Negative in the past
+ * @returns The rounded count and its unit
+ */
+export function toRelativeTime(milliseconds: number): RelativeTime {
+	for (const [unit, length, limit] of units) {
+		// Adding 0 turns -0 into 0.
+		const count = Math.round(milliseconds / length) + 0;
+		if (Math.abs(count) < limit) return { count, unit };
+	}
+	return { count: Math.round(milliseconds / (365 * day)), unit: "year" };
+}
+
+/**
+ * Creates the relative time format of one locale.
+ *
+ * **Details**
+ *
+ * It says "1 day ago" and not "yesterday", because 24 hours ago can be another day than yesterday. A style of
+ * the app with `numeric: "auto"` changes that. Less than a second is "now".
+ *
+ * **Example** (In English)
+ *
+ * ```ts
+ * const format = createRelativeTimeFormat("en");
+ *
+ * format({ count: -3, unit: "month" }); // => "3 months ago"
+ * format({ count: -3, unit: "month" }, "short"); // => "3 mo. ago"
+ * ```
+ *
+ * @internal
+ * @param locale - Locale to write in
+ * @param styles - Styles of the app, by name
+ * @returns The format function. `long` is used when no style is named
+ */
+export function createRelativeTimeFormat(
+	locale: string,
+	styles?: Formats["relativeTime"],
+): FormatRelativeTime {
+	return createStyledFormat<Intl.RelativeTimeFormatOptions, RelativeTime>({
+		locale,
+		styles: { ...intlStyles, ...styles },
+		unnamed: "long",
+		build: (options) => {
+			const format = new Intl.RelativeTimeFormat(locale, options);
+			const now = new Intl.RelativeTimeFormat(locale, {
+				...options,
+				numeric: "auto",
+			});
+			return ({ count, unit }) =>
+				(count === 0 ? now : format).format(count, unit);
+		},
+	});
+}

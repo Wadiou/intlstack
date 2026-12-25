@@ -1,0 +1,18 @@
+import { IntlstackError } from "./intlstack-error.ts";
+
+/**
+ * Turns anything that was thrown into an error of intlstack.
+ *
+ * @internal
+ * @param problem - What was thrown
+ * @param detail - What failed. Only used for an error that is not ours
+ * @returns The same error when it is ours, or a `FORMAT_FAILED` one with the other as its `cause`
+ */
+export function asIntlstackError(
+	problem: unknown,
+	detail: string,
+): IntlstackError {
+	return problem instanceof IntlstackError
+		? problem
+		: new IntlstackError("FORMAT_FAILED", { detail, cause: problem });
+}

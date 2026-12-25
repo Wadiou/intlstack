@@ -1,0 +1,75 @@
+import type { Formats } from "../formats/formats.types.ts";
+import { checkLocales } from "../locales/check-locales.ts";
+import type { Behaviour, Config, Settings } from "./config.types.ts";
+
+/** Most JavaScript engines have it, but the language does not promise it, and Hermes alone does not. */
+declare const console:
+	| { readonly error: (problem: unknown) => void }
+	| undefined;
+
+const defaults: Pick<Behaviour, "onError" | "onMissing"> = {
+	onError: (error) => {
+		// Without `typeof`, a name that does not exist is an error of its own.
+		// oxlint-disable-next-line unicorn/no-typeof-undefined
+		if (typeof console !== "undefined") console.error(error);
+	},
+	onMissing: ({ key }) => key,
+};
+
+/**
+ * Checks the settings of an app and returns them as a frozen config.
+ *
+ * **Details**
+ *
+ * This is the only place where intlstack is set up. Only the locales are required. Their names, and
+ * those of the styles, are kept as literal types, so a wrong one is a type error before it is a runtime one.
+ *
+ * **Example** (An app in three languages)
+ *
+ * ```ts
+ * export const config = defineConfig({
+ * 	locales: ["en", "es", "ca"],
+ * 	defaultLocale: "en",
+ * 	fallback: { ca: ["es"] },
+ * 	timeZone: "Europe/Madrid",
+ * 	formats: { number: { money: { style: "currency", currency: "EUR" } } },
+ * 	onMissing: ({ key }) => `[${key}]`,
+ * });
+ *
+ * config.defaultLocale; // => "en"
+ * ```
+ *
+ * A text missing in Catalan is shown in Spanish, then in English, and then as `[key]`.
+ *
+ * @param settings - Locales of the app, and what it wants to change
+ * @returns The config, to import wherever a translator is made
+ * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE` or
+ * `UNKNOWN_FALLBACK_LOCALE`
+ */
+export function defineConfig<
+	const L extends string,
+	const D extends L,
+	NumberName extends string = never,
+	DateName extends string = never,
+	TimeName extends string = never,
+	ListName extends string = never,
+	RelativeTimeName extends string = never,
+>(
+	settings: Settings<
+		L,
+		D,
+		Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
+	>,
+): Config<
+	L,
+	D,
+	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
+> {
+	return Object.freeze({
+		...checkLocales(settings),
+		formats: settings.formats ?? {},
+		timeZone: settings.timeZone,
+		onError: settings.onError ?? defaults.onError,
+		onMissing: settings.onMissing ?? defaults.onMissing,
+	});
+}

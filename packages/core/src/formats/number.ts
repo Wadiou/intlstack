@@ -1,0 +1,48 @@
+import type { FormatNumber, Formats } from "./formats.types.ts";
+import { createStyledFormat } from "./styled-format.ts";
+
+/** The styles every message can use. The empty name is a plain number. */
+const icuStyles = {
+	"": {},
+	integer: { maximumFractionDigits: 0 },
+	percent: { style: "percent" },
+} satisfies Record<string, Intl.NumberFormatOptions>;
+
+/**
+ * Creates the number format of one locale.
+ *
+ * **Details**
+ *
+ * The ICU styles `integer` and `percent` are always there. A style of the app with the same name replaces
+ * one of them.
+ *
+ * **Example** (A style of the app)
+ *
+ * ```ts
+ * const format = createNumberFormat("en", {
+ * 	money: { style: "currency", currency: "EUR" },
+ * });
+ *
+ * format(1234.5); // => "1,234.5"
+ * format(5, "money"); // => "€5.00"
+ * ```
+ *
+ * @internal
+ * @param locale - Locale whose digits and separators are used
+ * @param styles - Styles of the app, by name
+ * @returns The format function
+ */
+export function createNumberFormat(
+	locale: string,
+	styles?: Formats["number"],
+): FormatNumber {
+	return createStyledFormat<Intl.NumberFormatOptions, number | bigint>({
+		locale,
+		styles: { ...icuStyles, ...styles },
+		unnamed: "",
+		build: (options) => {
+			const format = new Intl.NumberFormat(locale, options);
+			return (value) => format.format(value);
+		},
+	});
+}
