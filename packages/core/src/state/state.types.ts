@@ -31,6 +31,15 @@ export type MessageSource = Messages | (() => Promise<Messages>);
 /**
  * The messages of an app, by language. A language that is left out falls back to another.
  *
+ * **Example** (English is there, and French is downloaded)
+ *
+ * ```ts
+ * const messages: MessageSources<"en" | "fr"> = {
+ * 	en: { title: "Shop" },
+ * 	fr: () => import("./fr.json"),
+ * };
+ * ```
+ *
  * @template Locale - Languages of the app
  */
 export type MessageSources<Locale extends string> = Readonly<
@@ -57,7 +66,19 @@ export type MessagesFrom<Source> = Source extends () => Promise<infer File>
 		: File
 	: Source;
 
-/** The messages of the default language, which type the keys of an app. */
+/**
+ * The messages of the default language, which type the keys of an app.
+ *
+ * **Example** (English is the default language, and is downloaded)
+ *
+ * ```ts
+ * type Source = SourceFrom<
+ * 	"en",
+ * 	{ en: () => Promise<{ default: { title: string } }> }
+ * >;
+ * // => { title: string }
+ * ```
+ */
 export type SourceFrom<Default extends string, Sources> = MessagesFrom<
 	DefaultMessages<Default, Sources>
 >;
@@ -69,6 +90,18 @@ type OnlyLocales<Locale extends string, Sources> = Readonly<
 
 /**
  * What `createI18n` needs.
+ *
+ * **Example** (Starting in the language of a request)
+ *
+ * ```ts
+ * const i18n = createI18n({
+ * 	config: defineConfig({ locales: ["en", "fr"], defaultLocale: "en" }),
+ * 	messages: { en: { title: "Shop" }, fr: { title: "Boutique" } },
+ * 	locale: "fr",
+ * });
+ *
+ * i18n.locale; // => "fr"
+ * ```
  *
  * @template Locale - Languages of the config
  * @template Default - Default language of the config, whose messages type the keys
@@ -92,6 +125,14 @@ export type I18nOptions<
 /**
  * The language of an app at one moment, for adapters. It never changes: a change makes a new one.
  *
+ * **Example** (What an adapter shows while a language is on its way)
+ *
+ * ```ts
+ * function status({ locale, pending }: Snapshot): string {
+ * 	return pending === undefined ? locale : `${locale}, soon ${pending}`;
+ * }
+ * ```
+ *
  * @template Locale - Languages of the app
  * @template Key - Keys of its messages
  */
@@ -114,6 +155,21 @@ export type Snapshot<
  *
  * An app needs `t`, `locale`, `pending` and `setLocale`. The other two are for adapters, which connect a framework to
  * it: they have the shape that `useSyncExternalStore` of React expects.
+ *
+ * **Example** (Changing the language, and an adapter that listens)
+ *
+ * ```ts
+ * const i18n: I18n<"en" | "fr"> = createI18n({
+ * 	config: defineConfig({ locales: ["en", "fr"], defaultLocale: "en" }),
+ * 	messages: { en: { title: "Shop" }, fr: { title: "Boutique" } },
+ * });
+ * const stop = i18n.subscribe(() => console.log(i18n.locale));
+ *
+ * i18n.t("title"); // => "Shop"
+ * await i18n.setLocale("fr"); // prints "fr"
+ * i18n.t("title"); // => "Boutique"
+ * stop();
+ * ```
  *
  * @template Locale - Languages of the app
  * @template Source - Messages of its default language, which type the keys
@@ -166,14 +222,32 @@ export type I18n<
 // oxlint-disable-next-line typescript/consistent-type-definitions, typescript/no-empty-object-type, typescript/no-empty-interface -- only an interface can be added to by an app
 export interface Register {}
 
-/** The state an app registered, or one with any keys and languages. For adapters. */
+/**
+ * The state an app registered, or one with any keys and languages. For adapters.
+ *
+ * **Example** (A hook that gives the state of any app)
+ *
+ * ```ts
+ * function languages(i18n: RegisteredI18n): readonly string[] {
+ * 	return i18n.config.locales;
+ * }
+ * ```
+ */
 export type RegisteredI18n = Register extends {
 	readonly i18n: infer Registered;
 }
 	? Registered
 	: I18n;
 
-/** The languages of the registered app. For adapters. */
+/**
+ * The languages of the registered app. For adapters.
+ *
+ * **Example** (An app in English and French)
+ *
+ * ```ts
+ * type Locale = RegisteredLocale; // "en" | "fr"
+ * ```
+ */
 export type RegisteredLocale =
 	RegisteredI18n extends I18n<infer Locale, infer _Source, infer _Formats>
 		? Locale
@@ -185,17 +259,39 @@ type RegisteredMessages =
 		? Source
 		: never;
 
-/** The styles of the registered app. For adapters. */
+/**
+ * The styles of the registered app. For adapters.
+ *
+ * **Example** (A formatter that knows the styles of the app)
+ *
+ * ```ts
+ * type AppFormatter = Formatter<RegisteredFormats>;
+ * ```
+ */
 export type RegisteredFormats =
 	RegisteredI18n extends I18n<infer _Locale, infer _Source, infer AppFormats>
 		? AppFormats
 		: never;
 
-/** The groups of the registered app, for `namespace`. For adapters. */
+/**
+ * The groups of the registered app, for `namespace`. For adapters.
+ *
+ * **Example** (An app with the messages `{ title, cart: { items } }`)
+ *
+ * ```ts
+ * type Group = RegisteredGroup; // "cart"
+ * ```
+ */
 export type RegisteredGroup = MessageGroup<RegisteredMessages>;
 
 /**
  * The keys of the registered app, inside a group. For adapters.
+ *
+ * **Example** (An app with the messages `{ title, cart: { items } }`)
+ *
+ * ```ts
+ * type Key = RegisteredKey; // "title" | "cart.items"
+ * ```
  *
  * @template Group - Name of the group, or `never` for none
  */

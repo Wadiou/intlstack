@@ -3,7 +3,18 @@ import type { Messages } from "../messages/catalogs/catalogs.types.ts";
 import type { LoadedMessages } from "../messages/translator/translator.types.ts";
 import type { MessageSource, MessageSources } from "./state.types.ts";
 
-/** Keeps the messages of an app, and downloads those that are missing. */
+/**
+ * Keeps the messages of an app, and downloads those that are missing.
+ *
+ * **Example** (Waiting for French)
+ *
+ * ```ts
+ * async function french(store: MessageStore<"en" | "fr">) {
+ * 	await store.load(["fr"]);
+ * 	return store.loaded().fr;
+ * }
+ * ```
+ */
 export type MessageStore<Locale extends string> = {
 	/** The messages there are now, by locale. */
 	readonly loaded: () => LoadedMessages<Locale>;
@@ -34,6 +45,20 @@ function readFile(file: Messages): Messages {
  *
  * A locale is downloaded once, also when it is asked for twice at the same time. A failed download is forgotten,
  * so the next call tries again.
+ *
+ * **Example** (English is there, and French is downloaded)
+ *
+ * ```ts
+ * const store = createMessageStore(["en", "fr"], {
+ * 	en: { title: "Shop" },
+ * 	fr: async () => ({ title: "Boutique" }),
+ * });
+ *
+ * store.has(["fr"]); // => false
+ * await store.load(["fr"]);
+ * store.has(["fr"]); // => true
+ * store.loaded().fr; // => { title: "Boutique" }
+ * ```
  *
  * @internal
  * @param locales - Locales of the app
