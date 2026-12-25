@@ -69,6 +69,12 @@ describe("reading a URL", () => {
 		expect(routing().delocalizeUrl("/ar?page=2").path).toBe("/?page=2");
 	});
 
+	it("reads a full URL", () => {
+		expect(
+			routing().delocalizeUrl("https://shop.test/ar/auth?page=2"),
+		).toStrictEqual({ locale: "ar", path: "/auth?page=2" });
+	});
+
 	it("reads a URL object", () => {
 		const url = new URL("https://shop.test/ar/auth?page=2#top");
 

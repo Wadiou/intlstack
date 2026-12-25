@@ -10,9 +10,6 @@ import type { Routing, RoutingSettings } from "./routing.types.ts";
 /** A path of the app: it starts with one slash. Two lead to another site. */
 const appPath = /^\/(?!\/)/u;
 
-/** The start of a full URL, up to the path: `https://shop.test` in `https://shop.test/fr/about`. */
-const origin = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/iu;
-
 /**
  * Checks the routing of an app, and gives the functions that put a language in its URLs, take it out, and find the one of a request.
  *
@@ -67,20 +64,12 @@ export function defineRouting<Locale extends string>(
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
 		findLocale: async (request) => {
-			// "https://shop.test/fr/about" becomes "/fr/about".
-			const path = request.url.replace(origin, "");
-			const { locale } = urls.delocalize(path);
+			const { locale } = urls.delocalize(request.url);
 			// The URL wins. The cookie and the browser are only asked when it has no language.
 			return locale === undefined
 				? findPreferred(request)
 				: { locale, from: "url" };
 		},
-		resolveRequest: (request) =>
-			resolveRequest(
-				request,
-				request.url.replace(origin, ""),
-				urls,
-				findPreferred,
-			),
+		resolveRequest: (request) => resolveRequest(request, urls, findPreferred),
 	};
 }

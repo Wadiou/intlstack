@@ -2,6 +2,9 @@ import { createIgnore, type Ignore } from "./ignore.ts";
 import { createPrefixes } from "./prefixes.ts";
 import { splitPath } from "./split-path.ts";
 
+/** The start of a full URL, up to the path: `https://shop.test` in `https://shop.test/fr/about`. */
+const origin = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/iu;
+
 /** What decides how the URLs of an app look. */
 type UrlSettings<Locale extends string> = {
 	readonly locales: readonly Locale[];
@@ -56,7 +59,7 @@ export type LocalizedUrl<Locale extends string> = {
  * @template Locale - Locales of the app
  */
 export type LocalizedUrls<Locale extends string> = {
-	/** Reads a URL, as the browser shows it. */
+	/** Reads a URL, with or without its host. */
 	readonly delocalize: (url: string) => LocalizedUrl<Locale>;
 	/** Writes the URL of a page. A language the page already has is replaced. */
 	readonly localize: (path: string, locale: Locale) => string;
@@ -103,8 +106,8 @@ export function createLocalizedUrls<Locale extends string>(
 
 	return {
 		delocalize: (url) => {
-			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
-			const { pathname, rest } = splitPath(url);
+			// "https://shop.test/fr/about?page=2" becomes "/fr/about" and "?page=2".
+			const { pathname, rest } = splitPath(url.replace(origin, ""));
 			return { pathname, rest, ...readPath(pathname) };
 		},
 		localize: (localized, locale) => {

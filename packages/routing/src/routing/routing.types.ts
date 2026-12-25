@@ -118,7 +118,7 @@ export type DelocalizedUrl<Locale extends string = string> = {
  */
 export type Routing<Locale extends string = string> = {
 	/**
-	 * Takes the language out of a URL, and says which one it was. A string is a path.
+	 * Takes the language out of a URL, and says which one it was.
 	 *
 	 * **Example** (With a language, and without)
 	 *

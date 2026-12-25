@@ -63,19 +63,17 @@ function isSamePath(one: string, other: string): boolean {
  *
  * @internal
  * @param request - The request
- * @param fullPath - Its URL, without the host
  * @param urls - Puts a language in a URL, and takes it out
  * @param findPreferred - Finds the language that a request has without its URL
  * @returns The language, the page, and the redirect
  */
 export async function resolveRequest<Locale extends string>(
 	request: IncomingRequest,
-	fullPath: string,
 	urls: LocalizedUrls<Locale>,
 	findPreferred: (request: RoutingRequest) => Promise<FoundLocale<Locale>>,
 ): Promise<ResolvedRequest<Locale>> {
 	// Step 1: read the URL. "/fr/about?page=2" is in "fr", its path is "/about", and its rest is "?page=2".
-	const url = urls.delocalize(fullPath);
+	const url = urls.delocalize(request.url);
 
 	// Step 2: find the language. The one in the URL wins. "/about" has none, so the cookie and the browser are asked.
 	const preferred = await findPreferred(request);
