@@ -84,9 +84,9 @@ const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
  * @param options - Config, and the locale and time zone of the reader
  * @returns The functions. The names of the styles are typed by the config
  */
-export function createFormatter<F extends Formats>(
-	options: FormatterOptions<F>,
-): Formatter<F> {
+export function createFormatter<AppFormats extends Formats>(
+	options: FormatterOptions<AppFormats>,
+): Formatter<AppFormats> {
 	const { config, locale } = options;
 	const [best = config.defaultLocale] = fallbackChain(config, locale);
 	const timeZone = readerTimeZone(config, options);

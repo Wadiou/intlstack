@@ -15,17 +15,33 @@ import type { Formats } from "../formats/styles.types.ts";
 /** The names of the styles an app has of one kind. */
 type StyleName<Styles> = keyof NonNullable<Styles> & string;
 
-/** Writes values in one language, outside a message. `F` is the styles of the app. */
-export type Formatter<F extends Formats = Formats> = {
+/**
+ * Writes values in one language, outside a message. `createFormatter` makes it.
+ *
+ * **Details**
+ *
+ * The last parameter of each function is the name of a style: a built-in one, or one the app has of that kind.
+ *
+ * **Example** (A price in a table)
+ *
+ * ```ts
+ * function price(format: Formatter<Formats<"money">>, value: number): string {
+ * 	return format.number(value, "money");
+ * }
+ * ```
+ *
+ * @template AppFormats - Styles of the app. Any name is allowed by default
+ */
+export type Formatter<AppFormats extends Formats = Formats> = {
 	/** Writes a number. Without a style, it is a plain number. */
 	readonly number: (
 		value: number | bigint,
-		style?: NumberStyleName | StyleName<F["number"]>,
+		style?: NumberStyleName | StyleName<AppFormats["number"]>,
 	) => string;
 	/** Writes a date. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly date: (
 		value: Date | number,
-		style?: DateStyleName | StyleName<F["date"]>,
+		style?: DateStyleName | StyleName<AppFormats["date"]>,
 	) => string;
 	/**
 	 * Writes two dates, such as "Jan 5 – 8, 2026". What they share is written once.
@@ -35,17 +51,17 @@ export type Formatter<F extends Formats = Formats> = {
 	readonly dateRange: (
 		start: Date | number,
 		end: Date | number,
-		style?: DateStyleName | StyleName<F["date"]>,
+		style?: DateStyleName | StyleName<AppFormats["date"]>,
 	) => string;
 	/** Writes a time. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly time: (
 		value: Date | number,
-		style?: DateStyleName | StyleName<F["time"]>,
+		style?: DateStyleName | StyleName<AppFormats["time"]>,
 	) => string;
 	/** Writes a list, such as "a, b, and c". `disjunction` says "or", and `unit` only separates. */
 	readonly list: (
 		items: readonly string[],
-		style?: ListStyleName | StyleName<F["list"]>,
+		style?: ListStyleName | StyleName<AppFormats["list"]>,
 	) => string;
 	/**
 	 * Writes how far a date is from `now`, such as "3 days ago". Numbers are milliseconds.
@@ -55,7 +71,7 @@ export type Formatter<F extends Formats = Formats> = {
 	readonly relativeTime: (
 		date: Date | number,
 		now: Date | number,
-		style?: RelativeTimeStyleName | StyleName<F["relativeTime"]>,
+		style?: RelativeTimeStyleName | StyleName<AppFormats["relativeTime"]>,
 	) => string;
 };
 
@@ -74,9 +90,9 @@ export type ExtraFormats = {
 };
 
 /** What `createFormatter` needs. */
-export type FormatterOptions<F extends Formats> = {
+export type FormatterOptions<AppFormats extends Formats> = {
 	/** The config of the app. */
-	readonly config: Config<string, string, F>;
+	readonly config: Config<string, string, AppFormats>;
 	/** Locale of the reader. It can be any string, such as one from a request. */
 	readonly locale: string;
 	/** Time zone of the reader, such as `Asia/Tokyo`. The one of the config when it is unknown or wrong. */
