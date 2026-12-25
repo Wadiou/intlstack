@@ -1,0 +1,54 @@
+import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
+import { checkTimeZone } from "../formats/check-time-zone.ts";
+import type { Behaviour } from "./config.types.ts";
+
+/** Who reads, and in which time zone. */
+type Reader = {
+	/** Locale of the reader, which is named in reports. */
+	readonly locale: string;
+	/** Time zone of the reader, if it is known. */
+	readonly timeZone?: string | undefined;
+};
+
+/**
+ * The names already checked, for each config. Only as `Intl` writes them, so a request cannot fill it with other
+ * spellings.
+ */
+const checked = new WeakMap<object, Set<string>>();
+
+/**
+ * Chooses the time zone to write dates in.
+ *
+ * **Details**
+ *
+ * The one of the reader can come from a cookie or a profile, so a wrong one never throws: it goes to `onError`,
+ * and the one of the config is used.
+ *
+ * @internal
+ * @param config - The time zone of the app, and where problems go
+ * @param reader - Locale and time zone of the reader
+ * @returns The time zone, or undefined for that of the machine
+ */
+export function readerTimeZone(
+	config: Pick<Behaviour, "timeZone" | "onError">,
+	reader: Reader,
+): string | undefined {
+	const { locale, timeZone } = reader;
+	if (timeZone === undefined || timeZone === config.timeZone) {
+		return config.timeZone;
+	}
+	const names = checked.get(config) ?? new Set();
+	checked.set(config, names);
+	if (names.has(timeZone)) return timeZone;
+	try {
+		const name = checkTimeZone(timeZone);
+		names.add(name);
+		return name;
+	} catch (error) {
+		config.onError(asIntlstackError(error, "timeZone"), {
+			key: undefined,
+			locale,
+		});
+		return config.timeZone;
+	}
+}
