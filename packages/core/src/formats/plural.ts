@@ -27,7 +27,7 @@ export function createPluralSelect(locale: string): SelectPlural {
 	const rules = new Map<boolean, Intl.PluralRules>();
 
 	return (value, ordinal) => {
-		if (typeof Intl.PluralRules !== "function") return "other";
+		if (typeof Intl === "undefined" || !("PluralRules" in Intl)) return "other";
 		let rule = rules.get(ordinal);
 		if (!rule) {
 			rule = new Intl.PluralRules(locale, {

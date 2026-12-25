@@ -26,8 +26,11 @@ describe(createPluralSelect, () => {
 		]);
 	});
 
-	it("gives other where the runtime has no plural rules", () => {
-		vi.stubGlobal("Intl", { NumberFormat: Intl.NumberFormat });
+	it.each([
+		["plural rules", { NumberFormat: Intl.NumberFormat }],
+		["Intl", undefined],
+	])("gives other where the runtime has no %s", (_name, intl) => {
+		vi.stubGlobal("Intl", intl);
 
 		expect(createPluralSelect("en")(1, false)).toBe("other");
 	});
