@@ -1,12 +1,16 @@
 name: Release
 
-# Manual only, on purpose: start it after a stage is merged. It makes a version on GitHub: the changelog, a tag and a
-# release. It does not publish to npm yet.
+# Runs after each merge into main. When a feature or a fix was merged, it makes a version on GitHub: the changelog, a
+# tag and a release. All packages get the same version. It does not publish to npm yet.
+#
+# The commit it adds has `[skip ci]`, so it does not start itself again.
 #
 # To publish too, use npm trusted publishing (OIDC), so there is no NPM_TOKEN to leak or rotate:
 # 1. On npmjs.com, add this repository and the file name `release.yml` as a trusted publisher.
 # 2. Add `id-token: write` to the permissions below, and `publishCmd` to release.config.mjs.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
