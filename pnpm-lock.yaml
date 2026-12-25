@@ -463,7 +463,7 @@ importers:
   packages/react:
     dependencies:
       intlstack:
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@testing-library/dom':
@@ -503,7 +503,7 @@ importers:
   packages/routing:
     dependencies:
       intlstack:
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@workspace/typescript-config':

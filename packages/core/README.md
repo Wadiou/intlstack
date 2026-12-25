@@ -1,5 +1,21 @@
 # intlstack
 
-The i18n stack in one install: engine, routing and formatters, each importable as a subpath (for example `intlstack/routing`).
+Translations, numbers, dates and lists for any JavaScript app. It has no dependencies.
 
-**Work in progress.** Version `0.0.0` is a placeholder that holds the name. There is no code in it yet.
+For React, install [`@intlstack/react`](https://www.npmjs.com/package/@intlstack/react) instead. It comes with this package.
+
+```ts
+import { createTranslator, defineConfig } from "intlstack";
+
+const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
+const messages = {
+	en: { cart: "{count, plural, one {# item} other {# items}}" },
+	fr: { cart: "{count, plural, one {# article} other {# articles}}" },
+};
+
+const t = createTranslator({ config, locale: "fr", messages });
+
+t("cart", { count: 2 }); // "2 articles"
+```
+
+**Early version.** The API still changes between `0.x` versions.

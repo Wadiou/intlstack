@@ -1,7 +1,6 @@
 {
 	"name": "@intlstack/react",
 	"version": "0.1.1",
-	"private": true,
 	"description": "intlstack for React: a provider and hooks.",
 	"license": "MIT",
 	"repository": {
@@ -23,6 +22,9 @@
 		},
 		"./package.json": "./package.json"
 	},
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit",
@@ -35,7 +37,7 @@
 		"clean": "rm -rf dist node_modules"
 	},
 	"dependencies": {
-		"intlstack": "workspace:^"
+		"intlstack": "workspace:*"
 	},
 	"devDependencies": {
 		"@testing-library/dom": "catalog:",
