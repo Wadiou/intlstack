@@ -39,6 +39,26 @@ function findCase(
  *
  * With `{n, plural, offset:1 ...}` and 3, `=3` is tried first, then the category of 2, which is `other` in English.
  *
+ * **Example** (A select with a case for the reader)
+ *
+ * ```ts
+ * const node = {
+ * 	type: "select",
+ * 	name: "who",
+ * 	cases: [
+ * 		{ key: "me", nodes: [{ type: "text", value: "You" }] },
+ * 		{ key: "other", nodes: [{ type: "text", value: "They" }] },
+ * 	],
+ * } as const;
+ * const formats = {
+ * 	...localeFormats({}, "en")(undefined),
+ * 	plural: createPluralSelect("en"),
+ * };
+ *
+ * chooseCase(node, { who: "me" }, formats, 0);
+ * // => { nodes: [{ type: "text", value: "You" }], count: 0 }
+ * ```
+ *
  * @internal
  * @param node - The plural or select
  * @param values - Values given for the message

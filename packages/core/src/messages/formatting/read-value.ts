@@ -7,6 +7,13 @@ type Given = Readonly<Record<string, unknown>>;
 /**
  * Reads a value that can have any type.
  *
+ * **Example** (A value that is there, and one that is not)
+ *
+ * ```ts
+ * readValue({ name: "Sam" }, "name"); // => "Sam"
+ * readValue({}, "name"); // throws MISSING_VALUE
+ * ```
+ *
  * @internal
  * @param values - Values given for the message
  * @param name - Name used in the message
@@ -33,6 +40,13 @@ export function readValue(values: Given, name: string): Value {
 /**
  * Reads a value that must be a number.
  *
+ * **Example** (A number, and a text that looks like one)
+ *
+ * ```ts
+ * readNumber({ count: 3 }, "count"); // => 3
+ * readNumber({ count: "3" }, "count"); // throws INVALID_VALUE
+ * ```
+ *
  * @internal
  * @param values - Values given for the message
  * @param name - Name used in the message
@@ -47,6 +61,13 @@ export function readNumber(values: Given, name: string): number | bigint {
 
 /**
  * Reads a value that must be a date, or a number of milliseconds.
+ *
+ * **Example** (Milliseconds, and a text that looks like a date)
+ *
+ * ```ts
+ * readDate({ day: 1767571200000 }, "day"); // => 1767571200000
+ * readDate({ day: "2026-01-05" }, "day"); // throws INVALID_VALUE
+ * ```
  *
  * @internal
  * @param values - Values given for the message
