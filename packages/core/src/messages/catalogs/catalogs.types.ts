@@ -6,6 +6,14 @@ type TextKeys<M> = {
 	[K in keyof M & string]: M[K] extends string ? K : `${K}.${TextKeys<M[K]>}`;
 }[keyof M & string];
 
+/**
+ * The same keys as other messages, with any texts. For the files of the other languages:
+ * `const fr = { title: "Panier" } satisfies SameKeys<typeof en>`.
+ */
+export type SameKeys<M> = {
+	readonly [K in keyof M]: M[K] extends string ? string : SameKeys<M[K]>;
+};
+
 /** The keys of some messages, or any string when TypeScript does not know them. */
 export type MessageKey<M> = [M] extends [never]
 	? string
