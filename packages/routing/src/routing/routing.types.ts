@@ -143,7 +143,7 @@ export type Routing<Locale extends string = string> = {
 	 */
 	readonly localizeUrl: (path: string, locale: Locale) => string;
 	/**
-	 * Finds the language of a request: the one in the URL, then the one the reader chose, then a guess, and then the
+	 * Finds the language of a request, on a server: the one in the URL, then the one the reader chose, then a guess, and then the
 	 * default one.
 	 *
 	 * **Example** (A reader who chose French before)
@@ -157,6 +157,18 @@ export type Routing<Locale extends string = string> = {
 	 */
 	readonly findLocale: (
 		request: RoutingRequest,
+	) => Promise<FoundLocale<Locale>>;
+	/**
+	 * Finds the language of a page, in a browser. The order is the one of `findLocale`. For an app without a server.
+	 *
+	 * **Example** (When the app starts)
+	 *
+	 * ```ts
+	 * const { locale } = await routing.findClientLocale(window.location);
+	 * ```
+	 */
+	readonly findClientLocale: (
+		url: string | UrlParts,
 	) => Promise<FoundLocale<Locale>>;
 	/**
 	 * Finds the language of a request, where to send the reader, and what to save. For servers.

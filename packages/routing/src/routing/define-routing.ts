@@ -3,12 +3,17 @@ import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findPreferredLocale } from "../locale/find-preferred-locale.ts";
 import type { RoutingRequest } from "../locale/locale.types.ts";
+import { clientReaders, serverReaders } from "../locale/readers.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
-import type { Routing, RoutingSettings } from "./routing.types.ts";
+import type { Routing, RoutingSettings, UrlParts } from "./routing.types.ts";
 
 /** A path of the app: it starts with one slash. Two lead to another site. */
 const appPath = /^\/(?!\/)/u;
+
+// `window.location` becomes "/fr/about?page=2#top".
+const textOf = (url: string | UrlParts): string =>
+	typeof url === "string" ? url : url.pathname + url.search + url.hash;
 
 /**
  * Checks the routing of an app, and gives the functions that put a language in its URLs, take it out, and find the one of a request.
@@ -46,19 +51,14 @@ export function defineRouting<Locale extends string>(
 		prefixes: settings.prefixes,
 		ignore: settings.ignore ?? [],
 	});
-	const places = {
-		persist,
-		infer,
-		closestLocale: createClosestLocale(config.locales),
-	};
+	const places = { persist, infer };
+	const closestLocale = createClosestLocale(config.locales);
 	const findPreferred = (request: RoutingRequest) =>
-		findPreferredLocale(config, places, request);
+		findPreferredLocale(config, closestLocale, serverReaders(places, request));
 
 	return {
 		delocalizeUrl: (url) => {
-			const { locale, path, rest } = urls.delocalize(
-				typeof url === "string" ? url : url.pathname + url.search + url.hash,
-			);
+			const { locale, path, rest } = urls.delocalize(textOf(url));
 			return { locale, path: path + rest };
 		},
 		localizeUrl: (path, locale) =>
@@ -68,6 +68,13 @@ export function defineRouting<Locale extends string>(
 			// The URL wins. The cookie and the browser are only asked when it has no language.
 			return locale === undefined
 				? findPreferred(request)
+				: { locale, from: "url" };
+		},
+		findClientLocale: async (url) => {
+			const { locale } = urls.delocalize(textOf(url));
+			// The same order as on a server. Only the places are read in another way.
+			return locale === undefined
+				? findPreferredLocale(config, closestLocale, clientReaders(places))
 				: { locale, from: "url" };
 		},
 		resolveRequest: (request) =>
