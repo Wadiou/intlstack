@@ -81,8 +81,7 @@ describe("time zones", () => {
 	});
 
 	it("refuses a wrong zone in the config", () => {
-		// @ts-expect-error only JavaScript can get this far
-		expect(() => setup({ timeZone: "Nope/Zone" })).toThrow(
+		expect(() => setup({ timeZone: "Nope/Zone" as never })).toThrow(
 			expect.objectContaining({ code: "INVALID_TIME_ZONE" }),
 		);
 	});
