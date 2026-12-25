@@ -4,3 +4,7 @@ export const releaseRules: {
 	release: string;
 }[];
 export const preset: string;
+export function leavePlaceholder(
+	release: string | null,
+	lastVersion: string,
+): string | null;

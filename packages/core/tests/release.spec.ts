@@ -3,7 +3,11 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 import { verifyRelease } from "../../../release.guard.mjs";
-import { preset, releaseRules } from "../../../release.rules.mjs";
+import {
+	leavePlaceholder,
+	preset,
+	releaseRules,
+} from "../../../release.rules.mjs";
 
 const require = createRequire(import.meta.url);
 const commitAnalyzer = require("@semantic-release/commit-analyzer") as {
@@ -51,6 +55,20 @@ describe("0.x release rules", () => {
 			types.map((type) => releaseFor(`${type}(core): something`)),
 		);
 		expect(releases).toStrictEqual(types.map(() => null));
+	});
+});
+
+describe("first version", () => {
+	it("is 0.1.0, because npm never updates from one 0.0.x to the next", () => {
+		expect(leavePlaceholder("patch", "0.0.0")).toBe("minor");
+	});
+
+	it("does not change the releases after it", () => {
+		expect(leavePlaceholder("patch", "0.1.0")).toBe("patch");
+	});
+
+	it("makes no release when nothing changed", () => {
+		expect(leavePlaceholder(null, "0.0.0")).toBeNull();
 	});
 });
 
