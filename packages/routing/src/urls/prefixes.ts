@@ -65,13 +65,16 @@ export function createPrefixes<Locale extends string>(
 	locales: readonly Locale[],
 	custom?: Readonly<Partial<Record<Locale, string>>>,
 ): Prefixes<Locale> {
+	// Finds the locale of a prefix: { "en" => "en", "arabic" => "ar" }.
 	const byPrefix = new Map<string, Locale>();
+	// The prefix of a locale: "arabic" for "ar", and "en" for "en", which has none of its own.
 	const nameOf = (locale: Locale): string => custom?.[locale] ?? locale;
 	for (const locale of locales) {
 		const prefix = nameOf(locale);
 		if (prefix === "" || breaksUrl.test(prefix)) {
 			throw new IntlstackError("INVALID_PREFIX", { detail: `"${prefix}"` });
 		}
+		// In small letters, so "/AR" and "/ar" are the same.
 		const key = prefix.toLowerCase();
 		if (byPrefix.has(key)) {
 			throw new IntlstackError("DUPLICATE_PREFIX", { detail: prefix });

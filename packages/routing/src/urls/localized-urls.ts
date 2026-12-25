@@ -89,9 +89,13 @@ export function createLocalizedUrls<Locale extends string>(
 	const prefixes = createPrefixes(settings.locales, settings.prefixes);
 	const isIgnored = createIgnore(settings.ignore);
 
+	// Reads "/fr/about" as { locale: "fr", path: "/about", canHaveLocale: true }.
 	const readPath = (whole: string) => {
+		// The first part of the path: "fr" in "/fr/about", and "about" in "/about".
 		const [, first = ""] = whole.split("/", 2);
+		// "fr" is a prefix of the app, so it is French. "about" is not, so there is no language.
 		const locale = isIgnored(whole) ? undefined : prefixes.localeOf(first);
+		// Without the "/fr" in front: "/fr/about" becomes "/about", and "/fr" becomes "/".
 		const path =
 			locale === undefined ? whole : whole.slice(first.length + 1) || "/";
 		return { locale, path, canHaveLocale: !isIgnored(path) };
@@ -99,13 +103,17 @@ export function createLocalizedUrls<Locale extends string>(
 
 	return {
 		delocalize: (url) => {
+			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
 			const { pathname, rest } = splitPath(url);
 			return { pathname, rest, ...readPath(pathname) };
 		},
 		localize: (localized, locale) => {
 			const { pathname, rest } = splitPath(localized);
+			// A language that is already there is taken out first: "/en/about" becomes "/about".
 			const { path, canHaveLocale } = readPath(pathname);
+			// No prefix to add: the path is ignored, or the language has none, such as the default one.
 			if (!canHaveLocale || !settings.hasPrefix(locale)) return path + rest;
+			// "/about" becomes "/fr/about". The home page "/" becomes "/fr", and not "/fr/".
 			return `/${prefixes.of(locale)}${path === "/" ? "" : path}${rest}`;
 		},
 	};

@@ -33,6 +33,7 @@ export type SplitPath = {
  * @returns Both parts
  */
 export function splitPath(path: string): SplitPath {
+	// Where the query or the hash starts: 6 in "/about?page=2", and -1 when there is none.
 	const end = path.search(/[?#]/u);
 	const pathname = end === -1 ? path : path.slice(0, end);
 	return {
@@ -40,8 +41,10 @@ export function splitPath(path: string): SplitPath {
 			// A browser drops these, which would join the slashes around them.
 			.split(/[\t\n\r]/u)
 			.join("")
+			// A browser reads "\" as "/". Encoded, it is only text.
 			.split("\\")
 			.join("%5C")
+			// "//evil.com" is another site. "/evil.com" is a page of this one.
 			.split(/\/+/u)
 			.join("/"),
 		rest: end === -1 ? "" : path.slice(end),
