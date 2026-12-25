@@ -14,6 +14,24 @@ export type RoutingRequest = {
 };
 
 /**
+ * A request that a server answers. A `Request` is one.
+ *
+ * **Example** (A reader who opens a page)
+ *
+ * ```ts
+ * const request: IncomingRequest = {
+ * 	url: "/about",
+ * 	method: "GET",
+ * 	headers: new Headers(),
+ * };
+ * ```
+ */
+export type IncomingRequest = RoutingRequest & {
+	/** `GET` when a page is opened, and `POST` when a form is sent. */
+	readonly method: string;
+};
+
+/**
  * A value, now or later.
  *
  * **Example** (A language from memory, and one from a database)
