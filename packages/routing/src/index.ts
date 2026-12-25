@@ -2,6 +2,8 @@ export { acceptLanguage } from "./locale/accept-language.ts";
 export { cookie } from "./locale/cookie.ts";
 export type { CookieSettings } from "./locale/cookie.ts";
 export { custom } from "./locale/custom.ts";
+export { localStorage } from "./locale/local-storage.ts";
+export type { LocalStorageSettings } from "./locale/local-storage.ts";
 export type {
 	FoundLocale,
 	IncomingRequest,
