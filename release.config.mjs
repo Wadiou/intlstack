@@ -3,7 +3,7 @@ import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
 
 import { verifyRelease } from "./release.guard.mjs";
-import { preset, releaseRules } from "./release.rules.mjs";
+import { leavePlaceholder, preset, releaseRules } from "./release.rules.mjs";
 
 const require = createRequire(import.meta.url);
 const commitAnalyzer = require("@semantic-release/commit-analyzer");
@@ -30,11 +30,13 @@ function filterCommits(commits) {
 
 const corePackagePlugin = {
 	verifyRelease,
-	analyzeCommits: (pluginConfig, context) =>
-		commitAnalyzer.analyzeCommits(pluginConfig, {
+	analyzeCommits: async (pluginConfig, context) => {
+		const release = await commitAnalyzer.analyzeCommits(pluginConfig, {
 			...context,
 			commits: filterCommits(context.commits),
-		}),
+		});
+		return leavePlaceholder(release, context.lastRelease.version);
+	},
 	generateNotes: (pluginConfig, context) =>
 		releaseNotesGenerator.generateNotes(pluginConfig, {
 			...context,
@@ -61,8 +63,8 @@ export default {
 				execCwd: packageDir,
 				// `npm pkg set` edits package.json only: no `npm version`, no workspace traversal.
 				prepareCmd: "npm pkg set version=${nextRelease.version}",
-				// pnpm understands the catalog: and workspace: protocols. Provenance needs the CI token (see release.yml).
-				publishCmd: "pnpm publish --no-git-checks --access public",
+				// Not on npm yet, only a version on GitHub. To publish, add
+				// `publishCmd: "pnpm publish --no-git-checks --access public"` and see release.yml.
 			},
 		],
 		[

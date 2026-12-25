@@ -1,10 +1,11 @@
 name: Release
 
-# Manual only, on purpose: nothing publishes until someone starts this workflow.
+# Manual only, on purpose: start it after a stage is merged. It makes a version on GitHub: the changelog, a tag and a
+# release. It does not publish to npm yet.
 #
-# Publishing uses npm trusted publishing (OIDC), so there is no NPM_TOKEN to leak or rotate. Before the first run,
-# open the package settings on npmjs.com and add this repository and the file name `release.yml` as a
-# trusted publisher. The tag v0.0.0 must also be pushed (`git push --tags`).
+# To publish too, use npm trusted publishing (OIDC), so there is no NPM_TOKEN to leak or rotate:
+# 1. On npmjs.com, add this repository and the file name `release.yml` as a trusted publisher.
+# 2. Add `id-token: write` to the permissions below, and `publishCmd` to release.config.mjs.
 on:
   workflow_dispatch:
 
@@ -12,7 +13,6 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
-  id-token: write
 
 concurrency:
   group: release
@@ -54,4 +54,3 @@ jobs:
         run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # No provenance: npm only supports it for public repositories. Turn it on if the repo goes public.
