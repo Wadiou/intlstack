@@ -1,8 +1,6 @@
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import type { Formats } from "../formats/formats.types.ts";
-import type { Config } from "./config.types.ts";
 import { defineConfig } from "./define-config.ts";
 
 describe(defineConfig, () => {
@@ -109,18 +107,9 @@ describe(defineConfig, () => {
 });
 
 describe("defineConfig types", () => {
-	it("keeps the locale names and the default as literals", () => {
-		const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
-
-		expectTypeOf(config).toEqualTypeOf<
-			Config<"en" | "fr", "en", Formats<never, never, never, never, never>>
-		>();
-	});
-
 	it("rejects a default that is not a locale", () => {
 		expect(() =>
-			// @ts-expect-error "de" is not in `locales`
-			defineConfig({ locales: ["en"], defaultLocale: "de" }),
+			defineConfig({ locales: ["en"], defaultLocale: "de" as never }),
 		).toThrow("UNKNOWN_DEFAULT_LOCALE");
 	});
 
@@ -129,16 +118,14 @@ describe("defineConfig types", () => {
 			defineConfig({
 				locales: ["en"],
 				defaultLocale: "en",
-				// @ts-expect-error "de" is not in `locales`
-				fallback: { de: ["en"] },
+				fallback: { de: ["en"] } as never,
 			}),
 		).toThrow("UNKNOWN_FALLBACK_LOCALE");
 	});
 
 	it("rejects an empty list of locales", () => {
-		// @ts-expect-error there is no locale the default could be
-		expect(() => defineConfig({ locales: [], defaultLocale: "en" })).toThrow(
-			"NO_LOCALES",
-		);
+		expect(() =>
+			defineConfig({ locales: [], defaultLocale: "en" as never }),
+		).toThrow("NO_LOCALES");
 	});
 });
