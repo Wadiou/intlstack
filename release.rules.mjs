@@ -21,11 +21,3 @@ export const releaseRules = [
 
 /** The conventionalcommits preset understands `feat(scope)!:`, which the default angular preset does not. */
 export const preset = "conventionalcommits";
-
-/**
- * Makes the first real version `0.1.0`. `v0.0.0` only holds the name, and npm treats every `0.0.x` as breaking, so
- * people on `^0.0.1` would never get an update.
- */
-export function leavePlaceholder(release, lastVersion) {
-	return release && lastVersion.startsWith("0.0.") ? "minor" : release;
-}
