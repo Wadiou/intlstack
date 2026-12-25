@@ -1,7 +1,6 @@
 {
 	"name": "@intlstack/routing",
 	"version": "0.1.1",
-	"private": true,
 	"description": "Language routing for intlstack: URLs with a language, for any framework.",
 	"license": "MIT",
 	"repository": {
@@ -23,6 +22,9 @@
 		},
 		"./package.json": "./package.json"
 	},
+	"publishConfig": {
+		"access": "public"
+	},
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit",
@@ -35,7 +37,7 @@
 		"clean": "rm -rf dist node_modules"
 	},
 	"dependencies": {
-		"intlstack": "workspace:^"
+		"intlstack": "workspace:*"
 	},
 	"devDependencies": {
 		"@workspace/typescript-config": "workspace:^",
