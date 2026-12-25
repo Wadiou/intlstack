@@ -1,0 +1,112 @@
+import { createIgnore, type Ignore } from "./ignore.ts";
+import { createPrefixes } from "./prefixes.ts";
+import { splitPath } from "./split-path.ts";
+
+/** What decides how the URLs of an app look. */
+type UrlSettings<Locale extends string> = {
+	readonly locales: readonly Locale[];
+	/** Whether a locale has a prefix. */
+	readonly hasPrefix: (locale: Locale) => boolean;
+	/** Prefixes that are not the name of the locale. */
+	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
+	readonly ignore: Ignore;
+};
+
+/**
+ * What a URL says.
+ *
+ * **Example** (`/fr/about?page=2`)
+ *
+ * ```ts
+ * const parts: LocalizedUrl<"en" | "fr"> = {
+ * 	pathname: "/fr/about",
+ * 	locale: "fr",
+ * 	path: "/about",
+ * 	rest: "?page=2",
+ * 	canHaveLocale: true,
+ * };
+ * ```
+ *
+ * @template Locale - Locales of the app
+ */
+export type LocalizedUrl<Locale extends string> = {
+	/** The whole path, made safe. */
+	readonly pathname: string;
+	/** The language in it, if any. */
+	readonly locale: Locale | undefined;
+	/** The path without the language. */
+	readonly path: string;
+	/** The query and the hash. */
+	readonly rest: string;
+	/** Whether the page can have a language: it is not ignored. */
+	readonly canHaveLocale: boolean;
+};
+
+/**
+ * Puts a language in the URLs of an app, and takes it out.
+ *
+ * **Example** (The same page in another language)
+ *
+ * ```ts
+ * function inFrench(urls: LocalizedUrls<"en" | "fr">, url: string): string {
+ * 	return urls.localize(urls.delocalize(url).path, "fr");
+ * }
+ * ```
+ *
+ * @template Locale - Locales of the app
+ */
+export type LocalizedUrls<Locale extends string> = {
+	/** Reads a URL, as the browser shows it. */
+	readonly delocalize: (url: string) => LocalizedUrl<Locale>;
+	/** Writes the URL of a page. A language the page already has is replaced. */
+	readonly localize: (path: string, locale: Locale) => string;
+};
+
+/**
+ * Creates the functions that put a language in the URLs, and take it out, of an app.
+ *
+ * **Example** (English without a prefix)
+ *
+ * ```ts
+ * const urls = createLocalizedUrls({
+ * 	locales: ["en", "fr"],
+ * 	hasPrefix: (locale) => locale !== "en",
+ * 	ignore: [],
+ * });
+ *
+ * urls.localize("/about", "fr"); // => "/fr/about"
+ * urls.delocalize("/fr/about").path; // => "/about"
+ * ```
+ *
+ * @internal
+ * @param settings - What decides how they look
+ * @returns The functions
+ * @throws `INVALID_PREFIX` or `DUPLICATE_PREFIX`
+ */
+export function createLocalizedUrls<Locale extends string>(
+	settings: UrlSettings<Locale>,
+): LocalizedUrls<Locale> {
+	const prefixes = createPrefixes(settings.locales, settings.prefixes);
+	const isIgnored = createIgnore(settings.ignore);
+
+	const readPath = (whole: string) => {
+		const [, first = ""] = whole.split("/", 2);
+		const locale = isIgnored(whole) ? undefined : prefixes.localeOf(first);
+		const path =
+			locale === undefined ? whole : whole.slice(first.length + 1) || "/";
+		return { locale, path, canHaveLocale: !isIgnored(path) };
+	};
+
+	return {
+		delocalize: (url) => {
+			const { pathname, rest } = splitPath(url);
+			return { pathname, rest, ...readPath(pathname) };
+		},
+		localize: (localized, locale) => {
+			const { pathname, rest } = splitPath(localized);
+			const { path, canHaveLocale } = readPath(pathname);
+			if (!canHaveLocale || !settings.hasPrefix(locale)) return path + rest;
+			return `/${prefixes.of(locale)}${path === "/" ? "" : path}${rest}`;
+		},
+	};
+}
