@@ -41,6 +41,11 @@ export type DefaultMessages<D extends string, M> = D extends keyof M
 	? M[D]
 	: never;
 
+/** Makes messages of a locale that is not in the config a type error. */
+type UnknownLocales<L extends string, M> = Readonly<
+	Record<Exclude<keyof M, L>, never>
+>;
+
 /** What `createTranslator` needs. */
 export type TranslatorOptions<
 	L extends string,
@@ -53,7 +58,7 @@ export type TranslatorOptions<
 	/** Locale of the reader. It can be any string, such as one from a request. */
 	readonly locale: string;
 	/** The messages of that locale, and of those it falls back to. */
-	readonly messages: M;
+	readonly messages: M & UnknownLocales<L, M>;
 	/** A group to look in, such as `cart`, so its keys can be written without it. */
 	readonly namespace?: Group;
 };
