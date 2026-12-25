@@ -1,3 +1,50 @@
+## [0.1.1](https://github.com/Wadiou/intlstack/compare/v0.1.0...v0.1.1) (2026-12-25)
+
+### Features
+
+* **core:** add an error for a language that is saved nowhere ([04a37d7](https://github.com/Wadiou/intlstack/commit/04a37d72beaa3479c48db9be0b8674bda0e740f9))
+* **core:** add errors for the places that keep a language ([577ee74](https://github.com/Wadiou/intlstack/commit/577ee748eaa12d8ea1739089c8623518f780f548))
+* **core:** add errors for the prefix of a language ([9b0e60f](https://github.com/Wadiou/intlstack/commit/9b0e60f8198086505db2dff6a9120d5d6f23b8e6))
+* **core:** download the messages of a language once ([924d4d7](https://github.com/Wadiou/intlstack/commit/924d4d79b5983fc941bf61ae77850e094e604e92))
+* **core:** export the state as intlstack/state ([009ef99](https://github.com/Wadiou/intlstack/commit/009ef99919125b12d8daeb83a014b72097c30ebf))
+* **core:** hold the language of an app and change it ([9202cda](https://github.com/Wadiou/intlstack/commit/9202cdac79fd07d7d1f0bf9b9b9e45ba2829fab2))
+* **core:** let an app register its state, for typed hooks ([faee5b8](https://github.com/Wadiou/intlstack/commit/faee5b86696f857bd9e0228bd33318a8954e7886))
+* **core:** try something that can fail, and report it ([4ea8686](https://github.com/Wadiou/intlstack/commit/4ea868696b894c220dfa08a2939d280c0e1498cd))
+* **messages:** look in a group with an existing translate function ([3f92839](https://github.com/Wadiou/intlstack/commit/3f92839fb8d43191b67b8552b55f9d5078d1914f))
+* **react:** add useFormatter ([40bbcb3](https://github.com/Wadiou/intlstack/commit/40bbcb317fddad8b3589a408d86c82f38bb6407a))
+* **react:** add useLocale ([acce561](https://github.com/Wadiou/intlstack/commit/acce561d3b417c70b0ac39aa82f933669615e253))
+* **react:** add useTranslations ([a6291cf](https://github.com/Wadiou/intlstack/commit/a6291cff7e7d8ccea4e8cdac728cdf02eacd4120))
+* **react:** export the provider and the hooks ([ad94073](https://github.com/Wadiou/intlstack/commit/ad94073de811420407b3fbcba21bfde369c22f5b))
+* **react:** give the state of an app to its components ([2871173](https://github.com/Wadiou/intlstack/commit/28711733ccc02baa401542e39f26a64fcab2140c))
+* **routing:** change the language in the browser ([962df6b](https://github.com/Wadiou/intlstack/commit/962df6ba3a47e7e3adf6b2a7de99569238e47bd4))
+* **routing:** check the prefix of each language ([c78ba61](https://github.com/Wadiou/intlstack/commit/c78ba61698648871f82373b448598c156a5a5231))
+* **routing:** find the language a reader prefers ([a3d96b3](https://github.com/Wadiou/intlstack/commit/a3d96b3497691c62158acd8901ffe6b63a8fd9bf))
+* **routing:** find the language of a page in the browser ([136cecf](https://github.com/Wadiou/intlstack/commit/136cecf73d691a79891b4c49d4c0de2993af05f0))
+* **routing:** find the language of a request ([b32fe83](https://github.com/Wadiou/intlstack/commit/b32fe83c0c73fb04721d853abf0ea43faf7512e8))
+* **routing:** find the language of the app that is closest to a reader's ([fe21971](https://github.com/Wadiou/intlstack/commit/fe21971af61ef901b184811422c0c32c551a832e))
+* **routing:** guess a language on the server and in the browser ([40b1a64](https://github.com/Wadiou/intlstack/commit/40b1a64f8f81f4820969912020c495c9c45a9111))
+* **routing:** guess the language from the browser ([ebe91ae](https://github.com/Wadiou/intlstack/commit/ebe91ae7bd9d5d9c471dfcc4db35bfc99b849093))
+* **routing:** ignore paths that never have a language ([6008ce1](https://github.com/Wadiou/intlstack/commit/6008ce1efeba039c476b36e5aa62adbee272f87d))
+* **routing:** keep a language on the server and in the browser ([48ef7a9](https://github.com/Wadiou/intlstack/commit/48ef7a942aa2cc3753438e74c76a9b7d00bc9c13))
+* **routing:** put a language in a URL, and take it out ([66d523f](https://github.com/Wadiou/intlstack/commit/66d523f982d4e3c6c03229b6f47b907a78af8b31))
+* **routing:** read the language a reader chose from a cookie ([e6ec391](https://github.com/Wadiou/intlstack/commit/e6ec391e3c51adfb660e083f960467230961fb8f))
+* **routing:** refuse settings that lose the language ([88cb820](https://github.com/Wadiou/intlstack/commit/88cb820b45101d414361abbb006ecbca03fa3087))
+* **routing:** save a language in every place of the app ([6af371c](https://github.com/Wadiou/intlstack/commit/6af371c466ab6834f6b12f26d6fc56730676e907))
+* **routing:** save a language in the storage of the browser ([66eda41](https://github.com/Wadiou/intlstack/commit/66eda412726d1e90c3aab816c1afa8e2154d1663))
+* **routing:** save a language on the server and in the browser ([0e2a7cc](https://github.com/Wadiou/intlstack/commit/0e2a7cc921558f46d2c433c2e3d4afe3c8dfcfdf))
+* **routing:** save the language of the URL ([383318f](https://github.com/Wadiou/intlstack/commit/383318ff62c5e1b76095a6ebbf82a37560e59c35))
+* **routing:** send a reader to the URL of their language ([162cb37](https://github.com/Wadiou/intlstack/commit/162cb3774553f17bf1245caecfae1c443e0feea9))
+* **routing:** show the page when a place of the app fails ([442ce87](https://github.com/Wadiou/intlstack/commit/442ce87699322f8d7a3a304da4602182859eb55a))
+* **routing:** split a path from its query, and keep it on the site ([26cf99d](https://github.com/Wadiou/intlstack/commit/26cf99da7097f4d867f682e3611d01f60f270643))
+* **routing:** suggest a language on the first visit instead of a redirect ([dcf16f6](https://github.com/Wadiou/intlstack/commit/dcf16f6e7f31a45f3b6e737bc3764419a62d6673))
+* **routing:** tell when a reader opens a page ([1e1a498](https://github.com/Wadiou/intlstack/commit/1e1a49802b03629d8afacb2154851e23ea8d0c4b))
+* **routing:** use other settings for some paths ([9b4b7a6](https://github.com/Wadiou/intlstack/commit/9b4b7a6d1a74f37a3fdd580e5b948cc4e43c4f4a))
+
+### Bug Fixes
+
+* **routing:** read a full URL in every function ([434f858](https://github.com/Wadiou/intlstack/commit/434f858eaa36189d7ec1e5ea24b89337be669fc3))
+* **routing:** save nothing for a page that is loaded in advance ([236c9ad](https://github.com/Wadiou/intlstack/commit/236c9ad4c9586a718a088aeaa7dab2a11d56b575))
+
 ## [0.1.0](https://github.com/Wadiou/intlstack/compare/v0.0.0...v0.1.0) (2026-12-25)
 
 ### Features
