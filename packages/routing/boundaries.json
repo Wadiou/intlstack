@@ -1,0 +1,5 @@
+{
+	"index.ts": [],
+	"urls": ["intlstack"],
+	"routing": ["intlstack", "urls"]
+}

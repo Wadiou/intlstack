@@ -1,0 +1,49 @@
+{
+	"name": "@intlstack/routing",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Language routing for intlstack: URLs with a language, for any framework.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Wadiou/intlstack.git",
+		"directory": "packages/routing"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run && pnpm test:types",
+		"test:types": "tstyche",
+		"boundaries": "node ../../tooling/scripts/boundaries.ts",
+		"exports:check": "node ../../tooling/scripts/check-exports.ts",
+		"size": "node ../../tooling/scripts/size.ts",
+		"guardrails": "pnpm boundaries && pnpm build && pnpm exports:check && pnpm size",
+		"clean": "rm -rf dist node_modules"
+	},
+	"dependencies": {
+		"intlstack": "workspace:^"
+	},
+	"devDependencies": {
+		"@workspace/typescript-config": "workspace:^",
+		"tstyche": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}
