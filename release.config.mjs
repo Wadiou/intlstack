@@ -9,9 +9,10 @@ const require = createRequire(import.meta.url);
 const commitAnalyzer = require("@semantic-release/commit-analyzer");
 const releaseNotesGenerator = require("@semantic-release/release-notes-generator");
 
-const packageDir = "packages/core";
+/** All packages have the same version, so an app never gets two versions of the core. */
+const packages = "packages/";
 
-/** Keep only the commits that changed a file in the published package. */
+/** Keep only the commits that changed a file in a package. The docs and the examples make no version. */
 function filterCommits(commits) {
 	return commits.filter((commit) => {
 		try {
@@ -21,14 +22,14 @@ function filterCommits(commits) {
 				.toString()
 				.trim()
 				.split("\n")
-				.some((file) => file.startsWith(`${packageDir}/`));
+				.some((file) => file.startsWith(packages));
 		} catch {
 			return false;
 		}
 	});
 }
 
-const corePackagePlugin = {
+const packagesPlugin = {
 	verifyRelease,
 	analyzeCommits: (pluginConfig, context) =>
 		commitAnalyzer.analyzeCommits(pluginConfig, {
@@ -50,17 +51,14 @@ export default {
 	tagFormat: "v${version}",
 	branches: ["main"],
 	plugins: [
-		[corePackagePlugin, { preset, releaseRules }],
-		[
-			"@semantic-release/changelog",
-			{ changelogFile: `${packageDir}/CHANGELOG.md` },
-		],
+		[packagesPlugin, { preset, releaseRules }],
+		["@semantic-release/changelog", { changelogFile: "CHANGELOG.md" }],
 		[
 			"@semantic-release/exec",
 			{
-				execCwd: packageDir,
-				// `npm pkg set` edits package.json only: no `npm version`, no workspace traversal.
-				prepareCmd: "npm pkg set version=${nextRelease.version}",
+				// `npm pkg set` only edits the package.json of each package.
+				prepareCmd:
+					"for dir in packages/*/; do (cd $dir && npm pkg set version=${nextRelease.version}) || exit 1; done",
 				// Not on npm yet, only a version on GitHub. To publish, add
 				// `publishCmd: "pnpm publish --no-git-checks --access public"` and see release.yml.
 			},
@@ -68,7 +66,7 @@ export default {
 		[
 			"@semantic-release/git",
 			{
-				assets: [`${packageDir}/CHANGELOG.md`, `${packageDir}/package.json`],
+				assets: ["CHANGELOG.md", "packages/*/package.json"],
 				message: releaseCommitMessage,
 			},
 		],
