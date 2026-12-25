@@ -6,6 +6,7 @@ import { saveClientLocale } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
+import { coversPath } from "../urls/paths.ts";
 import type { Routing, RoutingSettings } from "./routing.types.ts";
 
 /** A path of the app: it starts with one slash. Two lead to another site. */
@@ -37,8 +38,7 @@ const appPath = /^\/(?!\/)/u;
 export function defineRouting<Locale extends string>(
 	settings: RoutingSettings<Locale>,
 ): Routing<Locale> {
-	const { config, prefix = "as-needed", firstVisit = "redirect" } = settings;
-	const { persist = [cookie()], infer = [acceptLanguage()] } = settings;
+	const { config, prefix = "as-needed", overrides = [] } = settings;
 	const urls = createLocalizedUrls<Locale>({
 		locales: config.locales,
 		hasPrefix: (locale) =>
@@ -47,11 +47,25 @@ export function defineRouting<Locale extends string>(
 		prefixes: settings.prefixes,
 		ignore: settings.ignore ?? [],
 	});
-	const places = { persist, infer };
-	const detection = {
-		config,
-		closestLocale: createClosestLocale(config.locales),
-		firstVisit,
+	const closestLocale = createClosestLocale(config.locales);
+	const usual = {
+		persist: settings.persist ?? [cookie()],
+		infer: settings.infer ?? [acceptLanguage()],
+		firstVisit: settings.firstVisit ?? "redirect",
+	};
+
+	// The settings of a path without its language, such as "/admin/users".
+	const settingsFor = (path: string) => {
+		// { paths: ["/admin"], infer: [] }, or undefined when no rule covers the path.
+		const rule = overrides.find(({ paths }) => coversPath(paths, path));
+		return {
+			config,
+			closestLocale,
+			// What the rule leaves out is the same as in the rest of the app.
+			persist: rule?.persist ?? usual.persist,
+			infer: rule?.infer ?? usual.infer,
+			firstVisit: rule?.firstVisit ?? usual.firstVisit,
+		};
 	};
 
 	return {
@@ -64,32 +78,38 @@ export function defineRouting<Locale extends string>(
 		server: {
 			findLocale: async (request) => {
 				// The URL wins. The cookie and the browser are only asked when it has no language.
-				const { locale } = urls.delocalize(request.url);
-				if (locale !== undefined)
+				const { locale, path } = urls.delocalize(request.url);
+				if (locale !== undefined) {
 					return { locale, from: "url", suggested: undefined };
-				return detectLocale(detection, serverSources(places, request));
+				}
+				const forPath = settingsFor(path);
+				return detectLocale(forPath, serverSources(forPath, request));
 			},
-			resolveRequest: (request) =>
-				resolveRequest(request, {
+			resolveRequest: (request) => {
+				const forPath = settingsFor(urls.delocalize(request.url).path);
+				return resolveRequest(request, {
 					config,
-					persist,
+					persist: forPath.persist,
 					urls,
 					detectLocale: () =>
-						detectLocale(detection, serverSources(places, request)),
-				}),
+						detectLocale(forPath, serverSources(forPath, request)),
+				});
+			},
 		},
 		client: {
 			findLocale: async (url) => {
 				// The same order as on the server. Only what is read changes.
-				const { locale } = urls.delocalize(url);
-				if (locale !== undefined)
+				const { locale, path } = urls.delocalize(url);
+				if (locale !== undefined) {
 					return { locale, from: "url", suggested: undefined };
-				return detectLocale(detection, clientSources(places));
+				}
+				const forPath = settingsFor(path);
+				return detectLocale(forPath, clientSources(forPath));
 			},
 			changeLocale: async (url, locale) => {
-				await saveClientLocale(config, persist, locale);
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
 				const { path, rest } = urls.delocalize(url);
+				await saveClientLocale(config, settingsFor(path).persist, locale);
 				return urls.localize(path + rest, locale);
 			},
 		},

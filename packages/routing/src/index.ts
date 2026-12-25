@@ -19,8 +19,9 @@ export type { ResolvedRequest } from "./request/resolve-request.ts";
 export { defineRouting } from "./routing/define-routing.ts";
 export type {
 	DelocalizedUrl,
+	Override,
 	PrefixMode,
 	Routing,
 	RoutingSettings,
 } from "./routing/routing.types.ts";
-export type { Ignore } from "./urls/ignore.ts";
+export type { Paths } from "./urls/paths.ts";

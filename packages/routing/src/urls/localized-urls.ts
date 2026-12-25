@@ -1,4 +1,4 @@
-import { createIgnore, type Ignore } from "./ignore.ts";
+import { coversPath, type Paths } from "./paths.ts";
 import { createPrefixes } from "./prefixes.ts";
 import { splitPath } from "./split-path.ts";
 
@@ -12,7 +12,7 @@ type UrlSettings<Locale extends string> = {
 	readonly hasPrefix: (locale: Locale) => boolean;
 	/** Prefixes that are not the name of the locale. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
-	readonly ignore: Ignore;
+	readonly ignore: Paths;
 };
 
 /**
@@ -111,7 +111,7 @@ export function createLocalizedUrls<Locale extends string>(
 	settings: UrlSettings<Locale>,
 ): LocalizedUrls<Locale> {
 	const prefixes = createPrefixes(settings.locales, settings.prefixes);
-	const isIgnored = createIgnore(settings.ignore);
+	const isIgnored = (path: string) => coversPath(settings.ignore, path);
 
 	// Reads "/fr/about" as { locale: "fr", path: "/about", canHaveLocale: true }.
 	const readPath = (whole: string) => {

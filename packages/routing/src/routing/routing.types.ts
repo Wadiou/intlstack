@@ -8,8 +8,8 @@ import type {
 	Persist,
 } from "../locale/locale.types.ts";
 import type { ResolvedRequest } from "../request/resolve-request.ts";
-import type { Ignore } from "../urls/ignore.ts";
 import type { UrlParts } from "../urls/localized-urls.ts";
+import type { Paths } from "../urls/paths.ts";
 
 /**
  * Which languages have a prefix in the URL.
@@ -29,6 +29,28 @@ import type { UrlParts } from "../urls/localized-urls.ts";
  * ```
  */
 export type PrefixMode = "as-needed" | "always" | "never";
+
+/**
+ * Other settings for some paths. What is left out is the same as in the rest of the app.
+ *
+ * The paths have no language: `/admin` also covers `/ar/admin`.
+ *
+ * **Example** (Never guessing the language of the admin pages)
+ *
+ * ```ts
+ * const override: Override = { paths: ["/admin"], infer: [] };
+ * ```
+ */
+export type Override = {
+	/** The paths it is for: a list, or a function that tells. */
+	readonly paths: Paths;
+	/** Where the language is saved, on these paths. */
+	readonly persist?: readonly Persist[];
+	/** How it is guessed, on these paths. `[]` never guesses. */
+	readonly infer?: readonly Infer[];
+	/** What a guess does, on these paths. */
+	readonly firstVisit?: FirstVisit;
+};
 
 /**
  * Settings given to `defineRouting`. Only the config is required.
@@ -58,13 +80,15 @@ export type RoutingSettings<Locale extends string = string> = {
 	/** Prefixes that are not the name of the locale, such as `{ ar: "arabic" }` for `/arabic/about`. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>>;
 	/** Paths that never have a language, such as `["/api"]`, or a function that tells. None by default. */
-	readonly ignore?: Ignore;
+	readonly ignore?: Paths;
 	/** Where the language a reader chose is saved. The first with an answer wins. `[cookie()]` by default. */
 	readonly persist?: readonly Persist[];
 	/** How the language is guessed when none was chosen. `[acceptLanguage()]` by default. */
 	readonly infer?: readonly Infer[];
 	/** What a guess does: send the reader to their language, or only suggest it. `redirect` by default. */
 	readonly firstVisit?: FirstVisit;
+	/** Other settings for some paths. The first one that covers a path is used. None by default. */
+	readonly overrides?: readonly Override[];
 };
 
 /**
