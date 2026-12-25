@@ -27,7 +27,22 @@ type NumberKind =
 			readonly currency?: never;
 	  };
 
-/** The options of `Intl.NumberFormat`, with the names it knows. TypeScript takes any string for them. */
+/**
+ * The options of `Intl.NumberFormat`, stricter than those of TypeScript.
+ *
+ * **Details**
+ *
+ * TypeScript takes any string as a currency, a unit or digits. Here they must exist, and a price must
+ * name its currency and a measure its unit.
+ *
+ * **Example** (A price, a measure, and a price without a currency)
+ *
+ * ```ts
+ * const price: NumberOptions = { style: "currency", currency: "EUR" };
+ * const speed: NumberOptions = { style: "unit", unit: "kilometer-per-hour" };
+ * const wrong: NumberOptions = { style: "currency" }; // type error
+ * ```
+ */
 export type NumberOptions = Omit<
 	Intl.NumberFormatOptions,
 	"style" | "currency" | "unit" | "numberingSystem"
@@ -57,7 +72,22 @@ type DateLook =
 			readonly timeStyle?: never;
 	  });
 
-/** The options of `Intl.DateTimeFormat`, with the names it knows. TypeScript takes any string for them. */
+/**
+ * The options of `Intl.DateTimeFormat`, stricter than those of TypeScript.
+ *
+ * **Details**
+ *
+ * TypeScript takes any string as a time zone, a calendar or digits. Here they must exist. A date is written
+ * with ready-made styles or with parts, never both, because `Intl` throws on that.
+ *
+ * **Example** (A ready-made style, parts, and both)
+ *
+ * ```ts
+ * const ready: DateOptions = { dateStyle: "long", timeStyle: "short" };
+ * const parts: DateOptions = { month: "long", year: "numeric" };
+ * const wrong: DateOptions = { dateStyle: "long", hour: "numeric" }; // type error
+ * ```
+ */
 export type DateOptions = Omit<
 	Intl.DateTimeFormatOptions,
 	| DatePart
