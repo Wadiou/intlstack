@@ -1,0 +1,58 @@
+import { IntlstackError } from "../../core/errors/intlstack-error.ts";
+import type { Value, Values } from "./formatting.types.ts";
+
+/**
+ * Reads a value that can have any type.
+ *
+ * @internal
+ * @param values - Values given for the message
+ * @param name - Name used in the message
+ * @returns The value
+ * @throws `MISSING_VALUE` when there is none
+ */
+export function readValue(values: Values, name: string): Value {
+	const value = values[name];
+	switch (typeof value) {
+		case "string":
+		case "number":
+		case "bigint":
+		case "boolean": {
+			return value;
+		}
+		default: {
+			// A name such as "toString" finds a function that every object has, which is not a value.
+			if (value instanceof Date) return value;
+			throw new IntlstackError("MISSING_VALUE", { detail: name });
+		}
+	}
+}
+
+/**
+ * Reads a value that must be a number.
+ *
+ * @internal
+ * @param values - Values given for the message
+ * @param name - Name used in the message
+ * @returns The number
+ * @throws `MISSING_VALUE` when there is none, `INVALID_VALUE` when it is something else
+ */
+export function readNumber(values: Values, name: string): number | bigint {
+	const value = readValue(values, name);
+	if (typeof value === "number" || typeof value === "bigint") return value;
+	throw new IntlstackError("INVALID_VALUE", { detail: name });
+}
+
+/**
+ * Reads a value that must be a date, or a number of milliseconds.
+ *
+ * @internal
+ * @param values - Values given for the message
+ * @param name - Name used in the message
+ * @returns The date
+ * @throws `MISSING_VALUE` when there is none, `INVALID_VALUE` when it is something else
+ */
+export function readDate(values: Values, name: string): Date | number {
+	const value = readValue(values, name);
+	if (value instanceof Date || typeof value === "number") return value;
+	throw new IntlstackError("INVALID_VALUE", { detail: name });
+}
