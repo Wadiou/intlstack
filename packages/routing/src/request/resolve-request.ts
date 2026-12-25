@@ -124,7 +124,7 @@ export async function resolveRequest<Locale extends string>(
 
 	// Case 2: a language in the URL. It wins, so our reader gets "en", and not the French they saved.
 	const { locale } = url;
-	const answer = { locale, from: "url", path } as const;
+	const answer = { locale, from: "url", suggested: undefined, path } as const;
 
 	// An image or a fetch stops here. Nobody chose a language, so nothing is saved, and no database is asked.
 	// So does a page that the browser loads in advance: the reader has not clicked, and may never do.
@@ -158,6 +158,9 @@ export async function resolveRequest<Locale extends string>(
 
 	return {
 		...answer,
+		// "/en/about" in the default language, and nothing was chosen: another language can still be offered.
+		// "/ar/about" was opened in Arabic, so nothing is.
+		suggested: isKnown ? detected.suggested : undefined,
 		// Our reader goes to "/about?page=2". Without step 4, they stay on "/en/about", so they can read English.
 		redirect: losesLocale && !keepsLocale ? undefined : redirect,
 		cookies,

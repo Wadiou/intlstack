@@ -37,7 +37,7 @@ const appPath = /^\/(?!\/)/u;
 export function defineRouting<Locale extends string>(
 	settings: RoutingSettings<Locale>,
 ): Routing<Locale> {
-	const { config, prefix = "as-needed" } = settings;
+	const { config, prefix = "as-needed", firstVisit = "redirect" } = settings;
 	const { persist = [cookie()], infer = [acceptLanguage()] } = settings;
 	const urls = createLocalizedUrls<Locale>({
 		locales: config.locales,
@@ -48,7 +48,11 @@ export function defineRouting<Locale extends string>(
 		ignore: settings.ignore ?? [],
 	});
 	const places = { persist, infer };
-	const closestLocale = createClosestLocale(config.locales);
+	const detection = {
+		config,
+		closestLocale: createClosestLocale(config.locales),
+		firstVisit,
+	};
 
 	return {
 		delocalizeUrl: (url) => {
@@ -61,12 +65,9 @@ export function defineRouting<Locale extends string>(
 			findLocale: async (request) => {
 				// The URL wins. The cookie and the browser are only asked when it has no language.
 				const { locale } = urls.delocalize(request.url);
-				if (locale !== undefined) return { locale, from: "url" };
-				return detectLocale(
-					config,
-					closestLocale,
-					serverSources(places, request),
-				);
+				if (locale !== undefined)
+					return { locale, from: "url", suggested: undefined };
+				return detectLocale(detection, serverSources(places, request));
 			},
 			resolveRequest: (request) =>
 				resolveRequest(request, {
@@ -74,15 +75,16 @@ export function defineRouting<Locale extends string>(
 					persist,
 					urls,
 					detectLocale: () =>
-						detectLocale(config, closestLocale, serverSources(places, request)),
+						detectLocale(detection, serverSources(places, request)),
 				}),
 		},
 		client: {
 			findLocale: async (url) => {
 				// The same order as on the server. Only what is read changes.
 				const { locale } = urls.delocalize(url);
-				if (locale !== undefined) return { locale, from: "url" };
-				return detectLocale(config, closestLocale, clientSources(places));
+				if (locale !== undefined)
+					return { locale, from: "url", suggested: undefined };
+				return detectLocale(detection, clientSources(places));
 			},
 			changeLocale: async (url, locale) => {
 				await saveClientLocale(config, persist, locale);

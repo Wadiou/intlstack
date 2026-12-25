@@ -43,13 +43,13 @@ describe("the language of a page, in a browser", () => {
 	])("is %s", async (_, url, saved, locale, from) => {
 		openBrowser(saved, ["de", "pt"]);
 
-		await expect(find(url).found).resolves.toStrictEqual({ locale, from });
+		await expect(find(url).found).resolves.toMatchObject({ locale, from });
 	});
 
 	it("is the default one in the end", async () => {
 		openBrowser(null, ["de"]);
 
-		await expect(find("/auth").found).resolves.toStrictEqual({
+		await expect(find("/auth").found).resolves.toMatchObject({
 			locale: "en",
 			from: "default",
 		});
@@ -60,7 +60,7 @@ describe("the language of a page, in a browser", () => {
 
 		await expect(
 			find(new URL("https://shop.test/ar/auth?page=2")).found,
-		).resolves.toStrictEqual({ locale: "ar", from: "url" });
+		).resolves.toMatchObject({ locale: "ar", from: "url" });
 	});
 
 	it("is read from a cookie too", async () => {

@@ -146,6 +146,21 @@ export type Infer = {
 };
 
 /**
+ * What a guess does, when the reader has not chosen a language yet.
+ *
+ * - `redirect`: it is used. A browser in Arabic opens `/about`, and goes to `/ar/about`
+ * - `suggest`: it is only offered. The page stays in the default language, and `suggested` is `ar`
+ *
+ * **Example** (Asking "Switch to Arabic?" instead of a redirect)
+ *
+ * ```ts
+ * const routing = defineRouting({ config, firstVisit: "suggest" });
+ * const { suggested } = await routing.server.resolveRequest(request); // => "ar"
+ * ```
+ */
+export type FirstVisit = "redirect" | "suggest";
+
+/**
  * The language of a request, and what decided it.
  *
  * **Example** (Offering another language only when it was a guess)
@@ -162,4 +177,6 @@ export type FoundLocale<Locale extends string = string> = {
 	readonly locale: Locale;
 	/** The URL, a saved choice, a guess, or nothing, which gives the default language. */
 	readonly from: "url" | "persist" | "infer" | "default";
+	/** The language to offer the reader, with `firstVisit: "suggest"`. Undefined when there is nothing to offer. */
+	readonly suggested: Locale | undefined;
 };

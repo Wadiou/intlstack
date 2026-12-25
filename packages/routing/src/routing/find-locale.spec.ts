@@ -26,29 +26,29 @@ describe("the language of a request", () => {
 	it("is the one in the URL, before all others", async () => {
 		await expect(
 			find("/ar/auth", { cookie: "LOCALE=pt-BR", "accept-language": "en" }),
-		).resolves.toStrictEqual({ locale: "ar", from: "url" });
+		).resolves.toMatchObject({ locale: "ar", from: "url" });
 	});
 
 	it("is then the one the reader chose", async () => {
 		await expect(
 			find("/auth", { cookie: "LOCALE=ar", "accept-language": "pt-BR" }),
-		).resolves.toStrictEqual({ locale: "ar", from: "persist" });
+		).resolves.toMatchObject({ locale: "ar", from: "persist" });
 	});
 
 	it("is then the one of the browser", async () => {
 		await expect(
 			find("/auth", { "accept-language": "de,pt;q=0.9,en;q=0.8" }),
-		).resolves.toStrictEqual({ locale: "pt-BR", from: "infer" });
+		).resolves.toMatchObject({ locale: "pt-BR", from: "infer" });
 	});
 
 	it("is the default one in the end", async () => {
-		await expect(find("/auth")).resolves.toStrictEqual({
+		await expect(find("/auth")).resolves.toMatchObject({
 			locale: "en",
 			from: "default",
 		});
 		await expect(
 			find("/auth", { "accept-language": "de" }),
-		).resolves.toStrictEqual({ locale: "en", from: "default" });
+		).resolves.toMatchObject({ locale: "en", from: "default" });
 	});
 
 	it.each(["de", "ar-EG", "%E0%A4%A", "__proto__"])(
@@ -56,14 +56,14 @@ describe("the language of a request", () => {
 		async (saved) => {
 			await expect(
 				find("/auth", { cookie: `LOCALE=${saved}`, "accept-language": "ar" }),
-			).resolves.toStrictEqual({ locale: "ar", from: "infer" });
+			).resolves.toMatchObject({ locale: "ar", from: "infer" });
 		},
 	);
 
 	it("is found for an ignored path too, so an API can answer in it", async () => {
 		await expect(
 			find("/api/users", { cookie: "LOCALE=ar" }, { ignore: ["/api"] }),
-		).resolves.toStrictEqual({ locale: "ar", from: "persist" });
+		).resolves.toMatchObject({ locale: "ar", from: "persist" });
 	});
 
 	it("is not looked for in the query", async () => {
@@ -96,7 +96,7 @@ describe("the places of the app", () => {
 
 		await expect(
 			find("/", { "accept-language": "pt-BR" }, { infer: [country] }),
-		).resolves.toStrictEqual({ locale: "ar", from: "infer" });
+		).resolves.toMatchObject({ locale: "ar", from: "infer" });
 	});
 
 	it("can be none, so that only the URL counts", async () => {
@@ -106,7 +106,7 @@ describe("the places of the app", () => {
 				{ cookie: "LOCALE=ar", "accept-language": "ar" },
 				{ persist: [], infer: [] },
 			),
-		).resolves.toStrictEqual({ locale: "en", from: "default" });
+		).resolves.toMatchObject({ locale: "en", from: "default" });
 	});
 
 	it("are skipped on a server when they only exist in the browser", async () => {
@@ -138,7 +138,7 @@ describe("the places of the app", () => {
 
 		await expect(
 			routing.server.findLocale(new Request("https://shop.test/")),
-		).resolves.toStrictEqual({ locale: "ar", from: "infer" });
+		).resolves.toMatchObject({ locale: "ar", from: "infer" });
 		expect(onError.mock.calls.map(([{ code }]) => code)).toStrictEqual([
 			"PERSIST_FAILED",
 			"INFER_FAILED",

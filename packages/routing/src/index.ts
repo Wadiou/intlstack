@@ -5,6 +5,7 @@ export { custom } from "./locale/custom.ts";
 export { localStorage } from "./locale/local-storage.ts";
 export type { LocalStorageSettings } from "./locale/local-storage.ts";
 export type {
+	FirstVisit,
 	FoundLocale,
 	RoutingRequest,
 	Infer,

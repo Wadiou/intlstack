@@ -1,6 +1,7 @@
 import type { Config } from "intlstack";
 
 import type {
+	FirstVisit,
 	FoundLocale,
 	RoutingRequest,
 	Infer,
@@ -43,6 +44,7 @@ export type PrefixMode = "as-needed" | "always" | "never";
  * 	ignore: ["/api"],
  * 	persist: [cookie({ name: "lang" })],
  * 	infer: [acceptLanguage()],
+ * 	firstVisit: "suggest",
  * };
  * ```
  *
@@ -61,6 +63,8 @@ export type RoutingSettings<Locale extends string = string> = {
 	readonly persist?: readonly Persist[];
 	/** How the language is guessed when none was chosen. `[acceptLanguage()]` by default. */
 	readonly infer?: readonly Infer[];
+	/** What a guess does: send the reader to their language, or only suggest it. `redirect` by default. */
+	readonly firstVisit?: FirstVisit;
 };
 
 /**

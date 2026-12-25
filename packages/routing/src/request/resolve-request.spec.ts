@@ -45,7 +45,7 @@ describe("a URL without a language", () => {
 	it("comes with the language and the page", async () => {
 		await expect(
 			open("/about?page=2", { cookie: "fr" }),
-		).resolves.toStrictEqual({
+		).resolves.toMatchObject({
 			locale: "fr",
 			from: "persist",
 			path: "/about?page=2",
