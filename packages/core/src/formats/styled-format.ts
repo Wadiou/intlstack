@@ -39,6 +39,24 @@ function isOptions<Options extends object, Value>(
  * A format is built the first time its style is used, then kept. Building an `Intl` object costs about 50
  * times more than using one. The names come from the messages of the app, so the number kept is small.
  *
+ * **Example** (One style with options, and one that is a function)
+ *
+ * ```ts
+ * const format = createStyledFormat<{ digits: number }, number>({
+ * 	locale: "en",
+ * 	styles: { short: { digits: 1 }, loud: (value) => `${value}!` },
+ * 	unnamed: "short",
+ * 	build:
+ * 		({ digits }) =>
+ * 		(value) =>
+ * 			value.toFixed(digits),
+ * });
+ *
+ * format(2.34); // => "2.3"
+ * format(5, "loud"); // => "5!"
+ * format(5, "quiet"); // throws UNKNOWN_FORMAT
+ * ```
+ *
  * @internal
  * @param options - Locale, styles and how to build a format
  * @returns The format function. It throws `UNKNOWN_FORMAT` for a name that is not in `styles`

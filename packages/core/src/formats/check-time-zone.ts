@@ -7,6 +7,13 @@ import { IntlstackError } from "../core/errors/intlstack-error.ts";
  *
  * `Intl` knows the names, so there is no list to keep. Where there is no `Intl`, any name is accepted.
  *
+ * **Example** (Another spelling, and a wrong name)
+ *
+ * ```ts
+ * checkTimeZone("europe/paris"); // => "Europe/Paris"
+ * checkTimeZone("Nope/Zone"); // throws INVALID_TIME_ZONE
+ * ```
+ *
  * @internal
  * @param timeZone - The name, such as `Europe/Paris`
  * @returns The name as `Intl` writes it, so `europe/paris` and `Europe/Paris` are the same

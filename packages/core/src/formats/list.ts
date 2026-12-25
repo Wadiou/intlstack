@@ -9,7 +9,15 @@ const listStyles = {
 	unit: { type: "unit" },
 } satisfies Record<string, Intl.ListFormatOptions>;
 
-/** The name of a built-in style for lists. */
+/**
+ * The name of a built-in style for lists.
+ *
+ * **Example** (A list that says "or")
+ *
+ * ```ts
+ * const style: ListStyleName = "disjunction";
+ * ```
+ */
 export type ListStyleName = keyof typeof listStyles;
 
 /**
