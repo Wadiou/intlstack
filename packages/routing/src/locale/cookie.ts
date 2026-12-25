@@ -36,13 +36,17 @@ export function cookie(settings: CookieSettings = {}): {
 	return {
 		read: ({ headers }) => {
 			const value = (headers.get("cookie") ?? "")
+				// "theme=dark; LOCALE=fr" becomes "theme=dark" and "LOCALE=fr".
 				.split(";")
 				.map((part) => part.trim())
+				// Keeps "LOCALE=fr", and takes "fr" from it.
 				.find((part) => part.startsWith(start))
 				?.slice(start.length);
 			try {
+				// Some sites save it encoded: "pt%2DBR" becomes "pt-BR".
 				return value === undefined ? undefined : decodeURIComponent(value);
 			} catch {
+				// Badly encoded. It is given as it is, and skipped later, because no app has such a language.
 				return value;
 			}
 		},
