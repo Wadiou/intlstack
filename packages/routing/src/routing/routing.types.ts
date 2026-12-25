@@ -171,6 +171,21 @@ export type Routing<Locale extends string = string> = {
 		url: string | UrlParts,
 	) => Promise<FoundLocale<Locale>>;
 	/**
+	 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
+	 *
+	 * It does not go there: the router of the app does, so the page is not loaded again.
+	 *
+	 * **Example** (A button that switches to French, on `/about`)
+	 *
+	 * ```ts
+	 * await routing.changeLocale(window.location, "fr"); // => "/fr/about"
+	 * ```
+	 */
+	readonly changeLocale: (
+		url: string | UrlParts,
+		locale: Locale,
+	) => Promise<string>;
+	/**
 	 * Finds the language of a request, where to send the reader, and what to save. For servers.
 	 *
 	 * **Example** (A reader who chose French opens a page without a language)

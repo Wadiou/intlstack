@@ -4,6 +4,7 @@ import { cookie } from "../locale/cookie.ts";
 import { findPreferredLocale } from "../locale/find-preferred-locale.ts";
 import type { RoutingRequest } from "../locale/locale.types.ts";
 import { clientReaders, serverReaders } from "../locale/readers.ts";
+import { saveClientLocale } from "../locale/save-locale.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
 import type { Routing, RoutingSettings, UrlParts } from "./routing.types.ts";
@@ -76,6 +77,12 @@ export function defineRouting<Locale extends string>(
 			return locale === undefined
 				? findPreferredLocale(config, closestLocale, clientReaders(places))
 				: { locale, from: "url" };
+		},
+		changeLocale: async (url, locale) => {
+			await saveClientLocale(config, persist, locale);
+			// "/fr/about?page=2" is the page "/about?page=2". In English, it is "/about?page=2".
+			const { path, rest } = urls.delocalize(textOf(url));
+			return urls.localize(path + rest, locale);
 		},
 		resolveRequest: (request) =>
 			resolveRequest(request, { config, persist, urls, findPreferred }),

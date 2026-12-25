@@ -48,3 +48,33 @@ export async function saveLocale<Locale extends string>(
 	}
 	return { cookies, isSaved };
 }
+
+/**
+ * Saves a language in every place that is in the browser.
+ *
+ * **Example** (In the storage of the browser)
+ *
+ * ```ts
+ * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
+ *
+ * await saveClientLocale(config, [localStorage()], "fr");
+ * window.localStorage.getItem("LOCALE"); // => "fr"
+ * ```
+ *
+ * @internal
+ * @param config - Config of the app
+ * @param persist - The places
+ * @param locale - The language to save
+ */
+export async function saveClientLocale<Locale extends string>(
+	config: Config<Locale>,
+	persist: readonly Persist[],
+	locale: Locale,
+): Promise<void> {
+	for (const { client } of persist) {
+		// Only on the server, such as a cookie that the page cannot read.
+		if (client === false) continue;
+		// When the place fails, `onError` is told, and the next places are still tried.
+		await attempt(config, "PERSIST_FAILED", () => client.write(locale));
+	}
+}
