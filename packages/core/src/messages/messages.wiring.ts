@@ -24,6 +24,7 @@ import type {
 	MessageWriter,
 	Translate,
 	TranslatorOptions,
+	UntypedOptions,
 } from "./translator/translator.types.ts";
 
 /** Only a message with one of these needs to be parsed. */
@@ -93,6 +94,29 @@ const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
 );
 
 /**
+ * Joins everything a translator needs. The caller says what its keys are.
+ *
+ * @internal
+ * @param options - Config, locale and time zone of the reader, loaded messages, and a group to look in
+ * @returns The translate function
+ */
+export function translatorFor<Locale extends string, Key extends string>(
+	options: UntypedOptions<Locale>,
+): Translate<Key> {
+	const { config, locale, messages, namespace } = options;
+	const timeZone = readerTimeZone(config, options);
+	return createTranslate<Locale, Key>({
+		locale,
+		chain: fallbackChain(config, locale),
+		messages,
+		namespace,
+		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
+		onError: options.onError ?? config.onError,
+		onMissing: config.onMissing,
+	});
+}
+
+/**
  * Creates the function that gives the texts of an app in one language.
  *
  * **Details**
@@ -126,15 +150,5 @@ export function createTranslator<
 >(
 	options: TranslatorOptions<Locale, Default, Loaded, Group>,
 ): Translate<MessageKey<MessagesIn<DefaultMessages<Default, Loaded>, Group>>> {
-	const { config, locale, messages, namespace } = options;
-	const timeZone = readerTimeZone(config, options);
-	return createTranslate({
-		locale,
-		chain: fallbackChain<Locale>(config, locale),
-		messages,
-		namespace,
-		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
-		onError: config.onError,
-		onMissing: config.onMissing,
-	});
+	return translatorFor(options);
 }
