@@ -27,6 +27,7 @@
 		"typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",
 		"test": "vitest run",
 		"test:built": "vitest run --config vitest.built.config.ts",
+		"names": "node scripts/update-intl-names.ts",
 		"boundaries": "node scripts/boundaries.ts",
 		"exports:check": "node scripts/check-exports.ts",
 		"size": "node scripts/size.ts",
