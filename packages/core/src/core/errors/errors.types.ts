@@ -24,6 +24,8 @@ export type ErrorCode =
 	| "MISSING_MESSAGE"
 	/** The messages of a locale could not be downloaded. See `cause`. */
 	| "LOAD_FAILED"
+	/** A hook was used outside the provider of its framework. */
+	| "NO_PROVIDER"
 	/** Writing a text failed outside intlstack, such as in a style of the app. See `cause`. */
 	| "FORMAT_FAILED";
 

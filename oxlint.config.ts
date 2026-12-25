@@ -1,5 +1,6 @@
 import { defineConfig } from "oxlint";
 import core from "ultracite/oxlint/core";
+import react from "ultracite/oxlint/react";
 import vitest from "ultracite/oxlint/vitest";
 
 /**
@@ -45,7 +46,7 @@ export default defineConfig({
 	overrides: [
 		{
 			// The library is documented like storiha: a summary, every parameter and what is returned.
-			files: ["packages/core/src/**/*.ts"],
+			files: ["packages/*/src/**/*.ts"],
 			excludeFiles: ["**/*.spec.ts", "**/*.tst.ts"],
 			rules: {
 				"jsdoc-js/require-jsdoc": [
@@ -64,7 +65,12 @@ export default defineConfig({
 			},
 		},
 		{
-			files: ["**/*.spec.ts"],
+			files: ["packages/react/**/*.{ts,tsx}"],
+			plugins: react.plugins,
+			rules: react.rules,
+		},
+		{
+			files: ["**/*.spec.{ts,tsx}"],
 			plugins: ["vitest"],
 			rules: {
 				// Off for good: specs are named `.spec.ts` and sit beside the code they test.

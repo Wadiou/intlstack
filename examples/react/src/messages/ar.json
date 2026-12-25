@@ -1,0 +1,14 @@
+{
+	"title": "متجر الحي",
+	"updated": "آخر تحديث {when}",
+	"loading": "جارٍ التحميل…",
+	"cart": {
+		"heading": "سلتك",
+		"count": "{count, plural, =0 {سلتك فارغة} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+		"add": "أضف",
+		"remove": "احذف",
+		"total": "المجموع: {total, number, money}",
+		"delivery": "التوصيل: {dates}"
+	},
+	"terms": "بالطلب، فإنك توافق على <link><b>الشروط</b></link>."
+}

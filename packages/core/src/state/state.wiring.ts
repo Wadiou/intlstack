@@ -1,15 +1,17 @@
 import type { Behaviour } from "../config/config.types.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
+import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
+import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
 import { createMessageStore } from "./message-store.ts";
 import type {
 	I18n,
 	I18nOptions,
-	KeyFrom,
 	MessageSources,
 	Snapshot,
+	SourceFrom,
 } from "./state.types.ts";
 
 /**
@@ -47,11 +49,12 @@ export function createI18n<
 	Locale extends string,
 	Default extends Locale,
 	const Sources extends MessageSources<Locale>,
+	AppFormats extends Formats = Formats,
 >(
-	options: I18nOptions<Locale, Default, Sources>,
-): I18n<Locale, KeyFrom<Default, Sources>> {
+	options: I18nOptions<Locale, Default, Sources, AppFormats>,
+): I18n<Locale, SourceFrom<Default, Sources>, AppFormats> {
 	/** The keys of the app. */
-	type Key = KeyFrom<Default, Sources>;
+	type Key = MessageKey<SourceFrom<Default, Sources>>;
 	const { config, messages } = options;
 	const store = createMessageStore<Locale>(config.locales, messages);
 	const listeners = new Set<{ readonly call: () => void }>();
@@ -112,6 +115,7 @@ export function createI18n<
 	if (!isReady(first)) void start(first);
 
 	return {
+		config,
 		get t() {
 			return snapshot.t;
 		},
