@@ -47,5 +47,9 @@ jobs:
       - name: Guardrails (boundaries, build, exports, size)
         run: pnpm guardrails
 
+      # After the guardrails, because the examples use the built packages.
+      - name: Build the examples
+        run: pnpm examples:build
+
       - name: Build the public docs
         run: pnpm docs:build
