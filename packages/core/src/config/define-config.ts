@@ -1,3 +1,4 @@
+import { checkTimeZone } from "../formats/check-time-zone.ts";
 import type { Formats } from "../formats/formats.types.ts";
 import { checkLocales } from "../locales/check-locales.ts";
 import type { Behaviour, Config, Settings } from "./config.types.ts";
@@ -43,8 +44,8 @@ const defaults: Pick<Behaviour, "onError" | "onMissing"> = {
  *
  * @param settings - Locales of the app, and what it wants to change
  * @returns The config, to import wherever a translator is made
- * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE` or
- * `UNKNOWN_FALLBACK_LOCALE`
+ * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE`,
+ * `UNKNOWN_FALLBACK_LOCALE` or `INVALID_TIME_ZONE`
  */
 export function defineConfig<
 	const L extends string,
@@ -65,10 +66,11 @@ export function defineConfig<
 	D,
 	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
 > {
+	const { timeZone } = settings;
 	return Object.freeze({
 		...checkLocales(settings),
 		formats: settings.formats ?? {},
-		timeZone: settings.timeZone,
+		timeZone: timeZone === undefined ? timeZone : checkTimeZone(timeZone),
 		onError: settings.onError ?? defaults.onError,
 		onMissing: settings.onMissing ?? defaults.onMissing,
 	});

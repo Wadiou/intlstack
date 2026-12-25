@@ -25,7 +25,7 @@ export type MissingContext = ProblemContext & {
 export type Behaviour = {
 	/** The styles of the app for numbers, dates and times. */
 	readonly formats: Formats;
-	/** Time zone name, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
+	/** Time zone of readers who have none, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
 	readonly timeZone: string | undefined;
 	/** Called when a text is missing or cannot be written. Prints to the console by default. */
 	readonly onError: (error: IntlstackError, context: ProblemContext) => void;
