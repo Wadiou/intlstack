@@ -26,10 +26,11 @@
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit && tsc -p tsconfig.build.json --noEmit",
 		"test": "vitest run",
+		"test:built": "vitest run --config vitest.built.config.ts",
 		"boundaries": "node scripts/boundaries.ts",
 		"exports:check": "node scripts/check-exports.ts",
 		"size": "node scripts/size.ts",
-		"guardrails": "pnpm boundaries && pnpm build && pnpm exports:check && pnpm size",
+		"guardrails": "pnpm boundaries && pnpm build && pnpm test:built && pnpm exports:check && pnpm size",
 		"clean": "rm -rf dist node_modules"
 	},
 	"devDependencies": {
