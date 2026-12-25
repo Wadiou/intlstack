@@ -34,24 +34,44 @@ export type Behaviour = {
 	readonly onMissing: (context: MissingContext) => string;
 };
 
-/** Settings given to `defineConfig`. Only the locales are required. */
+/**
+ * Settings given to `defineConfig`. Only the locales are required.
+ *
+ * @template Locale - Locales of the app
+ * @template Default - Default locale, one of them
+ * @template AppFormats - Styles of the app, with their names
+ */
 export type Settings<
-	L extends string = string,
-	D extends L = L,
-	F extends Formats = Formats,
-> = LocaleSettings<L, D> &
+	Locale extends string = string,
+	Default extends Locale = Locale,
+	AppFormats extends Formats = Formats,
+> = LocaleSettings<Locale, Default> &
 	Partial<Omit<Behaviour, "formats">> & {
 		/** The styles of the app for numbers, dates and times. */
-		readonly formats?: F;
+		readonly formats?: AppFormats;
 	};
 
-/** The checked settings of an app. Make it once, in one file, and import it where it is needed. */
+/**
+ * The checked settings of an app. Make it once, in one file, and import it where it is needed.
+ *
+ * **Example** (A function that takes the config of any app)
+ *
+ * ```ts
+ * function languages(config: Config): string {
+ * 	return config.locales.join(", ");
+ * }
+ * ```
+ *
+ * @template Locale - Locales of the app
+ * @template Default - Default locale, one of them
+ * @template AppFormats - Styles of the app, with their names
+ */
 export type Config<
-	L extends string = string,
-	D extends L = L,
-	F extends Formats = Formats,
-> = CheckedLocales<L, D> &
+	Locale extends string = string,
+	Default extends Locale = Locale,
+	AppFormats extends Formats = Formats,
+> = CheckedLocales<Locale, Default> &
 	Omit<Behaviour, "formats"> & {
 		/** The styles of the app for numbers, dates and times. */
-		readonly formats: F;
+		readonly formats: AppFormats;
 	};

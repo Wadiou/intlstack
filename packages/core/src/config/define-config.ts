@@ -49,8 +49,8 @@ const defaults: Pick<Behaviour, "onError" | "onMissing"> = {
  * `UNKNOWN_FALLBACK_LOCALE` or `INVALID_TIME_ZONE`
  */
 export function defineConfig<
-	const L extends string,
-	const D extends L,
+	const Locale extends string,
+	const Default extends Locale,
 	NumberName extends string = never,
 	DateName extends string = never,
 	TimeName extends string = never,
@@ -58,13 +58,13 @@ export function defineConfig<
 	RelativeTimeName extends string = never,
 >(
 	settings: Settings<
-		L,
-		D,
+		Locale,
+		Default,
 		Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
-	> & { readonly locales: readonly LocaleTag<L>[] },
+	> & { readonly locales: readonly LocaleTag<Locale>[] },
 ): Config<
-	L,
-	D,
+	Locale,
+	Default,
 	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
 > {
 	if (settings.timeZone !== undefined) checkTimeZone(settings.timeZone);
