@@ -1,5 +1,7 @@
-import type { Formats } from "../formats/formats.types.ts";
+import { checkTimeZone } from "../formats/check-time-zone.ts";
+import type { Formats } from "../formats/styles.types.ts";
 import { checkLocales } from "../locales/check-locales.ts";
+import type { LocaleTag } from "../locales/locales.types.ts";
 import type { Behaviour, Config, Settings } from "./config.types.ts";
 
 /** Most JavaScript engines have it, but the language does not promise it, and Hermes alone does not. */
@@ -43,12 +45,12 @@ const defaults: Pick<Behaviour, "onError" | "onMissing"> = {
  *
  * @param settings - Locales of the app, and what it wants to change
  * @returns The config, to import wherever a translator is made
- * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE` or
- * `UNKNOWN_FALLBACK_LOCALE`
+ * @throws `NO_LOCALES`, `INVALID_LOCALE`, `DUPLICATE_LOCALE`, `UNKNOWN_DEFAULT_LOCALE`,
+ * `UNKNOWN_FALLBACK_LOCALE` or `INVALID_TIME_ZONE`
  */
 export function defineConfig<
-	const L extends string,
-	const D extends L,
+	const Locale extends string,
+	const Default extends Locale,
 	NumberName extends string = never,
 	DateName extends string = never,
 	TimeName extends string = never,
@@ -56,15 +58,16 @@ export function defineConfig<
 	RelativeTimeName extends string = never,
 >(
 	settings: Settings<
-		L,
-		D,
+		Locale,
+		Default,
 		Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
-	>,
+	> & { readonly locales: readonly LocaleTag<Locale>[] },
 ): Config<
-	L,
-	D,
+	Locale,
+	Default,
 	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
 > {
+	if (settings.timeZone !== undefined) checkTimeZone(settings.timeZone);
 	return Object.freeze({
 		...checkLocales(settings),
 		formats: settings.formats ?? {},

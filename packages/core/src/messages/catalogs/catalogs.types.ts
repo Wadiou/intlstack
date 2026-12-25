@@ -1,39 +1,142 @@
-/** The texts of one locale, in groups as deep as the app likes: `{ cart: { title: "Cart" } }`. */
+/**
+ * The texts of one locale, in groups as deep as the app likes.
+ *
+ * **Example** (A text on its own, and two in a group)
+ *
+ * ```ts
+ * const en: Messages = { title: "Shop", cart: { empty: "Empty", items: "{n} items" } };
+ * ```
+ */
 export type Messages = { readonly [key: string]: string | Messages };
 
-/** Every key that leads to a text, with dots between groups. */
-type TextKeys<M> = {
-	[K in keyof M & string]: M[K] extends string ? K : `${K}.${TextKeys<M[K]>}`;
-}[keyof M & string];
-
-/** The keys of some messages, or any string when TypeScript does not know them. */
-export type MessageKey<M> = [M] extends [never]
-	? string
-	: string extends keyof M
+/**
+ * The same keys as other messages, with any texts. It is for the files of the other languages.
+ *
+ * **Details**
+ *
+ * With `satisfies`, a missing key, an extra one, and a text where a group should be are type errors.
+ *
+ * **Example** (French, checked against English)
+ *
+ * ```ts
+ * const en = { title: "Shop", cart: { empty: "Empty" } };
+ * const fr = { title: "Boutique", cart: { empty: "Vide" } } satisfies SameKeys<typeof en>;
+ * ```
+ *
+ * @template Source - Messages whose keys are copied, usually those of the default locale
+ */
+export type SameKeys<Source> = {
+	readonly [Key in keyof Source]: Source[Key] extends string
 		? string
-		: TextKeys<M>;
+		: SameKeys<Source[Key]>;
+};
 
-/** The names of all groups, with dots between them. */
-type GroupKeys<M> = {
-	[K in keyof M & string]: M[K] extends string
+/**
+ * Whether TypeScript knows the keys of some messages.
+ *
+ * It does not when they were never loaded (`never`), or are only known when the app runs (`Messages`).
+ */
+type HasKnownKeys<Source> = [Source] extends [never]
+	? false
+	: string extends keyof Source
+		? false
+		: true;
+
+/**
+ * Every key that leads to a text. A group adds its name and a dot to the keys inside it.
+ *
+ * With `keyof`, an error lists the keys. Without it, the error prints all the messages.
+ */
+type TextKeys<Source> = keyof {
+	[
+		Key in keyof Source & string as Source[Key] extends string
+			? Key
+			: `${Key}.${TextKeys<Source[Key]>}`
+	]: never;
+};
+
+/** The name of every group. A group inside another has the name of both, with a dot. */
+type GroupKeys<Source> = {
+	[Key in keyof Source & string]: Source[Key] extends string
 		? never
-		: K | `${K}.${GroupKeys<M[K]>}`;
-}[keyof M & string];
+		: Key | `${Key}.${GroupKeys<Source[Key]>}`;
+}[keyof Source & string];
 
-/** The groups of some messages, or any string when TypeScript does not know them. */
-export type MessageGroup<M> = [M] extends [never]
-	? string
-	: string extends keyof M
-		? string
-		: GroupKeys<M>;
+/**
+ * The keys an app can ask for: those that lead to a text, not to a group.
+ *
+ * **Details**
+ *
+ * It is any string when TypeScript does not know the messages, so an app that loads them later still compiles.
+ *
+ * **Example** (Two texts, one in a group)
+ *
+ * ```ts
+ * type Key = MessageKey<{ title: string; cart: { empty: string } }>;
+ * // => "title" | "cart.empty"
+ *
+ * type Unknown = MessageKey<Messages>;
+ * // => string
+ * ```
+ *
+ * @template Source - Messages of one locale
+ */
+export type MessageKey<Source> =
+	HasKnownKeys<Source> extends true ? TextKeys<Source> : string;
 
-/** The messages inside a group, or all of them when no group is named. */
-export type MessagesIn<M, Group extends string> = [Group] extends [never]
-	? M
-	: Group extends keyof M
-		? M[Group]
-		: Group extends `${infer First}.${infer Rest}`
-			? First extends keyof M
-				? MessagesIn<M[First], Rest>
-				: never
-			: never;
+/**
+ * The groups an app can look in, for `namespace`.
+ *
+ * **Details**
+ *
+ * It is any string when TypeScript does not know the messages, like `MessageKey`.
+ *
+ * **Example** (A group inside a group)
+ *
+ * ```ts
+ * type Group = MessageGroup<{ title: string; cart: { total: { label: string } } }>;
+ * // => "cart" | "cart.total"
+ * ```
+ *
+ * @template Source - Messages of one locale
+ */
+export type MessageGroup<Source> =
+	HasKnownKeys<Source> extends true ? GroupKeys<Source> : string;
+
+/** Follows a path one group at a time: `cart.total` is `total` in what `cart` holds. */
+type GroupAt<
+	Source,
+	Path extends string,
+> = Path extends `${infer First}.${infer Rest}`
+	? First extends keyof Source
+		? GroupAt<Source[First], Rest>
+		: never
+	: Path extends keyof Source
+		? Source[Path]
+		: never;
+
+/**
+ * The messages inside a group, or all of them when no group is named.
+ *
+ * **Details**
+ *
+ * A group that does not exist gives `never`.
+ *
+ * **Example** (All of them, then one group)
+ *
+ * ```ts
+ * type En = { title: string; cart: { total: { label: string } } };
+ *
+ * type All = MessagesIn<En, never>;
+ * // => En
+ *
+ * type Total = MessagesIn<En, "cart.total">;
+ * // => { label: string }
+ * ```
+ *
+ * @template Source - Messages of one locale
+ * @template Group - Name of the group, or `never` for none
+ */
+export type MessagesIn<Source, Group extends string> = [Group] extends [never]
+	? Source
+	: GroupAt<Source, Group>;

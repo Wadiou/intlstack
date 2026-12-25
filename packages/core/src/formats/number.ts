@@ -1,12 +1,15 @@
-import type { FormatNumber, Formats } from "./formats.types.ts";
+import type { FormatNumber } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
+import type { Formats } from "./styles.types.ts";
 
-/** The styles every message can use. The empty name is a plain number. */
-const icuStyles = {
-	"": {},
+/** The built-in styles. */
+const numberStyles = {
 	integer: { maximumFractionDigits: 0 },
 	percent: { style: "percent" },
 } satisfies Record<string, Intl.NumberFormatOptions>;
+
+/** The name of a built-in style for numbers. */
+export type NumberStyleName = keyof typeof numberStyles;
 
 /**
  * Creates the number format of one locale.
@@ -38,7 +41,7 @@ export function createNumberFormat(
 ): FormatNumber {
 	return createStyledFormat<Intl.NumberFormatOptions, number | bigint>({
 		locale,
-		styles: { ...icuStyles, ...styles },
+		styles: { "": {}, ...numberStyles, ...styles },
 		unnamed: "",
 		build: (options) => {
 			const format = new Intl.NumberFormat(locale, options);

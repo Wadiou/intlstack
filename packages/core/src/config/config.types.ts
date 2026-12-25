@@ -1,5 +1,6 @@
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
-import type { Formats } from "../formats/formats.types.ts";
+import type { TimeZone } from "../core/intl/intl-names.types.ts";
+import type { Formats } from "../formats/styles.types.ts";
 import type {
 	CheckedLocales,
 	LocaleSettings,
@@ -25,32 +26,52 @@ export type MissingContext = ProblemContext & {
 export type Behaviour = {
 	/** The styles of the app for numbers, dates and times. */
 	readonly formats: Formats;
-	/** Time zone name, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
-	readonly timeZone: string | undefined;
+	/** Time zone of readers who have none, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
+	readonly timeZone: TimeZone | undefined;
 	/** Called when a text is missing or cannot be written. Prints to the console by default. */
 	readonly onError: (error: IntlstackError, context: ProblemContext) => void;
 	/** Gives the text to show instead. The key by default. */
 	readonly onMissing: (context: MissingContext) => string;
 };
 
-/** Settings given to `defineConfig`. Only the locales are required. */
+/**
+ * Settings given to `defineConfig`. Only the locales are required.
+ *
+ * @template Locale - Locales of the app
+ * @template Default - Default locale, one of them
+ * @template AppFormats - Styles of the app, with their names
+ */
 export type Settings<
-	L extends string = string,
-	D extends L = L,
-	F extends Formats = Formats,
-> = LocaleSettings<L, D> &
+	Locale extends string = string,
+	Default extends Locale = Locale,
+	AppFormats extends Formats = Formats,
+> = LocaleSettings<Locale, Default> &
 	Partial<Omit<Behaviour, "formats">> & {
 		/** The styles of the app for numbers, dates and times. */
-		readonly formats?: F;
+		readonly formats?: AppFormats;
 	};
 
-/** The checked settings of an app. Make it once, in one file, and import it where it is needed. */
+/**
+ * The checked settings of an app. Make it once, in one file, and import it where it is needed.
+ *
+ * **Example** (A function that takes the config of any app)
+ *
+ * ```ts
+ * function languages(config: Config): string {
+ * 	return config.locales.join(", ");
+ * }
+ * ```
+ *
+ * @template Locale - Locales of the app
+ * @template Default - Default locale, one of them
+ * @template AppFormats - Styles of the app, with their names
+ */
 export type Config<
-	L extends string = string,
-	D extends L = L,
-	F extends Formats = Formats,
-> = CheckedLocales<L, D> &
+	Locale extends string = string,
+	Default extends Locale = Locale,
+	AppFormats extends Formats = Formats,
+> = CheckedLocales<Locale, Default> &
 	Omit<Behaviour, "formats"> & {
 		/** The styles of the app for numbers, dates and times. */
-		readonly formats: F;
+		readonly formats: AppFormats;
 	};

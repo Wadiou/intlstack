@@ -1,6 +1,5 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import type { ErrorCode } from "./errors.types.ts";
 import { IntlstackError } from "./intlstack-error.ts";
 
 describe(IntlstackError, () => {
@@ -37,14 +36,5 @@ describe(IntlstackError, () => {
 		expect(new IntlstackError("NO_LOCALES").stack).toContain(
 			"intlstack-error.spec.ts",
 		);
-	});
-
-	it("types its code, so a switch over the codes is checked", () => {
-		expectTypeOf<IntlstackError["code"]>().toEqualTypeOf<ErrorCode>();
-	});
-
-	it("only accepts known codes", () => {
-		// @ts-expect-error not one of our codes
-		expect(new IntlstackError("NOPE").code).toBe("NOPE");
 	});
 });

@@ -16,9 +16,9 @@
  * @param value - Any value, such as a part of a URL
  * @returns Whether it is one of them
  */
-export function hasLocale<L extends string>(
-	locales: readonly L[],
+export function hasLocale<Locale extends string>(
+	locales: readonly Locale[],
 	value: unknown,
-): value is L {
+): value is Locale {
 	return locales.some((locale) => locale === value);
 }

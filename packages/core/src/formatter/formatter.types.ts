@@ -1,39 +1,67 @@
 import type { Config } from "../config/config.types.ts";
+import type { DateStyleName } from "../formats/date.ts";
 import type {
 	FormatDate,
+	FormatDateRange,
 	FormatList,
 	FormatNumber,
 	FormatRelativeTime,
-	Formats,
 } from "../formats/formats.types.ts";
+import type { ListStyleName } from "../formats/list.ts";
+import type { NumberStyleName } from "../formats/number.ts";
+import type { RelativeTimeStyleName } from "../formats/relative-time.ts";
+import type { Formats } from "../formats/styles.types.ts";
 
 /** The names of the styles an app has of one kind. */
 type StyleName<Styles> = keyof NonNullable<Styles> & string;
 
-/** The style names every app has for dates and times. */
-type IcuStyle = "short" | "medium" | "long" | "full";
-
-/** Writes values in one language, outside a message. `F` is the styles of the app. */
-export type Formatter<F extends Formats = Formats> = {
+/**
+ * Writes values in one language, outside a message. `createFormatter` makes it.
+ *
+ * **Details**
+ *
+ * The last parameter of each function is the name of a style: a built-in one, or one the app has of that kind.
+ *
+ * **Example** (A price in a table)
+ *
+ * ```ts
+ * function price(format: Formatter<Formats<"money">>, value: number): string {
+ * 	return format.number(value, "money");
+ * }
+ * ```
+ *
+ * @template AppFormats - Styles of the app. Any name is allowed by default
+ */
+export type Formatter<AppFormats extends Formats = Formats> = {
 	/** Writes a number. Without a style, it is a plain number. */
 	readonly number: (
 		value: number | bigint,
-		style?: "integer" | "percent" | StyleName<F["number"]>,
+		style?: NumberStyleName | StyleName<AppFormats["number"]>,
 	) => string;
 	/** Writes a date. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly date: (
 		value: Date | number,
-		style?: IcuStyle | StyleName<F["date"]>,
+		style?: DateStyleName | StyleName<AppFormats["date"]>,
+	) => string;
+	/**
+	 * Writes two dates, such as "Jan 5 – 8, 2026". What they share is written once.
+	 *
+	 * The styles are those of `date`. A style with an hour gives the times too.
+	 */
+	readonly dateRange: (
+		start: Date | number,
+		end: Date | number,
+		style?: DateStyleName | StyleName<AppFormats["date"]>,
 	) => string;
 	/** Writes a time. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly time: (
 		value: Date | number,
-		style?: IcuStyle | StyleName<F["time"]>,
+		style?: DateStyleName | StyleName<AppFormats["time"]>,
 	) => string;
 	/** Writes a list, such as "a, b, and c". `disjunction` says "or", and `unit` only separates. */
 	readonly list: (
 		items: readonly string[],
-		style?: "conjunction" | "disjunction" | "unit" | StyleName<F["list"]>,
+		style?: ListStyleName | StyleName<AppFormats["list"]>,
 	) => string;
 	/**
 	 * Writes how far a date is from `now`, such as "3 days ago". Numbers are milliseconds.
@@ -43,7 +71,7 @@ export type Formatter<F extends Formats = Formats> = {
 	readonly relativeTime: (
 		date: Date | number,
 		now: Date | number,
-		style?: "long" | "short" | "narrow" | StyleName<F["relativeTime"]>,
+		style?: RelativeTimeStyleName | StyleName<AppFormats["relativeTime"]>,
 	) => string;
 };
 
@@ -56,14 +84,17 @@ export type LocaleFormats = {
 
 /** How one locale writes what only a formatter can. Each function throws on a problem. */
 export type ExtraFormats = {
+	readonly dateRange: FormatDateRange;
 	readonly list: FormatList;
 	readonly relativeTime: FormatRelativeTime;
 };
 
 /** What `createFormatter` needs. */
-export type FormatterOptions<F extends Formats> = {
+export type FormatterOptions<AppFormats extends Formats> = {
 	/** The config of the app. */
-	readonly config: Config<string, string, F>;
+	readonly config: Config<string, string, AppFormats>;
 	/** Locale of the reader. It can be any string, such as one from a request. */
 	readonly locale: string;
+	/** Time zone of the reader, such as `Asia/Tokyo`. The one of the config when it is unknown or wrong. */
+	readonly timeZone?: string | undefined;
 };

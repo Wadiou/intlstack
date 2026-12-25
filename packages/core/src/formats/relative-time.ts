@@ -1,9 +1,6 @@
-import type {
-	FormatRelativeTime,
-	Formats,
-	RelativeTime,
-} from "./formats.types.ts";
+import type { FormatRelativeTime } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
+import type { Formats, RelativeTime } from "./styles.types.ts";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -20,12 +17,15 @@ const units = [
 	["month", (365 / 12) * day, 12],
 ] as const;
 
-/** The lengths of text `Intl` knows, under the names it gives them. */
-const intlStyles = {
+/** The built-in styles: the lengths of text `Intl` knows. */
+const relativeTimeStyles = {
 	long: { style: "long" },
 	short: { style: "short" },
 	narrow: { style: "narrow" },
 } satisfies Record<string, Intl.RelativeTimeFormatOptions>;
+
+/** The name of a built-in style for relative times. */
+export type RelativeTimeStyleName = keyof typeof relativeTimeStyles;
 
 /**
  * Says a duration in the largest unit that fits.
@@ -75,7 +75,7 @@ export function createRelativeTimeFormat(
 ): FormatRelativeTime {
 	return createStyledFormat<Intl.RelativeTimeFormatOptions, RelativeTime>({
 		locale,
-		styles: { ...intlStyles, ...styles },
+		styles: { ...relativeTimeStyles, ...styles },
 		unnamed: "long",
 		build: (options) => {
 			const format = new Intl.RelativeTimeFormat(locale, options);

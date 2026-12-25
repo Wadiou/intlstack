@@ -10,20 +10,20 @@ import type {
 } from "./translator.types.ts";
 
 /** What the translate function works with. */
-type TranslateParts<L extends string> = Pick<
+type TranslateParts<Locale extends string> = Pick<
 	Behaviour,
 	"onError" | "onMissing"
 > & {
 	/** Locale of the reader, which is named in reports. */
 	readonly locale: string;
 	/** Locales to look in, best first. */
-	readonly chain: readonly L[];
+	readonly chain: readonly Locale[];
 	/** The messages of the app. A locale can be absent. */
-	readonly messages: LoadedMessages<L>;
+	readonly messages: LoadedMessages<Locale>;
 	/** A group to look in, or nothing for all messages. */
 	readonly namespace?: string | undefined;
 	/** Gives the writer of a locale. */
-	readonly writerOf: (locale: L) => MessageWriter;
+	readonly writerOf: (locale: Locale) => MessageWriter;
 };
 
 /**
@@ -38,8 +38,8 @@ type TranslateParts<L extends string> = Pick<
  * @param parts - What it works with
  * @returns The function, with `has` and `rich`
  */
-export function createTranslate<L extends string, Key extends string>(
-	parts: TranslateParts<L>,
+export function createTranslate<Locale extends string, Key extends string>(
+	parts: TranslateParts<Locale>,
 ): Translate<Key> {
 	const { locale, chain, messages, namespace, writerOf } = parts;
 	const pathOf = (key: string) =>
@@ -47,7 +47,7 @@ export function createTranslate<L extends string, Key extends string>(
 
 	const find = (path: string) => {
 		for (const candidate of chain) {
-			const known: LoadedMessages<L>[L] = messages[candidate];
+			const known: LoadedMessages<Locale>[Locale] = messages[candidate];
 			const message = known && findMessage(known, path);
 			if (message !== undefined) return { locale: candidate, message };
 		}
