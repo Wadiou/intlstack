@@ -63,6 +63,16 @@ export type FallbackMap<Locale extends string> = Readonly<
 /**
  * The locales of an app.
  *
+ * **Example** (Catalan readers get Spanish before English)
+ *
+ * ```ts
+ * const settings: LocaleSettings<"en" | "es" | "ca", "en"> = {
+ * 	locales: ["en", "es", "ca"],
+ * 	defaultLocale: "en",
+ * 	fallback: { ca: ["es"] },
+ * };
+ * ```
+ *
  * @template Locale - Every locale, as literals such as `"en" | "fr"`
  * @template Default - The one used when nothing better is found
  */
@@ -78,7 +88,19 @@ export type LocaleSettings<
 	readonly fallback?: FallbackMap<Locale>;
 };
 
-/** The locales of an app after they were checked. */
+/**
+ * The locales of an app after they were checked.
+ *
+ * **Example** (`fallback` is always there)
+ *
+ * ```ts
+ * const checked: CheckedLocales<"en" | "fr"> = {
+ * 	locales: ["en", "fr"],
+ * 	defaultLocale: "en",
+ * 	fallback: {},
+ * };
+ * ```
+ */
 export type CheckedLocales<
 	Locale extends string = string,
 	Default extends Locale = Locale,
