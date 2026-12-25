@@ -8,6 +8,8 @@ export type {
 	FoundLocale,
 	IncomingRequest,
 	Infer,
+	InferClient,
+	InferServer,
 	Persist,
 	PersistClient,
 	PersistServer,

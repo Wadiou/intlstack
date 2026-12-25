@@ -92,7 +92,7 @@ describe("the places of the app", () => {
 	});
 
 	it("can guess with something else than the browser", async () => {
-		const country = { read: () => "ar-EG" };
+		const country = { server: { read: () => "ar-EG" }, client: false } as const;
 
 		await expect(
 			find("/", { "accept-language": "pt-BR" }, { infer: [country] }),
@@ -129,7 +129,11 @@ describe("the places of the app", () => {
 				onError,
 			}),
 			persist: [onServer(down)],
-			infer: [{ read: down }, { read: () => "ar" }],
+			infer: [
+				{ server: false, client: { read: () => "en" } },
+				{ server: { read: down }, client: false },
+				{ server: { read: () => "ar" }, client: false },
+			],
 		});
 
 		await expect(

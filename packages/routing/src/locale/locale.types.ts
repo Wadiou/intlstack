@@ -109,22 +109,52 @@ export type Persist = {
 };
 
 /**
- * A way to guess the language of a reader who has not chosen one, such as the settings of the browser.
+ * A guess on the server. Used when a reader opens a page.
  *
  * **Example** (The country, which some hosts send in a header)
  *
  * ```ts
- * const country: Infer = {
+ * const server: InferServer = {
  * 	read: ({ request }) =>
  * 		request.headers.get("x-country") === "BR" ? "pt-BR" : undefined,
  * };
  * ```
  */
-export type Infer = {
+export type InferServer = {
 	/** Gives the languages the reader wants, best first. The closest one of the app is used. */
 	readonly read: (context: {
 		readonly request: RoutingRequest;
 	}) => Awaitable<string | readonly string[] | undefined>;
+};
+
+/**
+ * A guess in the browser. Used by an app without a server.
+ *
+ * **Example** (The settings of the browser)
+ *
+ * ```ts
+ * const client: InferClient = { read: () => navigator.languages };
+ * ```
+ */
+export type InferClient = {
+	/** Gives the languages the reader wants, best first. The closest one of the app is used. */
+	readonly read: () => Awaitable<string | readonly string[] | undefined>;
+};
+
+/**
+ * A way to guess the language of a reader who has not chosen one. `false` is for a side where it does not exist.
+ *
+ * It has no `write`, because a guess is never saved.
+ *
+ * **Example** (A guess that is only on the server)
+ *
+ * ```ts
+ * const guess: Infer = { server: { read: () => "fr" }, client: false };
+ * ```
+ */
+export type Infer = {
+	readonly server: InferServer | false;
+	readonly client: InferClient | false;
 };
 
 /**

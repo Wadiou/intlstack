@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { acceptLanguage } from "./accept-language.ts";
 
 const read = (header?: string) =>
-	acceptLanguage().read({
+	acceptLanguage().server.read({
 		request: new Request("https://shop.test/", {
 			headers: header === undefined ? {} : { "accept-language": header },
 		}),
@@ -41,5 +41,17 @@ describe("the languages of a browser", () => {
 
 	it("stop after a few, so a crafted header costs nothing", () => {
 		expect(read("fr,".repeat(5000))?.length).toBeLessThan(50);
+	});
+});
+
+describe("the languages of a browser, in the browser", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("are its own list", () => {
+		vi.stubGlobal("navigator", { languages: ["ar-SA", "en"] });
+
+		expect(acceptLanguage().client.read()).toStrictEqual(["ar-SA", "en"]);
 	});
 });
