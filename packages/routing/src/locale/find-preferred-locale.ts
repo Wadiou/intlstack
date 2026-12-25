@@ -1,5 +1,5 @@
 import type { Config } from "intlstack";
-import { hasLocale } from "intlstack";
+import { attempt, hasLocale } from "intlstack";
 
 import type {
 	FoundLocale,
@@ -45,8 +45,10 @@ export async function findPreferredLocale<Locale extends string>(
 ): Promise<FoundLocale<Locale>> {
 	// Step 1: a language the reader chose before. Each place is asked in order, and the first good answer wins.
 	for (const place of places.persist) {
-		// "fr" from the cookie "LOCALE=fr", or undefined when there is none.
-		const saved = await place.read(request);
+		// "fr" from the cookie "LOCALE=fr", or undefined when there is none, or when the place fails.
+		const saved = await attempt(config, "PERSIST_FAILED", () =>
+			place.read(request),
+		);
 		// Skips a language that the app does not have, such as an old "de".
 		if (hasLocale(config.locales, saved)) {
 			return { locale: saved, from: "persist" };
@@ -56,7 +58,9 @@ export async function findPreferredLocale<Locale extends string>(
 	// Step 2: a guess. The reader has not chosen, so the browser is asked.
 	for (const guess of places.infer) {
 		// ["fr-CA", "en"] from the browser. A guess of the app can also be one text, such as "fr".
-		const wanted = await guess.read(request);
+		const wanted = await attempt(config, "INFER_FAILED", () =>
+			guess.read(request),
+		);
 		const list = typeof wanted === "string" ? [wanted] : (wanted ?? []);
 		// "fr-CA" gets "fr", because it is the closest one the app has.
 		const locale = places.closestLocale(list);

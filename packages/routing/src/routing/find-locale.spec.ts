@@ -1,5 +1,5 @@
-import { defineConfig } from "intlstack";
-import { describe, expect, it } from "vitest";
+import { defineConfig, type IntlstackError } from "intlstack";
+import { describe, expect, it, vi } from "vitest";
 
 import { cookie } from "../locale/cookie.ts";
 import { defineRouting } from "./define-routing.ts";
@@ -70,6 +70,8 @@ describe("the language of a request", () => {
 	});
 });
 
+const down = () => Promise.reject(new Error("The database is down"));
+
 describe("the places of the app", () => {
 	const account = { read: () => Promise.resolve("pt-BR") };
 	const nobody = { read: () => Promise.resolve(undefined) };
@@ -101,5 +103,26 @@ describe("the places of the app", () => {
 				{ persist: [], infer: [] },
 			),
 		).resolves.toStrictEqual({ locale: "en", from: "default" });
+	});
+
+	it("are skipped and reported when they fail", async () => {
+		const onError = vi.fn<(error: IntlstackError) => void>();
+		const routing = defineRouting({
+			config: defineConfig({
+				locales: ["en", "ar"],
+				defaultLocale: "en",
+				onError,
+			}),
+			persist: [{ read: down }],
+			infer: [{ read: down }, { read: () => "ar" }],
+		});
+
+		await expect(
+			routing.findLocale(new Request("https://shop.test/")),
+		).resolves.toStrictEqual({ locale: "ar", from: "infer" });
+		expect(onError.mock.calls.map(([{ code }]) => code)).toStrictEqual([
+			"PERSIST_FAILED",
+			"INFER_FAILED",
+		]);
 	});
 });
