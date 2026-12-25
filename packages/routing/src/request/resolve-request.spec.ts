@@ -1,6 +1,8 @@
-import { defineConfig } from "intlstack";
-import { describe, expect, it } from "vitest";
+import { defineConfig, type IntlstackError } from "intlstack";
+import { describe, expect, it, vi } from "vitest";
 
+import { cookie } from "../locale/cookie.ts";
+import { custom } from "../locale/custom.ts";
 import { defineRouting } from "../routing/define-routing.ts";
 import type { PrefixMode } from "../routing/routing.types.ts";
 
@@ -48,6 +50,7 @@ describe("a URL without a language", () => {
 			from: "persist",
 			path: "/about?page=2",
 			redirect: "/fr/about?page=2",
+			cookies: [],
 		});
 	});
 });
@@ -58,8 +61,9 @@ describe("a URL with a language", () => {
 		["/FR/about", {}, "/fr/about"],
 		["/en/about", { browser: "en" }, "/about"],
 		["/en/about", {}, "/about"],
-		// Both would come back to French, so English could never be read.
-		["/en/about", { cookie: "fr" }, undefined],
+		// English is saved first, so "/about" does not go back to French.
+		["/en/about", { cookie: "fr" }, "/about"],
+		// Nothing was ever saved, so cookies may be off, and "/about" could go back to French.
 		["/en/about", { browser: "fr" }, undefined],
 	])("%s for %j goes to %s", async (path, reader, redirect) => {
 		await expect(open(path, reader)).resolves.toMatchObject({
@@ -75,6 +79,91 @@ describe("a URL with a language", () => {
 			await expect(open(path)).resolves.toMatchObject({ redirect: undefined });
 		},
 	);
+});
+
+const saved = (locale: string) => [
+	expect.stringContaining(`LOCALE=${locale};`),
+];
+
+const read = () => Promise.resolve("fr");
+
+const visit = (path: string, write: (locale: string) => Promise<void>) => {
+	const onError = vi.fn<(error: IntlstackError) => void>();
+	const account = custom({ server: { read, write }, client: false });
+	const routing = defineRouting({
+		config: defineConfig({
+			locales: ["en", "fr"],
+			defaultLocale: "en",
+			onError,
+		}),
+		persist: [account, cookie()],
+	});
+	const request = new Request(`https://shop.test${path}`);
+	return { answer: routing.resolveRequest(request), onError };
+};
+
+describe("saving the language of the URL", () => {
+	it.each<[string, Reader, string]>([
+		["/fr/about", {}, "fr"],
+		["/fr/about", { cookie: "en" }, "fr"],
+		["/en/about", { cookie: "fr" }, "en"],
+		["/en/about", { browser: "fr" }, "en"],
+	])("%s for %j saves %s", async (path, reader, locale) => {
+		await expect(open(path, reader)).resolves.toMatchObject({
+			cookies: saved(locale),
+		});
+	});
+
+	it.each<[string, Reader]>([
+		["/fr/about", { cookie: "fr" }],
+		["/fr/about", { browser: "fr" }],
+		["/about", { browser: "fr" }],
+		["/fr/logo.png", { headers: { "sec-fetch-dest": "image" } }],
+		["/fr/about", { method: "POST" }],
+	])("%s for %j saves nothing", async (path, reader) => {
+		await expect(open(path, reader)).resolves.toMatchObject({ cookies: [] });
+	});
+
+	it("saves it in every place", async () => {
+		const write = vi.fn<(locale: string) => Promise<void>>(() =>
+			Promise.resolve(),
+		);
+
+		await expect(visit("/en/about", write).answer).resolves.toMatchObject({
+			redirect: "/about",
+			cookies: saved("en"),
+		});
+		expect(write.mock.calls.map(([locale]) => locale)).toStrictEqual(["en"]);
+	});
+
+	it("shows the page, and reports it, when a place fails", async () => {
+		const { answer, onError } = visit("/en/about", () =>
+			Promise.reject(new Error("The database is down")),
+		);
+
+		// The account still says French, so "/about" would go back to it.
+		await expect(answer).resolves.toMatchObject({
+			locale: "en",
+			redirect: undefined,
+			cookies: saved("en"),
+		});
+		expect(onError.mock.calls[0]?.[0].code).toBe("PERSIST_FAILED");
+	});
+
+	it("asks no place when a page with a language is not opened", async () => {
+		const asked = vi.fn<() => Promise<string | undefined>>();
+		const account = custom({
+			server: { read, write: () => {} },
+			client: false,
+		});
+		await defineRouting({ config, persist: [account] }).resolveRequest(
+			new Request("https://shop.test/fr/logo.png", {
+				headers: { "sec-fetch-dest": "image" },
+			}),
+		);
+
+		expect(asked).not.toHaveBeenCalled();
+	});
 });
 
 describe("what is never redirected", () => {
@@ -127,8 +216,8 @@ describe("a crafted URL", () => {
 	it.each(["//evil.com", "/fr//evil.com", "/en//evil.com", "/FR/%5Cevil.com"])(
 		"never leads to another site: %s",
 		async (path) => {
-			for (const cookie of ["en", "fr"]) {
-				const { redirect = "/" } = await open(path, { cookie });
+			for (const chosen of ["en", "fr"]) {
+				const { redirect = "/" } = await open(path, { cookie: chosen });
 
 				expect(new URL(redirect, "https://shop.test").host).toBe("shop.test");
 			}

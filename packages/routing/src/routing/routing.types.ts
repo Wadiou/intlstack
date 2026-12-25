@@ -159,7 +159,7 @@ export type Routing<Locale extends string = string> = {
 		request: RoutingRequest,
 	) => Promise<FoundLocale<Locale>>;
 	/**
-	 * Finds the language of a request, and where to send the reader. For servers.
+	 * Finds the language of a request, where to send the reader, and what to save. For servers.
 	 *
 	 * **Example** (A reader who chose French opens a page without a language)
 	 *
@@ -169,7 +169,7 @@ export type Routing<Locale extends string = string> = {
 	 * });
 	 *
 	 * await routing.resolveRequest(request);
-	 * // => { locale: "fr", from: "persist", path: "/about", redirect: "/fr/about" }
+	 * // => { locale: "fr", from: "persist", path: "/about", redirect: "/fr/about", cookies: [] }
 	 * ```
 	 */
 	readonly resolveRequest: (

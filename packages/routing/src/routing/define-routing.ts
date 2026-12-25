@@ -70,6 +70,7 @@ export function defineRouting<Locale extends string>(
 				? findPreferred(request)
 				: { locale, from: "url" };
 		},
-		resolveRequest: (request) => resolveRequest(request, urls, findPreferred),
+		resolveRequest: (request) =>
+			resolveRequest(request, { config, persist, urls, findPreferred }),
 	};
 }

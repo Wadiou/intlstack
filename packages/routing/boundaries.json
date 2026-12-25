@@ -2,6 +2,6 @@
 	"index.ts": [],
 	"urls": ["intlstack"],
 	"locale": ["intlstack"],
-	"request": ["urls", "locale"],
+	"request": ["intlstack", "urls", "locale"],
 	"routing": ["intlstack", "urls", "locale", "request"]
 }
