@@ -1,5 +1,6 @@
-import type { FormatNumber, Formats } from "./formats.types.ts";
+import type { FormatNumber } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
+import type { Formats } from "./styles.types.ts";
 
 /** The built-in styles. */
 const numberStyles = {

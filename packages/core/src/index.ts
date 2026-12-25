@@ -4,7 +4,7 @@ export type { ErrorCode } from "./core/errors/errors.types.ts";
 export { IntlstackError } from "./core/errors/intlstack-error.ts";
 export type { Currency, TimeZone } from "./core/intl/intl-names.types.ts";
 export type { Unit } from "./core/intl/intl-options.types.ts";
-export type { Formats } from "./formats/formats.types.ts";
+export type { Formats } from "./formats/styles.types.ts";
 export { isTimeZone } from "./formats/is-time-zone.ts";
 export type { Formatter } from "./formatter/formatter.types.ts";
 export { createFormatter } from "./formatter/formatter.wiring.ts";

@@ -1,6 +1,6 @@
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { TimeZone } from "../core/intl/intl-names.types.ts";
-import type { Formats } from "../formats/formats.types.ts";
+import type { Formats } from "../formats/styles.types.ts";
 import type {
 	CheckedLocales,
 	LocaleSettings,

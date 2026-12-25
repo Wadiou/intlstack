@@ -6,11 +6,11 @@ import type {
 	FormatList,
 	FormatNumber,
 	FormatRelativeTime,
-	Formats,
 } from "../formats/formats.types.ts";
 import type { ListStyleName } from "../formats/list.ts";
 import type { NumberStyleName } from "../formats/number.ts";
 import type { RelativeTimeStyleName } from "../formats/relative-time.ts";
+import type { Formats } from "../formats/styles.types.ts";
 
 /** The names of the styles an app has of one kind. */
 type StyleName<Styles> = keyof NonNullable<Styles> & string;

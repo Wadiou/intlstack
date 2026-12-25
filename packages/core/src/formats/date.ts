@@ -1,11 +1,10 @@
 import type {
 	DateRange,
-	DateStyle,
 	FormatDate,
 	FormatDateRange,
-	StyleContext,
 } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
+import type { DateStyle, StyleContext } from "./styles.types.ts";
 
 /** Settings of a date or time format. */
 type DateFormatOptions = {

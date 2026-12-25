@@ -1,5 +1,5 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import type { StyleContext } from "./formats.types.ts";
+import type { StyleContext } from "./styles.types.ts";
 
 /** Writes one value as text. */
 type Format<Value> = (value: Value) => string;

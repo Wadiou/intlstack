@@ -1,9 +1,6 @@
-import type {
-	FormatRelativeTime,
-	Formats,
-	RelativeTime,
-} from "./formats.types.ts";
+import type { FormatRelativeTime } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
+import type { Formats, RelativeTime } from "./styles.types.ts";
 
 const day = 24 * 60 * 60 * 1000;
 

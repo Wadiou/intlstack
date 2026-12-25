@@ -1,5 +1,6 @@
-import type { FormatList, Formats } from "./formats.types.ts";
+import type { FormatList } from "./formats.types.ts";
 import { createStyledFormat } from "./styled-format.ts";
+import type { Formats } from "./styles.types.ts";
 
 /** The built-in styles: the kinds of list `Intl` knows. */
 const listStyles = {

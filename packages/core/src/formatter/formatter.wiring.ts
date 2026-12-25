@@ -6,13 +6,13 @@ import {
 	createTimeFormat,
 	joinRange,
 } from "../formats/date.ts";
-import type { Formats } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
 import {
 	createRelativeTimeFormat,
 	toRelativeTime,
 } from "../formats/relative-time.ts";
+import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import { formatSafely } from "./format-safely.ts";
 import type {

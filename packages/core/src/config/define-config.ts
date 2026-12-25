@@ -1,5 +1,5 @@
 import { checkTimeZone } from "../formats/check-time-zone.ts";
-import type { Formats } from "../formats/formats.types.ts";
+import type { Formats } from "../formats/styles.types.ts";
 import { checkLocales } from "../locales/check-locales.ts";
 import type { LocaleTag } from "../locales/locales.types.ts";
 import type { Behaviour, Config, Settings } from "./config.types.ts";
