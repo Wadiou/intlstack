@@ -34,6 +34,10 @@ export type ErrorCode =
 	| "MISSING_MESSAGE"
 	/** The messages of a locale could not be downloaded. See `cause`. */
 	| "LOAD_FAILED"
+	/** The prefix of a locale is empty, or has a character that cannot be in one part of a URL. */
+	| "INVALID_PREFIX"
+	/** Two locales have the same prefix. */
+	| "DUPLICATE_PREFIX"
 	/** A hook was used outside the provider of its framework. */
 	| "NO_PROVIDER"
 	/** Writing a text failed outside intlstack, such as in a style of the app. See `cause`. */
