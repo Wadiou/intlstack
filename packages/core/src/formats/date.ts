@@ -22,7 +22,15 @@ const dateStyles = {
 	full: { dateStyle: "full" },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
-/** The name of a built-in style for dates and times. */
+/**
+ * The name of a built-in style for dates and times.
+ *
+ * **Example** (The style of `{day, date, long}`)
+ *
+ * ```ts
+ * const style: DateStyleName = "long";
+ * ```
+ */
 export type DateStyleName = keyof typeof dateStyles;
 
 /** The built-in styles of a time. */
@@ -62,6 +70,14 @@ function createFormat(
 
 /**
  * Writes each date of a range on its own.
+ *
+ * **Example** (Two days, each written as a number)
+ *
+ * ```ts
+ * joinRange([new Date(2026, 0, 5), new Date(2026, 0, 8)], (date) =>
+ * 	String(new Date(date).getDate()),
+ * ); // => "5 – 8"
+ * ```
  *
  * @internal
  * @param range - The two dates
@@ -131,6 +147,16 @@ export function createDateFormat(
  * The styles `short`, `medium`, `long` and `full` are those of `Intl`, so each locale decides how they look.
  * `medium` is used when none is named.
  *
+ * **Example** (A time in German)
+ *
+ * ```ts
+ * const format = createTimeFormat("de", { timeZone: "UTC" });
+ * const time = Date.UTC(2026, 0, 5, 15, 30);
+ *
+ * format(time, "short"); // => "15:30"
+ * format(time); // => "15:30:00"
+ * ```
+ *
  * @internal
  * @param locale - Locale that decides how a time looks
  * @param options - Time zone and styles of the app
@@ -150,6 +176,17 @@ export function createTimeFormat(
  *
  * The styles are those of a date, and what both dates share is written once. A style that is a function of the
  * app writes each date, and so does a runtime that cannot write ranges.
+ *
+ * **Example** (Three days in January)
+ *
+ * ```ts
+ * const format = createDateRangeFormat("en", { timeZone: "UTC" });
+ * const start = Date.UTC(2026, 0, 5);
+ * const end = Date.UTC(2026, 0, 8);
+ *
+ * format([start, end]); // => "Jan 5 – 8, 2026"
+ * format([start, start]); // => "Jan 5, 2026"
+ * ```
  *
  * @internal
  * @param locale - Locale that decides how a range looks

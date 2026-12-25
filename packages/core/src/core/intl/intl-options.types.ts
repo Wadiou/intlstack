@@ -6,7 +6,16 @@ import type {
 	TimeZone,
 } from "./intl-names.types.ts";
 
-/** A unit, alone or for each of another: `kilometer`, `kilometer-per-hour`. */
+/**
+ * A unit, alone or for each of another: `kilometer`, `kilometer-per-hour`.
+ *
+ * **Example** (A weight and a speed)
+ *
+ * ```ts
+ * const weight: Unit = "kilogram";
+ * const speed: Unit = "kilometer-per-hour";
+ * ```
+ */
 export type Unit = SimpleUnit | `${SimpleUnit}-per-${SimpleUnit}`;
 
 /** What a number is: a plain one, a price, or a measure. A price needs its currency, and a measure its unit. */

@@ -24,7 +24,15 @@ const relativeTimeStyles = {
 	narrow: { style: "narrow" },
 } satisfies Record<string, Intl.RelativeTimeFormatOptions>;
 
-/** The name of a built-in style for relative times. */
+/**
+ * The name of a built-in style for relative times.
+ *
+ * **Example** (The style of "3 mo. ago")
+ *
+ * ```ts
+ * const style: RelativeTimeStyleName = "short";
+ * ```
+ */
 export type RelativeTimeStyleName = keyof typeof relativeTimeStyles;
 
 /**
@@ -33,6 +41,15 @@ export type RelativeTimeStyleName = keyof typeof relativeTimeStyles;
  * **Details**
  *
  * The count is rounded before the unit is chosen, so 59.6 minutes is 1 hour and never 60 minutes.
+ *
+ * **Example** (Three days ago, and almost an hour from now)
+ *
+ * ```ts
+ * const minute = 60 * 1000;
+ *
+ * toRelativeTime(-3 * 24 * 60 * minute); // => { count: -3, unit: "day" }
+ * toRelativeTime(59.6 * minute); // => { count: 1, unit: "hour" }
+ * ```
  *
  * @internal
  * @param milliseconds - The duration. Negative in the past

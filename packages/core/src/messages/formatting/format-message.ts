@@ -6,6 +6,18 @@ import type { MessageFormats, Values } from "./formatting.types.ts";
 /**
  * Writes a parsed message as text.
  *
+ * **Example** (A plural)
+ *
+ * ```ts
+ * const nodes = parseMessage("{n, plural, one {# item} other {# items}}");
+ * const formats = {
+ * 	...localeFormats({}, "en")(undefined),
+ * 	plural: createPluralSelect("en"),
+ * };
+ *
+ * formatMessage(nodes, { n: 3 }, formats); // => "3 items"
+ * ```
+ *
  * @internal
  * @param nodes - Parts of the message
  * @param values - Values given for it

@@ -40,6 +40,12 @@ export default defineConfig({
 		"import/consistent-type-specifier-style": "off",
 		// The mark that lets a bundler drop a call nobody uses has to be inline.
 		"no-inline-comments": ["error", { ignorePattern: "@__PURE__" }],
+		// Off for good: its replacement, `toSorted`, is newer than the browsers the library supports.
+		"unicorn/no-array-sort": "off",
+		// Off for good: its replacement, the Cookie Store API, is newer than the browsers the library supports.
+		"unicorn/no-document-cookie": "off",
+		// Off for good: some work has to wait for the step before it.
+		"no-await-in-loop": "off",
 		// Off for good: `type` aliases are used in place of `interface`.
 		"typescript/consistent-type-definitions": "off",
 	},

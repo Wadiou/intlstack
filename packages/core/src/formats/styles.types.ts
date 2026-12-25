@@ -3,7 +3,18 @@ import type {
 	NumberOptions,
 } from "../core/intl/intl-options.types.ts";
 
-/** What a style function is told, besides the value. */
+/**
+ * What a style function is told, besides the value.
+ *
+ * **Example** (A weight, with the digits of the language)
+ *
+ * ```ts
+ * const kilos = (value: number | bigint, { locale }: StyleContext): string =>
+ * 	`${value.toLocaleString(locale)} kg`;
+ *
+ * kilos(1234.5, { locale: "de" }); // => "1.234,5 kg"
+ * ```
+ */
 export type StyleContext = {
 	/** The locale the text is written in. */
 	readonly locale: string;
@@ -23,17 +34,44 @@ export type NumberStyle =
 	| NumberOptions
 	| ((value: number | bigint, context: StyleContext) => string);
 
-/** How a date or time is written: `Intl` options, or a function of the app. A number is milliseconds. */
+/**
+ * How a date or time is written: `Intl` options, or a function of the app. A number is milliseconds.
+ *
+ * **Example** (One of each)
+ *
+ * ```ts
+ * const month: DateStyle = { month: "long", year: "numeric" };
+ * const iso: DateStyle = (value) => new Date(value).toISOString();
+ * ```
+ */
 export type DateStyle =
 	| DateOptions
 	| ((value: Date | number, context: StyleContext) => string);
 
-/** How a list is written: `Intl` options, or a function of the app. */
+/**
+ * How a list is written: `Intl` options, or a function of the app.
+ *
+ * **Example** (One of each)
+ *
+ * ```ts
+ * const either: ListStyle = { type: "disjunction" };
+ * const path: ListStyle = (items) => items.join(" / ");
+ * ```
+ */
 export type ListStyle =
 	| Intl.ListFormatOptions
 	| ((items: readonly string[], context: StyleContext) => string);
 
-/** How far a moment is from another. */
+/**
+ * How far a moment is from another.
+ *
+ * **Example** (Three days ago, and in one hour)
+ *
+ * ```ts
+ * const past: RelativeTime = { count: -3, unit: "day" };
+ * const future: RelativeTime = { count: 1, unit: "hour" };
+ * ```
+ */
 export type RelativeTime = {
 	/** Whole number of units. Negative in the past. */
 	readonly count: number;
@@ -48,7 +86,16 @@ export type RelativeTime = {
 		| "year";
 };
 
-/** How a relative time is written: `Intl` options, or a function of the app. */
+/**
+ * How a relative time is written: `Intl` options, or a function of the app.
+ *
+ * **Example** (One that can say "yesterday", and one of the app)
+ *
+ * ```ts
+ * const friendly: RelativeTimeStyle = { numeric: "auto" };
+ * const code: RelativeTimeStyle = ({ count, unit }) => `${count} ${unit}`;
+ * ```
+ */
 export type RelativeTimeStyle =
 	| Intl.RelativeTimeFormatOptions
 	| ((time: RelativeTime, context: StyleContext) => string);

@@ -8,7 +8,15 @@ const numberStyles = {
 	percent: { style: "percent" },
 } satisfies Record<string, Intl.NumberFormatOptions>;
 
-/** The name of a built-in style for numbers. */
+/**
+ * The name of a built-in style for numbers.
+ *
+ * **Example** (The style of `{rate, number, percent}`)
+ *
+ * ```ts
+ * const style: NumberStyleName = "percent";
+ * ```
+ */
 export type NumberStyleName = keyof typeof numberStyles;
 
 /**

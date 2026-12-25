@@ -24,6 +24,16 @@ const checked = new WeakMap<object, Set<string>>();
  * The one of the reader can come from a cookie or a profile, so a wrong one never throws: it goes to `onError`,
  * and the one of the config is used.
  *
+ * **Example** (A good name, a wrong one, and none)
+ *
+ * ```ts
+ * const config = { timeZone: "Europe/Paris", onError: () => {} } as const;
+ *
+ * readerTimeZone(config, { locale: "en", timeZone: "Asia/Tokyo" }); // => "Asia/Tokyo"
+ * readerTimeZone(config, { locale: "en", timeZone: "Nope/Zone" }); // => "Europe/Paris"
+ * readerTimeZone(config, { locale: "en" }); // => "Europe/Paris"
+ * ```
+ *
  * @internal
  * @param config - The time zone of the app, and where problems go
  * @param reader - Locale and time zone of the reader

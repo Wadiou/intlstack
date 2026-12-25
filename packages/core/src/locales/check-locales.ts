@@ -60,6 +60,15 @@ function copyFallback<Locale extends string>(
 /**
  * Checks the locales of an app.
  *
+ * **Example** (Two locales, and one that is not in the list)
+ *
+ * ```ts
+ * checkLocales({ locales: ["en", "fr"], defaultLocale: "en" });
+ * // => { locales: ["en", "fr"], defaultLocale: "en", fallback: {} }
+ *
+ * checkLocales<string, string>({ locales: ["en"], defaultLocale: "fr" }); // throws UNKNOWN_DEFAULT_LOCALE
+ * ```
+ *
  * @internal
  * @param settings - Locales, default locale and optional fallbacks
  * @returns A frozen copy, with an empty `fallback` when there is none

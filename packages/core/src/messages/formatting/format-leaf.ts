@@ -8,6 +8,18 @@ type Leaf = Exclude<MessageNode, { type: "select" | "plural" | "tag" }>;
 /**
  * Writes a part of a message that has no other parts inside.
  *
+ * **Example** (A number, and the `#` of a plural)
+ *
+ * ```ts
+ * const formats = {
+ * 	...localeFormats({}, "en")(undefined),
+ * 	plural: createPluralSelect("en"),
+ * };
+ *
+ * formatLeaf({ type: "number", name: "price" }, { price: 1234.5 }, formats, 0); // => "1,234.5"
+ * formatLeaf({ type: "count" }, {}, formats, 3); // => "3"
+ * ```
+ *
  * @internal
  * @param node - The part
  * @param values - Values given for the message

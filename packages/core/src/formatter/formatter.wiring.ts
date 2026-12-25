@@ -28,6 +28,14 @@ type PerTimeZone<Made> = (timeZone: string | undefined) => Made;
 /**
  * Gives the formats a message can use, with the styles of the app, for each time zone.
  *
+ * **Example** (A German number, without styles or time zone)
+ *
+ * ```ts
+ * const { number } = localeFormats({}, "de")(undefined);
+ *
+ * number(1234.5); // => "1.234,5"
+ * ```
+ *
  * @internal
  */
 export const localeFormats = /* @__PURE__ */ perLocale<

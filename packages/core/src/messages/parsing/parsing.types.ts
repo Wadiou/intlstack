@@ -1,4 +1,15 @@
-/** One case of a plural or select, such as `one {# item}`. */
+/**
+ * One case of a plural or select, such as `one {# item}`.
+ *
+ * **Example** (The case `one {# item}`)
+ *
+ * ```ts
+ * const one: MessageCase = {
+ * 	key: "one",
+ * 	nodes: [{ type: "count" }, { type: "text", value: " item" }],
+ * };
+ * ```
+ */
 export type MessageCase = {
 	/** `one`, an exact number such as `=0`, or a value of a select. */
 	readonly key: string;
@@ -18,6 +29,17 @@ export type MessageCase = {
  * - `tag` is `<name>…</name>`, which the app turns into something of its own.
  *
  * It is plain data, so a build step can produce it.
+ *
+ * **Example** (What `{price, number, money}` and `<b>Hi</b>` are)
+ *
+ * ```ts
+ * const price: MessageNode = { type: "number", name: "price", style: "money" };
+ * const bold: MessageNode = {
+ * 	type: "tag",
+ * 	name: "b",
+ * 	nodes: [{ type: "text", value: "Hi" }],
+ * };
+ * ```
  */
 export type MessageNode =
 	| { readonly type: "text"; readonly value: string }
@@ -46,7 +68,16 @@ export type MessageNode =
 			readonly nodes: readonly MessageNode[];
 	  };
 
-/** How a message is parsed. */
+/**
+ * How a message is parsed.
+ *
+ * **Example** (The same message, with and without tags)
+ *
+ * ```ts
+ * parseMessage("<br/>"); // => [{ type: "text", value: "<br/>" }]
+ * parseMessage("<br/>", { tags: true }); // => [{ type: "tag", name: "br", nodes: [] }]
+ * ```
+ */
 export type ParseOptions = {
 	/** Whether `<b>…</b>` is a tag. It is plain text otherwise. */
 	readonly tags?: boolean;

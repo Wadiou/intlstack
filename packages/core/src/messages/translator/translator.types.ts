@@ -32,7 +32,19 @@ export type Translate<Key extends string = string> = {
 	) => readonly (string | T)[];
 };
 
-/** Writes the messages of one locale. */
+/**
+ * Writes the messages of one locale.
+ *
+ * **Example** (The same message, as text and with its tag)
+ *
+ * ```ts
+ * const writer: MessageWriter = createMessageWriters("en")(undefined);
+ * const loud: RenderTag<string> = (children) => children.join("").toUpperCase();
+ *
+ * writer.write("Hi {name}", { name: "Sam" }); // => "Hi Sam"
+ * writer.writeRich("<b>Hi</b>", { b: loud }); // => ["HI"]
+ * ```
+ */
 export type MessageWriter = {
 	/** Writes a message as text. Tags stay as they are. */
 	readonly write: (message: string, values: Values) => string;
@@ -45,6 +57,12 @@ export type MessageWriter = {
 
 /**
  * The messages an app has loaded, by locale. Not every locale has to be there.
+ *
+ * **Example** (French is not there yet)
+ *
+ * ```ts
+ * const messages: LoadedMessages<"en" | "fr"> = { en: { title: "Shop" } };
+ * ```
  *
  * @template Locale - Locales of the app
  */
@@ -95,6 +113,21 @@ type UnknownLocales<Locale extends string, Loaded> = Readonly<
  *
  * TypeScript finds all four parameters from the values, so an app never writes them.
  *
+ * **Example** (The texts of a cart, for a reader in Tokyo)
+ *
+ * ```ts
+ * const config = defineConfig({ locales: ["en"], defaultLocale: "en" });
+ * const t = createTranslator({
+ * 	config,
+ * 	locale: "en",
+ * 	timeZone: "Asia/Tokyo",
+ * 	messages: { en: { cart: { title: "Your cart" } } },
+ * 	namespace: "cart",
+ * });
+ *
+ * t("title"); // => "Your cart"
+ * ```
+ *
  * @template Locale - Locales of the config
  * @template Default - Default locale of the config, whose messages type the keys
  * @template Loaded - Messages by locale
@@ -118,7 +151,19 @@ export type TranslatorOptions<
 	readonly namespace?: Group;
 };
 
-/** What a translator needs, for code that types its keys by itself. */
+/**
+ * What a translator needs, for code that types its keys by itself.
+ *
+ * **Example** (An app in English)
+ *
+ * ```ts
+ * const options: UntypedOptions<"en"> = {
+ * 	config: defineConfig({ locales: ["en"], defaultLocale: "en" }),
+ * 	locale: "en",
+ * 	messages: { en: { title: "Shop" } },
+ * };
+ * ```
+ */
 export type UntypedOptions<Locale extends string> = {
 	/** The config of the app. */
 	readonly config: Config<Locale>;

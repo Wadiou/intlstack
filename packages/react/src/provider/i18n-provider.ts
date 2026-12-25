@@ -5,7 +5,21 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 
 import { I18nContext } from "./i18n-context.ts";
 
-/** What `I18nProvider` needs. */
+/**
+ * What `I18nProvider` needs.
+ *
+ * **Example** (A provider that also sets the direction of the page)
+ *
+ * ```tsx
+ * function Page({ children, i18n }: I18nProviderProps) {
+ * 	return (
+ * 		<I18nProvider i18n={i18n}>
+ * 			<main dir={textDirection(i18n.locale)}>{children}</main>
+ * 		</I18nProvider>
+ * 	);
+ * }
+ * ```
+ */
 export type I18nProviderProps = {
 	/** The state of the app, from `createI18n`. On a server, make one for each request. */
 	readonly i18n: RegisteredI18n;

@@ -16,6 +16,19 @@ type Report = Pick<Behaviour, "onError"> & {
  *
  * A problem goes to `onError`, and something plain is shown, so a page keeps working.
  *
+ * **Example** (A style that does not exist)
+ *
+ * ```ts
+ * const format = formatSafely(createNumberFormat("en"), {
+ * 	kind: "number",
+ * 	locale: "en",
+ * 	onError: () => {},
+ * });
+ *
+ * format(1234.5); // => "1,234.5"
+ * format(1234.5, "mony"); // => "1234.5"
+ * ```
+ *
  * @internal
  * @param format - The format, which can throw
  * @param report - What a problem is reported with, and where to

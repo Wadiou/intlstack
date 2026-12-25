@@ -32,6 +32,16 @@ function toRichValues(values: ReactRichValues): RichValues<ReactNode> {
 /**
  * Makes a translate function whose rich texts are React nodes.
  *
+ * **Example** (A tag that becomes an element)
+ *
+ * ```tsx
+ * const config = defineConfig({ locales: ["en"], defaultLocale: "en" });
+ * const messages = { en: { terms: "Read <b>this</b>." } };
+ * const t = reactTranslate(createTranslator({ config, locale: "en", messages }));
+ *
+ * const terms = <p>{t.rich("terms", { b: (text) => <b>{text}</b> })}</p>;
+ * ```
+ *
  * @internal
  * @param translate - The function of the core
  * @returns The function for React

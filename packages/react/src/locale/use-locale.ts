@@ -4,7 +4,17 @@ import type { RegisteredLocale } from "intlstack/state";
 
 import { useI18n } from "../provider/i18n-context.ts";
 
-/** The language of the app, and how to change it. */
+/**
+ * The language of the app, and how to change it.
+ *
+ * **Example** (A text next to the button of a language)
+ *
+ * ```ts
+ * function status({ locale, pending }: LocaleControls): string {
+ * 	return pending === undefined ? `In ${locale}` : `Loading ${pending}`;
+ * }
+ * ```
+ */
 export type LocaleControls = {
 	/** The current language. */
 	readonly locale: RegisteredLocale;

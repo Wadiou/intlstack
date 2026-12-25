@@ -3,6 +3,15 @@ import { IntlstackError } from "./intlstack-error.ts";
 /**
  * Turns anything that was thrown into an error of intlstack.
  *
+ * **Example** (An error of `Intl`)
+ *
+ * ```ts
+ * const error = asIntlstackError(new RangeError("Invalid date"), "cart.date");
+ *
+ * error.code; // => "FORMAT_FAILED"
+ * error.message; // => "FORMAT_FAILED: cart.date"
+ * ```
+ *
  * @internal
  * @param problem - What was thrown
  * @param detail - What failed. Only used for an error that is not ours

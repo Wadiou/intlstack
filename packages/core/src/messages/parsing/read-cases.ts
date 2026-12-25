@@ -13,6 +13,13 @@ const name = /[^\s!-/:-@[-^`{-~]+/uy;
 /**
  * Reads the name of a value, type or case.
  *
+ * **Example** (The start of `{count, plural, …}`)
+ *
+ * ```ts
+ * readName(createReader("count, plural")); // => "count"
+ * readName(createReader(", plural")); // throws INVALID_MESSAGE
+ * ```
+ *
  * @internal
  * @param reader - Reader placed on the name
  * @returns The name, never empty
@@ -24,6 +31,13 @@ export function readName(reader: Reader): string {
 
 /**
  * Reads the `offset:1` at the start of a plural.
+ *
+ * **Example** (With and without an offset)
+ *
+ * ```ts
+ * readOffset(createReader(" offset:1 one {…}")); // => 1
+ * readOffset(createReader(" one {…}")); // => 0
+ * ```
  *
  * @internal
  * @param reader - Reader placed after the comma of the plural
@@ -51,6 +65,20 @@ function readPluralKey(reader: Reader): string {
 
 /**
  * Reads the cases of a plural or select, up to the brace that closes it.
+ *
+ * **Example** (The cases of a select, with nothing but text inside)
+ *
+ * ```ts
+ * const reader = createReader("me {You} other {They}}");
+ * const readText = () =>
+ * 	[{ type: "text", value: reader.take(/[^}]+/uy) }] as const;
+ *
+ * readCases(reader, false, readText);
+ * // => [
+ * // 	{ key: "me", nodes: [{ type: "text", value: "You" }] },
+ * // 	{ key: "other", nodes: [{ type: "text", value: "They" }] },
+ * // ]
+ * ```
  *
  * @internal
  * @param reader - Reader placed before the first case

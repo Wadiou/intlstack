@@ -12,6 +12,21 @@ import type { MessageFormats, RichValues } from "./formatting.types.ts";
  * Inner tags are made first, and passed to the function of the tag around them. Texts that follow each other
  * are joined, so the result alternates between texts and what the app made.
  *
+ * **Example** (A tag in the middle of a text)
+ *
+ * ```ts
+ * const nodes = parseMessage("Read <b>this</b>.", { tags: true });
+ * const formats = {
+ * 	...localeFormats({}, "en")(undefined),
+ * 	plural: createPluralSelect("en"),
+ * };
+ * const bold: RenderTag<{ bold: string }> = (children) => ({
+ * 	bold: children.join(""),
+ * });
+ *
+ * formatRich(nodes, { b: bold }, formats); // => ["Read ", { bold: "this" }, "."]
+ * ```
+ *
  * @internal
  * @param nodes - Parts of the message
  * @param values - Values given for it, with a function for each tag

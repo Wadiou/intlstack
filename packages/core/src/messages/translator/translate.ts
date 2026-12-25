@@ -34,6 +34,21 @@ type TranslateParts<Locale extends string> = Pick<
  * The text comes from the first locale that has it, and is written with the plurals, numbers and dates of
  * that same locale. A problem never throws: it goes to `onError`, and `onMissing` gives the text to show.
  *
+ * **Example** (A text that is only there in English)
+ *
+ * ```ts
+ * const t = createTranslate<"en" | "fr", "title">({
+ * 	locale: "fr",
+ * 	chain: ["fr", "en"],
+ * 	messages: { en: { title: "Shop" }, fr: {} },
+ * 	writerOf: (locale) => createMessageWriters(locale)(undefined),
+ * 	onError: () => {},
+ * 	onMissing: ({ key }) => `[${key}]`,
+ * });
+ *
+ * t("title"); // => "Shop"
+ * ```
+ *
  * @internal
  * @param parts - What it works with
  * @returns The function, with `has` and `rich`
