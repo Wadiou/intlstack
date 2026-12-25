@@ -2,12 +2,16 @@ import type { Formats } from "../formats/formats.types.ts";
 import { checkLocales } from "../locales/check-locales.ts";
 import type { Behaviour, Config, Settings } from "./config.types.ts";
 
-/** Every JavaScript runtime an app can use has it, but the language itself does not promise it. */
-declare const console: { readonly error: (problem: unknown) => void };
+/** Most JavaScript engines have it, but the language does not promise it, and Hermes alone does not. */
+declare const console:
+	| { readonly error: (problem: unknown) => void }
+	| undefined;
 
 const defaults: Pick<Behaviour, "onError" | "onMissing"> = {
 	onError: (error) => {
-		console.error(error);
+		// Without `typeof`, a name that does not exist is an error of its own.
+		// oxlint-disable-next-line unicorn/no-typeof-undefined
+		if (typeof console !== "undefined") console.error(error);
 	},
 	onMissing: ({ key }) => key,
 };

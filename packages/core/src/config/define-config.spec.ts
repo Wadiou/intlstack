@@ -44,6 +44,22 @@ describe(defineConfig, () => {
 		expect(config.onMissing({ ...context, error })).toBe("a.b");
 	});
 
+	it("does not fail to report where there is no console", () => {
+		const { onError } = defineConfig({ locales: ["en"], defaultLocale: "en" });
+		const report = () => {
+			onError(new IntlstackError("MISSING_MESSAGE"), {
+				key: "a",
+				locale: "en",
+			});
+		};
+		vi.stubGlobal("console", undefined);
+		try {
+			expect(report).not.toThrow();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("is not affected by later changes to its input", () => {
 		const locales = ["en", "fr"];
 		const chain = ["en"];
