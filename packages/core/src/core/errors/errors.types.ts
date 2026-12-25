@@ -10,6 +10,8 @@ export type ErrorCode =
 	| "UNKNOWN_DEFAULT_LOCALE"
 	/** `fallback` uses a locale that is not in `locales`. */
 	| "UNKNOWN_FALLBACK_LOCALE"
+	/** A time zone has a name `Intl` does not know. */
+	| "INVALID_TIME_ZONE"
 	/** A message is not valid ICU. The detail says what was expected, and where. */
 	| "INVALID_MESSAGE"
 	/** A message uses a style that is neither an ICU one nor in `formats`. */
