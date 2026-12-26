@@ -46,6 +46,7 @@ export async function saveServerLocale<Locale extends string>(
 		});
 		if (!isWritten) isSaved = false;
 	}
+
 	return { cookies, isSaved };
 }
 
@@ -83,5 +84,6 @@ export async function saveClientLocale<Locale extends string>(
 		});
 		if (!isWritten) isSaved = false;
 	}
+
 	return isSaved;
 }

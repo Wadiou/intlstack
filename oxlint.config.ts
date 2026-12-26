@@ -14,7 +14,10 @@ import vitest from "ultracite/oxlint/vitest";
 export default defineConfig({
 	extends: [core, vitest],
 	// Oxlint keeps the name `jsdoc` for its own smaller built-in plugin.
-	jsPlugins: [{ name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" }],
+	jsPlugins: [
+		{ name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
+		{ name: "stylistic", specifier: "@stylistic/eslint-plugin" },
+	],
 	ignorePatterns: [
 		"**/.source/**",
 		"**/routeTree.gen.ts",
@@ -68,6 +71,20 @@ export default defineConfig({
 				// The types come from TypeScript, not from the comment.
 				"jsdoc-js/no-types": "error",
 				"jsdoc/require-throws-type": "off",
+			},
+		},
+		{
+			// Steps are easier to see with a blank line between them.
+			files: ["packages/*/src/**/*.{ts,tsx}"],
+			rules: {
+				"stylistic/padding-line-between-statements": [
+					"error",
+					// After an `if`, `for` or `try` with braces.
+					{ blankLine: "always", prev: "block-like", next: "*" },
+					// Around each function.
+					{ blankLine: "always", prev: "function", next: "*" },
+					{ blankLine: "always", prev: "*", next: "function" },
+				],
 			},
 		},
 		{

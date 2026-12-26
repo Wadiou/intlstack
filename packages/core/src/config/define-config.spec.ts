@@ -50,6 +50,7 @@ describe(defineConfig, () => {
 				locale: "en",
 			});
 		};
+
 		vi.stubGlobal("console", undefined);
 		try {
 			expect(report).not.toThrow();

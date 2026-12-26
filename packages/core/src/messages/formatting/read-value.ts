@@ -29,6 +29,7 @@ export function readValue(values: Given, name: string): Value {
 		case "boolean": {
 			return value;
 		}
+
 		default: {
 			// A name such as "toString" finds a function that every object has, which is not a value.
 			if (value instanceof Date) return value;
