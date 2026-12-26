@@ -1,0 +1,27 @@
+{
+	"name": "@examples/tanstack-router",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc --noEmit && vite build",
+		"preview": "vite preview",
+		"clean": "rm -rf dist node_modules"
+	},
+	"dependencies": {
+		"@intlstack/tanstack-react": "workspace:^",
+		"@tanstack/react-router": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@vitejs/plugin-react": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}

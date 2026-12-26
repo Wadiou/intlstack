@@ -1,0 +1,12 @@
+{
+	"extends": "@workspace/typescript-config/base.json",
+	"compilerOptions": {
+		"lib": ["es2023", "DOM"],
+		"types": ["vite/client"],
+		"jsx": "react-jsx",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"resolveJsonModule": true
+	},
+	"include": ["src", "vite.config.ts"]
+}

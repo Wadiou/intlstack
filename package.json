@@ -17,6 +17,7 @@
 		"build": "pnpm -r --filter \"./packages/*\" run build",
 		"example:react": "pnpm build && pnpm --dir examples/react run dev",
 		"example:start": "pnpm build && pnpm --dir examples/tanstack-start run dev",
+		"example:router": "pnpm build && pnpm --dir examples/tanstack-router run dev",
 		"examples:build": "pnpm -r --filter \"./examples/*\" run build",
 		"test": "pnpm -r --if-present run test",
 		"check": "ultracite check",
