@@ -1,0 +1,61 @@
+{
+	"name": "@intlstack/next",
+	"version": "0.2.2",
+	"private": true,
+	"description": "intlstack for Next.js: translations, and the language in the URL.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Wadiou/intlstack.git",
+		"directory": "packages/next"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./proxy": {
+			"types": "./dist/proxy.d.ts",
+			"import": "./dist/proxy.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"boundaries": "node ../../tooling/scripts/boundaries.ts",
+		"exports:check": "node ../../tooling/scripts/check-exports.ts",
+		"size": "node ../../tooling/scripts/size.ts",
+		"guardrails": "pnpm boundaries && pnpm build && pnpm exports:check && pnpm size",
+		"clean": "rm -rf dist node_modules"
+	},
+	"dependencies": {
+		"@intlstack/routing": "workspace:*",
+		"intlstack": "workspace:*"
+	},
+	"devDependencies": {
+		"@workspace/typescript-config": "workspace:^",
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"next": "^16.0.0"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

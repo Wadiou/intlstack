@@ -1,0 +1,4 @@
+{
+	"index.ts": ["intlstack", "@intlstack/routing"],
+	"proxy.ts": ["next/server.js", "@intlstack/routing"]
+}
