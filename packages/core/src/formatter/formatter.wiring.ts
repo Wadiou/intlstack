@@ -41,7 +41,9 @@ type PerTimeZone<Made> = (timeZone: string | undefined) => Made;
 export const localeFormats = /* @__PURE__ */ perLocale<
 	PerTimeZone<LocaleFormats>
 >(({ formats = {} }, locale) => {
+	// The same in every time zone, so it is made once.
 	const number = createNumberFormat(locale, formats.number);
+
 	return perTimeZone((timeZone) => ({
 		number,
 		date: createDateFormat(locale, { timeZone, styles: formats.date }),
@@ -52,8 +54,10 @@ export const localeFormats = /* @__PURE__ */ perLocale<
 /** Gives the other formats. They are apart, so an app that only shows messages does not load them. */
 const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
 	({ formats = {} }, locale) => {
+		// The same in every time zone, so they are made once.
 		const list = createListFormat(locale, formats.list);
 		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
+
 		return perTimeZone((timeZone) => ({
 			list,
 			relativeTime,
@@ -96,24 +100,39 @@ export function createFormatter<AppFormats extends Formats>(
 	options: FormatterOptions<AppFormats>,
 ): Formatter<AppFormats> {
 	const { config, locale } = options;
+
+	// The closest locale that the app has: "de-AT" => "de"
 	const [best = config.defaultLocale] = fallbackChain(config, locale);
+
+	// The one of the reader, or the one of the config.
 	const timeZone = readerTimeZone(config, options);
+
+	// Both are kept with the config, so they are only built once.
 	const formats = localeFormats(config, best)(timeZone);
 	const extra = extraFormats(config, best)(timeZone);
+
 	const { onError } = config;
+
 	return {
 		number: formatSafely(formats.number, { kind: "number", locale, onError }),
 		date: formatSafely(formats.date, { kind: "date", locale, onError }),
+
+		// When it fails, both dates are shown as JavaScript writes them.
 		dateRange: (start, end, style) =>
 			formatSafely(
 				extra.dateRange,
 				{ kind: "dateRange", locale, onError },
 				(range) => joinRange(range, String),
 			)([start, end], style),
+
 		time: formatSafely(formats.time, { kind: "time", locale, onError }),
+
+		// When it fails, the items are joined: "a, b"
 		list: formatSafely(extra.list, { kind: "list", locale, onError }, (items) =>
 			items.join(", "),
 		),
+
+		// The date and `now` become { count: -3, unit: "day" }.
 		relativeTime: (day, now, style) =>
 			formatSafely(
 				extra.relativeTime,

@@ -41,11 +41,14 @@ export function formatSafely<Value>(
 	plain: (value: Value) => string = String,
 ): (value: Value, style?: string) => string {
 	const { kind, locale, onError } = report;
+
 	return (value, style) => {
 		try {
 			return format(value, style);
 		} catch (error) {
+			// Such as a style that does not exist.
 			onError(asIntlstackError(error, kind), { key: undefined, locale });
+
 			return plain(value);
 		}
 	};
