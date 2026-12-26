@@ -16,6 +16,7 @@ export type {
 	PersistServer,
 } from "./locale/locale.types.ts";
 export type { ResolvedRequest } from "./request/resolve-request.ts";
+export type { ResolvedUrl } from "./request/resolve-url.ts";
 export { defineRouting } from "./routing/define-routing.ts";
 export type {
 	DelocalizedUrl,

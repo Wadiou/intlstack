@@ -8,6 +8,7 @@ import type {
 	Persist,
 } from "../locale/locale.types.ts";
 import type { ResolvedRequest } from "../request/resolve-request.ts";
+import type { ResolvedUrl } from "../request/resolve-url.ts";
 import type { UrlParts } from "../urls/localized-urls.ts";
 import type { Paths } from "../urls/paths.ts";
 
@@ -199,6 +200,22 @@ export type Routing<Locale extends string = string> = {
 		readonly findLocale: (
 			url: string | UrlParts,
 		) => Promise<FoundLocale<Locale>>;
+		/**
+		 * Finds the language of the page that someone opens, and its right URL. Saves the language of the URL when it is a new choice.
+		 * The rule is the one of `resolveRequest`. For an app without a server.
+		 *
+		 * It asks the places first. To show a page at once, `delocalizeUrl` already gives the language of its URL.
+		 *
+		 * **Example** (A reader who chose French opens a page in English)
+		 *
+		 * ```ts
+		 * await routing.client.resolveUrl("/en/about");
+		 * // => { locale: "en", from: "url", suggested: undefined, path: "/about", redirect: "/about" }
+		 * ```
+		 */
+		readonly resolveUrl: (
+			url: string | UrlParts,
+		) => Promise<ResolvedUrl<Locale>>;
 		/**
 		 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
 		 *

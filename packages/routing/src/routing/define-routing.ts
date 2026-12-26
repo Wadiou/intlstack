@@ -7,6 +7,7 @@ import { detectLocale } from "../locale/detect-locale.ts";
 import { saveClientLocale } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
+import { resolveUrl } from "../request/resolve-url.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
 import { coversPath } from "../urls/paths.ts";
 import type { Routing, RoutingSettings } from "./routing.types.ts";
@@ -111,6 +112,15 @@ export function defineRouting<Locale extends string>(
 				}
 				const forPath = settingsFor(path);
 				return detectLocale(forPath, clientSources(forPath));
+			},
+			resolveUrl: (url) => {
+				const forPath = settingsFor(urls.delocalize(url).path);
+				return resolveUrl(url, {
+					urls,
+					detectLocale: () => detectLocale(forPath, clientSources(forPath)),
+					saveLocale: (locale) =>
+						saveClientLocale(config, forPath.persist, locale),
+				});
 			},
 			changeLocale: async (url, locale) => {
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
