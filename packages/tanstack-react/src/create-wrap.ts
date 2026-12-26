@@ -1,4 +1,5 @@
 import { I18nProvider, type RegisteredI18n } from "@intlstack/react";
+import type { AnyRouter } from "@tanstack/react-router";
 import {
 	createElement,
 	type ReactElement,
@@ -8,9 +9,9 @@ import {
 } from "react";
 
 /**
- * A component around the whole app, as the `Wrap` option of TanStack takes it.
+ * The type of the TanStack `Wrap` option: a component around the whole router.
  *
- * **Example** (One that adds a color to the app)
+ * **Example** (A theme)
  *
  * ```tsx
  * const Theme: Wrap = ({ children }) => <div className="dark">{children}</div>;
@@ -21,55 +22,56 @@ import {
 export type Wrap = (props: { readonly children: ReactNode }) => ReactElement;
 
 /**
- * What {@link createWrap} puts around the app.
+ * The options of {@link createWrap}.
  *
- * **Example** (An app with nothing around it yet)
+ * **Example** (Waiting for `fr`)
  *
  * ```ts
- * const parts: WrapParts = { i18n, ready: i18n.setLocale("fr"), AppWrap: undefined };
+ * const parts: WrapParts = { i18n, ready: i18n.setLocale("fr"), router };
  * ```
  *
  * @internal
  */
 export type WrapParts = {
-	/** The language and the messages. */
+	/** The i18n given to `I18nProvider`. */
 	readonly i18n: RegisteredI18n;
-	/** The `Wrap` that the app already has, if any. */
-	readonly AppWrap: Wrap | undefined;
-	/** What to wait for before the first page, if anything. It never fails. */
+	/** The TanStack router. Its own `Wrap` is kept. */
+	readonly router: AnyRouter;
+	/** Nothing is rendered until it resolves. Undefined to render at once. Never rejects. */
 	readonly ready: Promise<void> | undefined;
 };
 
 /**
- * Creates the component that gives the language to every page.
+ * Creates the TanStack `Wrap` option, which adds `I18nProvider` around the router.
  *
- * **Example** (Waiting for a saved language)
+ * **Example** (Waiting for `fr`)
  *
  * ```ts
  * const ready = i18n.setLocale("fr");
- * createWrap({ i18n, ready, AppWrap: undefined }); // shows nothing, then the pages in French
+ * createWrap({ i18n, ready, router }); // renders nothing, then the router in "fr"
  * ```
  *
  * @internal
- * @param parts - What goes around the app
+ * @param parts - The i18n, the router and what to wait for
  * @returns The component
  */
 export function createWrap(parts: WrapParts): Wrap {
-	const { AppWrap, i18n, ready } = parts;
+	const { i18n, ready, router } = parts;
+	// The `Wrap` passed to `createRouter`, if any.
+	const AppWrap: Wrap | undefined = router.options.Wrap;
 
 	return ({ children }) => {
-		// True at once when there is nothing to wait for.
+		// Starts as true when there is nothing to wait for.
 		const [isReady, setIsReady] = useState(ready === undefined);
 		useEffect(() => {
 			void ready?.then(() => setIsReady(true));
 		}, []);
 
-		// <I18nProvider><AppWrap>pages</AppWrap></I18nProvider>
-		// The provider is outside, so the Wrap of the app can translate too.
+		// <I18nProvider><AppWrap>{children}</AppWrap></I18nProvider>, so `AppWrap` can use `useTranslations` too.
 		const app = AppWrap
 			? createElement(AppWrap, undefined, children)
 			: children;
-		// Until the language is known, nothing is shown: English must not flash before French.
+		// Renders nothing until the locale is known, so "en" does not flash before "fr".
 		return createElement(I18nProvider, { i18n }, isReady ? app : null);
 	};
 }

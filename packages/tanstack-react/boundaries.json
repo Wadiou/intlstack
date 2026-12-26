@@ -4,7 +4,11 @@
 		"@tanstack/react-router",
 		"@intlstack/react",
 		"@intlstack/routing",
-		"create-wrap.ts"
+		"create-rewrite.ts",
+		"create-wrap.ts",
+		"start-locale.ts"
 	],
-	"create-wrap.ts": ["react", "@intlstack/react"]
+	"create-rewrite.ts": ["@tanstack/react-router", "setup-i18n.ts"],
+	"start-locale.ts": ["@tanstack/react-router", "setup-i18n.ts"],
+	"create-wrap.ts": ["react", "@tanstack/react-router", "@intlstack/react"]
 }
