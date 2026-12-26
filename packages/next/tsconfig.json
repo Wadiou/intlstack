@@ -11,7 +11,8 @@
 			"intlstack/state": ["../core/src/state/index.ts"],
 			"@intlstack/routing": ["../routing/src/index.ts"],
 			"@intlstack/react": ["../react/src/index.ts"]
-		}
+		},
+		"jsx": "react-jsx"
 	},
-	"include": ["src", "vitest.config.ts"]
+	"include": ["src", "tests", "vitest.config.ts"]
 }
