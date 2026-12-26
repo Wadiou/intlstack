@@ -7,6 +7,7 @@ import {
 	createTimeFormat,
 	joinRange,
 } from "../formats/date.ts";
+import type { DateRange } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
 import {
@@ -112,33 +113,31 @@ export function createFormatter<AppFormats extends Formats>(
 	const formats = localeFormats(config, best)(timeZone);
 	const extra = extraFormats(config, best)(timeZone);
 
-	const { onError } = config;
+	// Makes a format that never throws: a problem goes to `onError`, and `plain` is shown.
+	const safely = <Value>(
+		kind: string,
+		format: (value: Value, style?: string) => string,
+		plain?: (value: Value) => string,
+	) => formatSafely(format, { kind, locale, onError: config.onError }, plain);
+
+	const dateRange = safely("dateRange", extra.dateRange, (range) =>
+		joinRange(range, String),
+	);
+
+	// [day, now] => { count: -3, unit: "day" } => "3 days ago"
+	const relativeTime = safely(
+		"relativeTime",
+		([day, now]: DateRange, style) =>
+			extra.relativeTime(toRelativeTime(Number(day) - Number(now)), style),
+		([day]) => String(day),
+	);
 
 	return {
-		number: formatSafely(formats.number, { kind: "number", locale, onError }),
-		date: formatSafely(formats.date, { kind: "date", locale, onError }),
-
-		// When it fails, both dates are shown as JavaScript writes them.
-		dateRange: (start, end, style) =>
-			formatSafely(
-				extra.dateRange,
-				{ kind: "dateRange", locale, onError },
-				(range) => joinRange(range, String),
-			)([start, end], style),
-
-		time: formatSafely(formats.time, { kind: "time", locale, onError }),
-
-		// When it fails, the items are joined: "a, b"
-		list: formatSafely(extra.list, { kind: "list", locale, onError }, (items) =>
-			items.join(", "),
-		),
-
-		// The date and `now` become { count: -3, unit: "day" }.
-		relativeTime: (day, now, style) =>
-			formatSafely(
-				extra.relativeTime,
-				{ kind: "relativeTime", locale, onError },
-				() => String(day),
-			)(toRelativeTime(Number(day) - Number(now)), style),
+		number: safely("number", formats.number),
+		date: safely("date", formats.date),
+		time: safely("time", formats.time),
+		list: safely("list", extra.list, (items) => items.join(", ")),
+		dateRange: (start, end, style) => dateRange([start, end], style),
+		relativeTime: (day, now, style) => relativeTime([day, now], style),
 	};
 }
