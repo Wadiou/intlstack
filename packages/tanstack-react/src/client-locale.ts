@@ -1,6 +1,6 @@
 import type { AnyRouter, RouterHistory } from "@tanstack/react-router";
 
-import type { I18nSetup } from "./setup-i18n.ts";
+import type { SetupI18nOptions } from "./setup-i18n.ts";
 
 /**
  * Gives the `basepath` of the router, ready to put before a URL.
@@ -19,9 +19,9 @@ import type { I18nSetup } from "./setup-i18n.ts";
  */
 function getBasepath(router: AnyRouter): string {
 	// "/shop/" => "shop", and the default "/" => ""
-	const name = router.basepath.replace(/^\//u, "").replace(/\/$/u, "");
+	const trimmed = router.basepath.replace(/^\//u, "").replace(/\/$/u, "");
 	// "shop" => "/shop"
-	return name === "" ? "" : `/${name}`;
+	return trimmed === "" ? "" : `/${trimmed}`;
 }
 
 /**
@@ -30,16 +30,16 @@ function getBasepath(router: AnyRouter): string {
  * **Example** (`basepath` is `/shop`)
  *
  * ```ts
- * readUrl(router); // "/shop/fr/about?page=2" => "/fr/about?page=2"
- * readUrl(router); // "/shop" => "/"
- * readUrl(router); // "/shopping" => undefined
+ * getCurrentUrl(router); // "/shop/fr/about?page=2" => "/fr/about?page=2"
+ * getCurrentUrl(router); // "/shop" => "/"
+ * getCurrentUrl(router); // "/shopping" => undefined
  * ```
  *
  * @internal
  * @param router - The TanStack router
  * @returns The locale, path, query and hash. Undefined for a URL outside the `basepath`
  */
-function readUrl(router: AnyRouter): string | undefined {
+function getCurrentUrl(router: AnyRouter): string | undefined {
 	// "/shop"
 	const basepath = getBasepath(router);
 
@@ -61,14 +61,14 @@ function readUrl(router: AnyRouter): string | undefined {
  * **Example** (`basepath` is `/shop`)
  *
  * ```ts
- * replaceUrl(router, "/fr/about"); // the browser shows "/shop/fr/about"
+ * replaceCurrentUrl(router, "/fr/about"); // the browser shows "/shop/fr/about"
  * ```
  *
  * @internal
  * @param router - The TanStack router
  * @param url - The URL, without the `basepath`
  */
-function replaceUrl(router: AnyRouter, url: string): void {
+function replaceCurrentUrl(router: AnyRouter, url: string): void {
 	const { history } = router;
 
 	// "/shop" + "/fr/about" => "/shop/fr/about"
@@ -87,16 +87,16 @@ function replaceUrl(router: AnyRouter, url: string): void {
  * **Example** (The locale is `fr`)
  *
  * ```ts
- * correctUrl({ router, i18n, routing }); // "/about?page=2" => "/fr/about?page=2"
+ * localizeCurrentUrl({ router, i18n, routing }); // "/about?page=2" => "/fr/about?page=2"
  * ```
  *
  * @internal
- * @param setup - The router, i18n and routing
+ * @param options - The router, i18n and routing
  */
-function correctUrl(setup: I18nSetup): void {
-	const { i18n, router, routing } = setup;
+function localizeCurrentUrl(options: SetupI18nOptions): void {
+	const { i18n, router, routing } = options;
 
-	const url = readUrl(router);
+	const url = getCurrentUrl(router);
 	if (url === undefined) return;
 
 	// "/about?page=2" => { locale: undefined, path: "/about?page=2" }
@@ -106,8 +106,8 @@ function correctUrl(setup: I18nSetup): void {
 	if (locale === i18n.locale) return;
 
 	// "/fr/about?page=2"
-	const localized = routing.localizeUrl(path, i18n.locale);
-	if (localized !== url) replaceUrl(router, localized);
+	const localizedUrl = routing.localizeUrl(path, i18n.locale);
+	if (localizedUrl !== url) replaceCurrentUrl(router, localizedUrl);
 }
 
 /**
@@ -116,7 +116,7 @@ function correctUrl(setup: I18nSetup): void {
  * **Example** (Saved locale is `fr`, current URL is `/about`)
  *
  * ```ts
- * await startLocale({ router, i18n, routing });
+ * await initLocale({ router, i18n, routing });
  *
  * i18n.locale; // => "fr"
  * window.location.pathname; // => "/fr/about"
@@ -125,21 +125,21 @@ function correctUrl(setup: I18nSetup): void {
  * **Example** (Saved locale is `fr`, current URL is `/en/about`)
  *
  * ```ts
- * await startLocale({ router, i18n, routing });
+ * await initLocale({ router, i18n, routing });
  *
  * i18n.locale; // => "en", and "en" is saved
  * window.location.pathname; // => "/about"
  * ```
  *
  * @internal
- * @param setup - The router, i18n and routing
+ * @param options - The router, i18n and routing
  * @returns Resolves when all of it is done. Never rejects.
  */
-export async function startLocale(setup: I18nSetup): Promise<void> {
-	const { i18n, router, routing } = setup;
+export async function initLocale(options: SetupI18nOptions): Promise<void> {
+	const { i18n, router, routing } = options;
 
 	// "/about?page=2"
-	const url = readUrl(router);
+	const url = getCurrentUrl(router);
 
 	// { locale: "fr", redirect: "/fr/about?page=2" }. Also saves the locale when needed.
 	const { locale, redirect } = await routing.client.resolveUrl(url ?? "/");
@@ -148,7 +148,8 @@ export async function startLocale(setup: I18nSetup): Promise<void> {
 	await i18n.setLocale(locale);
 
 	// `redirect` is undefined when the URL is already correct.
-	if (url !== undefined && redirect !== undefined) replaceUrl(router, redirect);
+	if (url !== undefined && redirect !== undefined)
+		replaceCurrentUrl(router, redirect);
 }
 
 /**
@@ -157,34 +158,37 @@ export async function startLocale(setup: I18nSetup): Promise<void> {
  * **Example** (Current URL is `/about?page=2`)
  *
  * ```ts
- * followLocale({ router, i18n, routing });
+ * syncLocale({ router, i18n, routing });
  * await i18n.setLocale("fr"); // the URL is "/fr/about?page=2", and "fr" is saved
  * ```
  *
  * @internal
- * @param setup - The router, i18n and routing
+ * @param options - The router, i18n and routing
  */
-export function followLocale(setup: I18nSetup): void {
-	const { i18n, router, routing } = setup;
-	let current = i18n.locale;
+export function syncLocale(options: SetupI18nOptions): void {
+	const { i18n, router, routing } = options;
+	let lastLocale = i18n.locale;
 
 	i18n.subscribe(() => {
 		const { locale } = i18n;
 
 		// Also called when a download starts. The locale is still the old one then.
-		if (locale === current) return;
-		current = locale;
+		if (locale === lastLocale) return;
+		lastLocale = locale;
 
 		// TanStack caches the URL of each link, such as "/about". A new `rewrite` object clears that cache, so they become
 		// "/fr/about".
-		const { options } = router;
-		router.update({ ...options, rewrite: { ...options.rewrite } });
+		const { options: routerOptions } = router;
+		router.update({
+			...routerOptions,
+			rewrite: { ...routerOptions.rewrite },
+		});
 
 		// "/about?page=2" => "/fr/about?page=2"
-		correctUrl(setup);
+		localizeCurrentUrl(options);
 
 		// Saves "fr". Not awaited: a slow account must not delay the URL.
-		void routing.client.changeLocale(readUrl(router) ?? "/", locale);
+		void routing.client.changeLocale(getCurrentUrl(router) ?? "/", locale);
 	});
 
 	const history: RouterHistory = router.history;
@@ -193,6 +197,6 @@ export function followLocale(setup: I18nSetup): void {
 		if (action.type === "PUSH" || action.type === "REPLACE") return;
 
 		// The back button can open "/about", from before the locale was "fr". It becomes "/fr/about".
-		correctUrl(setup);
+		localizeCurrentUrl(options);
 	});
 }

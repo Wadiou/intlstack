@@ -1,6 +1,6 @@
 import { composeRewrites, type LocationRewrite } from "@tanstack/react-router";
 
-import type { I18nSetup } from "./setup-i18n.ts";
+import type { SetupI18nOptions } from "./setup-i18n.ts";
 
 /**
  * Copies a URL with another path. Keeps the query and hash.
@@ -8,7 +8,7 @@ import type { I18nSetup } from "./setup-i18n.ts";
  * **Example** (Adding a locale)
  *
  * ```ts
- * withPath(new URL("https://shop.test/about?page=2"), "/fr/about"); // => "https://shop.test/fr/about?page=2"
+ * replacePath(new URL("https://shop.test/about?page=2"), "/fr/about"); // => "https://shop.test/fr/about?page=2"
  * ```
  *
  * @internal
@@ -16,7 +16,7 @@ import type { I18nSetup } from "./setup-i18n.ts";
  * @param path - The new path
  * @returns The copy
  */
-function withPath(url: URL, path: string): URL {
+function replacePath(url: URL, path: string): URL {
 	const copy = new URL(url);
 	copy.pathname = path;
 	return copy;
@@ -35,22 +35,25 @@ function withPath(url: URL, path: string): URL {
  * ```
  *
  * @internal
- * @param setup - The router, i18n and routing
+ * @param options - The router, i18n and routing
  * @returns The rewrite
  */
-export function createRewrite(setup: I18nSetup): LocationRewrite {
-	const { i18n, router, routing } = setup;
+export function createRewrite(options: SetupI18nOptions): LocationRewrite {
+	const { i18n, router, routing } = options;
 
-	const localized: LocationRewrite = {
+	const localeRewrite: LocationRewrite = {
 		// Browser to router: "/fr/about" => "/about"
-		input: ({ url }) => withPath(url, routing.delocalizeUrl(url.pathname).path),
+		input: ({ url }) =>
+			replacePath(url, routing.delocalizeUrl(url.pathname).path),
 		// Router to browser: "/about" => "/fr/about". `i18n.locale` is read on each call, because it can change.
 		output: ({ url }) =>
-			withPath(url, routing.localizeUrl(url.pathname, i18n.locale)),
+			replacePath(url, routing.localizeUrl(url.pathname, i18n.locale)),
 	};
 
 	// The `rewrite` passed to `createRouter`, if any. TanStack accepts only one, so both are combined.
-	const { rewrite } = router.options;
+	const { rewrite: appRewrite } = router.options;
 	// Theirs never sees the locale. Input: ours, then theirs. Output: theirs, then ours.
-	return rewrite ? composeRewrites([localized, rewrite]) : localized;
+	return appRewrite
+		? composeRewrites([localeRewrite, appRewrite])
+		: localeRewrite;
 }

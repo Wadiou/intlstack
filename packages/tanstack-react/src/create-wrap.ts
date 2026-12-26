@@ -27,12 +27,12 @@ export type Wrap = (props: { readonly children: ReactNode }) => ReactElement;
  * **Example** (Waiting for `fr`)
  *
  * ```ts
- * const parts: WrapParts = { i18n, ready: i18n.setLocale("fr"), router };
+ * const options: WrapOptions = { i18n, ready: i18n.setLocale("fr"), router };
  * ```
  *
  * @internal
  */
-export type WrapParts = {
+export type WrapOptions = {
 	/** The i18n given to `I18nProvider`. */
 	readonly i18n: RegisteredI18n;
 	/** The TanStack router. Its own `Wrap` is kept. */
@@ -52,11 +52,11 @@ export type WrapParts = {
  * ```
  *
  * @internal
- * @param parts - The i18n, the router and what to wait for
+ * @param options - The i18n, the router and what to wait for
  * @returns The component
  */
-export function createWrap(parts: WrapParts): Wrap {
-	const { i18n, ready, router } = parts;
+export function createWrap(options: WrapOptions): Wrap {
+	const { i18n, ready, router } = options;
 	// The `Wrap` passed to `createRouter`, if any.
 	const AppWrap: Wrap | undefined = router.options.Wrap;
 
