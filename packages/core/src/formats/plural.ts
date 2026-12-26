@@ -28,13 +28,19 @@ export function createPluralSelect(locale: string): SelectPlural {
 
 	return (value, ordinal) => {
 		if (typeof Intl === "undefined" || !("PluralRules" in Intl)) return "other";
+
+		// "1 item" is cardinal, and "1st" is ordinal. Each has its own rules.
 		let rule = rules.get(ordinal);
+
+		// The first time: builds the rules, and keeps them.
 		if (!rule) {
 			rule = new Intl.PluralRules(locale, {
 				type: ordinal ? "ordinal" : "cardinal",
 			});
 			rules.set(ordinal, rule);
 		}
+
+		// 1 => "one"
 		return rule.select(value);
 	};
 }

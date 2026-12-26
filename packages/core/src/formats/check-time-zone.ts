@@ -21,7 +21,9 @@ import { IntlstackError } from "../core/errors/intlstack-error.ts";
  */
 export function checkTimeZone(timeZone: string): string {
 	if (typeof Intl === "undefined") return timeZone;
+
 	try {
+		// "europe/paris" => "Europe/Paris". It throws for a name that does not exist.
 		return new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions()
 			.timeZone;
 	} catch (error) {

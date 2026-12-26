@@ -65,20 +65,29 @@ export function createStyledFormat<Options extends object, Value>(
 	options: StyledFormatOptions<Options, Value>,
 ): (value: Value, style?: string) => string {
 	const { locale, unnamed, build } = options;
+
 	// A Map, so a name such as "constructor" finds nothing.
 	const styles = new Map(Object.entries(options.styles));
+
+	// The formats built so far: "money" => its function
 	const built = new Map<string, Format<Value>>();
 
 	return (value, name = unnamed) => {
 		let format = built.get(name);
+
+		// The first time a style is used: builds its format, and keeps it.
 		if (!format) {
 			const style = styles.get(name);
 			if (!style) throw new IntlstackError("UNKNOWN_FORMAT", { detail: name });
+
+			// `Intl` options are built once. A function of the app is called each time.
 			format = isOptions(style)
 				? build(style)
 				: (given) => style(given, { locale });
+
 			built.set(name, format);
 		}
+
 		return format(value);
 	};
 }

@@ -59,10 +59,12 @@ function createFormat(
 		styles: { ...builtIn, ...options.styles },
 		unnamed: "medium",
 		build: (style) => {
+			// The style comes last, so its own time zone wins.
 			const format = new Intl.DateTimeFormat(locale, {
 				timeZone: options.timeZone,
 				...style,
 			});
+
 			return (value) => format.format(value);
 		},
 	});
@@ -102,6 +104,7 @@ function toRangeStyle(
 ):
 	| Intl.DateTimeFormatOptions
 	| ((range: DateRange, context: StyleContext) => string) {
+	// `Intl` options work for two dates as they are. A function is called for each date.
 	return typeof style === "function"
 		? (range, context) => joinRange(range, (date) => style(date, context))
 		: style;
@@ -197,9 +200,11 @@ export function createDateRangeFormat(
 	locale: string,
 	options: DateFormatOptions = {},
 ): FormatDateRange {
+	// The styles of the app, changed to take two dates.
 	const styles = Object.entries(options.styles ?? {}).map(
 		([name, style]) => [name, toRangeStyle(style)] as const,
 	);
+
 	return createStyledFormat<Intl.DateTimeFormatOptions, DateRange>({
 		locale,
 		styles: { ...dateStyles, ...Object.fromEntries(styles) },
@@ -209,7 +214,10 @@ export function createDateRangeFormat(
 				timeZone: options.timeZone,
 				...style,
 			});
+
+			// Some runtimes have no `formatRange`. There, each date is written alone.
 			const write = (date: Date | number) => format.format(date);
+
 			return ([start, end]) =>
 				"formatRange" in format
 					? format.formatRange(start, end)

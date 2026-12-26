@@ -53,6 +53,7 @@ export function createNumberFormat(
 		unnamed: "",
 		build: (options) => {
 			const format = new Intl.NumberFormat(locale, options);
+
 			return (value) => format.format(value);
 		},
 	});
