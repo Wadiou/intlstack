@@ -4,7 +4,7 @@ import { createMiddleware, getGlobalStartContext } from "@tanstack/react-start";
 
 import { syncLocale } from "./client-locale.ts";
 import { connectRouter, type SetupI18nOptions } from "./setup-i18n.ts";
-import { addCookies } from "./utils.ts";
+import { addCookies, getBasepath, removeBasepath } from "./utils.ts";
 
 /**
  * Sends each reader to the URL of their locale, and saves the locale. For the server of TanStack Start.
@@ -32,7 +32,16 @@ export function i18nMiddleware<Locale extends string>(
 	routing: Routing<Locale>,
 ) {
 	return createMiddleware().server(async ({ next, request }) => {
-		// 1. Finds the locale of the request, and the URL it should have.
+		// 1. Removes the basepath, because routing expects the locale first: "/shop/fr/about" => "/fr/about"
+		// Start writes the basepath of the app here when it builds: "/shop", or "/" by default.
+		const basepath = getBasepath({
+			basepath: import.meta.env.TSS_ROUTER_BASEPATH ?? "/",
+		});
+		const { pathname, search } = new URL(request.url);
+		// Undefined for a URL outside the app, such as "/shopping".
+		const url = removeBasepath(pathname + search, basepath);
+
+		// 2. Finds the locale of the request, and the URL it should have.
 		// `redirect` is undefined when the URL is already correct, and for an image, a fetch or a form.
 		// `cookies` is empty when there is nothing new to save.
 		//
@@ -41,18 +50,22 @@ export function i18nMiddleware<Locale extends string>(
 		//
 		// The other places of `persist`, such as a database, are already saved here. A cookie is not: a server can only
 		// save it by sending it with the response.
-		const { cookies, locale, redirect } =
-			await routing.server.resolveRequest(request);
+		const { cookies, locale, redirect } = await routing.server.resolveRequest({
+			headers: request.headers,
+			method: request.method,
+			url: url ?? "/",
+		});
 
-		// 2. The URL is not the right one: "/about" => "/fr/about". `next` is not called, so the page is not rendered.
-		if (redirect !== undefined) {
+		// 3. The URL is not the right one: "/about" => "/fr/about". `next` is not called, so the page is not rendered.
+		// A URL outside the app is left as it is.
+		if (redirect !== undefined && url !== undefined) {
 			const response = new Response(null, {
 				// 307 is a temporary redirect: the browser asks again the next time. With 301, a permanent one, it would
 				// remember "/about" => "/fr/about", even after the reader changes to English.
 				status: 307,
 				headers: {
-					// Where the browser goes: "/fr/about?page=2"
-					location: redirect,
+					// Where the browser goes: "/fr/about?page=2", or "/shop/fr/about?page=2" with a basepath
+					location: basepath + redirect,
 					// It depends on the reader. A cache shared by all readers, such as a CDN, must not keep it, or it would send
 					// everyone to French.
 					"cache-control": "no-store",
@@ -62,7 +75,7 @@ export function i18nMiddleware<Locale extends string>(
 			return addCookies(response, cookies);
 		}
 
-		// 3. The URL is right: Start renders the page. `context` is how a middleware gives a value to what runs after it, so
+		// 4. The URL is right: Start renders the page. `context` is how a middleware gives a value to what runs after it, so
 		// the app and its server functions can read this locale.
 		const result = await next({ context: { locale } });
 

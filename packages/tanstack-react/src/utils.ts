@@ -13,13 +13,44 @@ import type { AnyRouter } from "@tanstack/react-router";
  *
  * @internal
  * @param router - The TanStack router
+ * @param router.basepath - As the app wrote it
  * @returns The `basepath`, or `""` when there is none
  */
-export function getBasepath(router: AnyRouter): string {
+export function getBasepath(router: { readonly basepath: string }): string {
 	// "/shop/" => "shop", and the default "/" => ""
 	const trimmed = router.basepath.replace(/^\//u, "").replace(/\/$/u, "");
 	// "shop" => "/shop"
 	return trimmed === "" ? "" : `/${trimmed}`;
+}
+
+/**
+ * Removes the `basepath` from a URL.
+ *
+ * **Example** (`basepath` is `/shop`)
+ *
+ * ```ts
+ * removeBasepath("/shop/fr/about?page=2", "/shop"); // => "/fr/about?page=2"
+ * removeBasepath("/shop", "/shop"); // => "/"
+ * removeBasepath("/shopping", "/shop"); // => undefined
+ * ```
+ *
+ * @internal
+ * @param url - The URL, without its origin
+ * @param basepath - From {@link getBasepath}
+ * @returns The locale, path, query and hash. Undefined for a URL outside the `basepath`
+ */
+export function removeBasepath(
+	url: string,
+	basepath: string,
+): string | undefined {
+	if (!url.startsWith(basepath)) return undefined;
+
+	// "/fr/about?page=2"
+	const rest = url.slice(basepath.length);
+	if (rest.startsWith("/")) return rest;
+
+	// "/shop" => "/", and "/shop?page=2" => "/?page=2". But "/shopping" only starts with the same letters.
+	return /^(?:$|[?#])/u.test(rest) ? `/${rest}` : undefined;
 }
 
 /**
@@ -38,19 +69,8 @@ export function getBasepath(router: AnyRouter): string {
  * @returns The locale, path, query and hash. Undefined for a URL outside the `basepath`
  */
 export function getCurrentUrl(router: AnyRouter): string | undefined {
-	// "/shop"
-	const basepath = getBasepath(router);
-
-	// "/shop/fr/about?page=2"
-	const { href } = router.history.location;
-	if (!href.startsWith(basepath)) return undefined;
-
-	// "/fr/about?page=2"
-	const rest = href.slice(basepath.length);
-	if (rest.startsWith("/")) return rest;
-
-	// "/shop" => "/", and "/shop?page=2" => "/?page=2". But "/shopping" only starts with the same letters.
-	return /^(?:$|[?#])/u.test(rest) ? `/${rest}` : undefined;
+	// "/shop/fr/about?page=2" => "/fr/about?page=2"
+	return removeBasepath(router.history.location.href, getBasepath(router));
 }
 
 /**

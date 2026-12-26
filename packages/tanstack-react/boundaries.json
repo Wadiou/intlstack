@@ -19,5 +19,6 @@
 		"client-locale.ts",
 		"utils.ts"
 	],
-	"utils.ts": ["@tanstack/react-router"]
+	"utils.ts": ["@tanstack/react-router"],
+	"start-env.d.ts": []
 }

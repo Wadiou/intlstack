@@ -129,6 +129,34 @@ describe(i18nMiddleware, () => {
 	});
 });
 
+describe("i18nMiddleware, for an app in /shop", () => {
+	it.each([
+		["/shop/about?page=2", "/shop/fr/about?page=2"],
+		["/shop", "/shop/fr"],
+		["/shop/en/about", "/shop/about"],
+	])("redirects %s to %s", async (url, expected) => {
+		vi.stubEnv("TSS_ROUTER_BASEPATH", "/shop");
+		const { response } = await visit({ url, headers: { cookie: "LOCALE=fr" } });
+
+		expect(response.headers.get("location")).toBe(expected);
+	});
+
+	it.each([
+		["/shop/fr/about", "fr"],
+		// Not in the app: "/shopping" only starts with the same letters.
+		["/shopping", "fr"],
+	])("shows %s in %s, without a redirect", async (url, locale) => {
+		vi.stubEnv("TSS_ROUTER_BASEPATH", "/shop");
+		const { next, response } = await visit({
+			url,
+			headers: { cookie: "LOCALE=fr" },
+		});
+
+		expect(response.status).toBe(200);
+		expect(next).toHaveBeenCalledExactlyOnceWith({ context: { locale } });
+	});
+});
+
 const offline = () => Promise.reject(new Error("offline"));
 
 /** Runs `getRouter` on a server. `context` is what the middleware gave to `next`. */

@@ -7,6 +7,7 @@ export default defineConfig({
 		environment: "happy-dom",
 		include: ["src/**/*.spec.{ts,tsx}"],
 		restoreMocks: true,
+		unstubEnvs: true,
 		setupFiles: ["tests/setup.ts"],
 	},
 });
