@@ -1,3 +1,4 @@
+import { memoize } from "../core/memoize.ts";
 import type { SelectPlural } from "./formats.types.ts";
 
 /**
@@ -24,23 +25,16 @@ import type { SelectPlural } from "./formats.types.ts";
  * @returns The function that chooses the case
  */
 export function createPluralSelect(locale: string): SelectPlural {
-	const rules = new Map<boolean, Intl.PluralRules>();
+	// "1 item" is cardinal, and "1st" is ordinal. Each has its own rules.
+	const rulesOf = memoize(
+		(ordinal: boolean) =>
+			new Intl.PluralRules(locale, { type: ordinal ? "ordinal" : "cardinal" }),
+	);
 
 	return (value, ordinal) => {
 		if (typeof Intl === "undefined" || !("PluralRules" in Intl)) return "other";
 
-		// "1 item" is cardinal, and "1st" is ordinal. Each has its own rules.
-		let rule = rules.get(ordinal);
-
-		// The first time: builds the rules, and keeps them.
-		if (!rule) {
-			rule = new Intl.PluralRules(locale, {
-				type: ordinal ? "ordinal" : "cardinal",
-			});
-			rules.set(ordinal, rule);
-		}
-
 		// 1 => "one"
-		return rule.select(value);
+		return rulesOf(ordinal).select(value);
 	};
 }

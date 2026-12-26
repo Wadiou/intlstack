@@ -1,9 +1,6 @@
-import {
-	type FormatSettings,
-	perLocale,
-	perTimeZone,
-} from "../config/per-locale.ts";
+import { type FormatSettings, perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
+import { memoize } from "../core/memoize.ts";
 import { createPluralSelect } from "../formats/plural.ts";
 import { localeFormats } from "../formatter/formatter.wiring.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
@@ -16,7 +13,6 @@ import { formatMessage } from "./formatting/format-message.ts";
 import { formatRich } from "./formatting/format-rich.ts";
 import type { MessageFormats } from "./formatting/formatting.types.ts";
 import { parseMessage } from "./parsing/parse-message.ts";
-import type { MessageNode } from "./parsing/parsing.types.ts";
 import { createTranslate } from "./translator/translate.ts";
 import type {
 	DefaultMessages,
@@ -31,31 +27,6 @@ import type {
 const syntax = /[{']/u;
 /** The same, when tags are read. */
 const richSyntax = /[{'<]/u;
-
-/**
- * Creates a parser that keeps what it parsed.
- *
- * @param tags - Whether it reads tags
- * @returns The parser
- */
-function createParser(
-	tags: boolean,
-): (message: string) => readonly MessageNode[] {
-	// message => its parts. Parsing is slow, so each message is parsed once.
-	const parsed = new Map<string, readonly MessageNode[]>();
-
-	return (message) => {
-		let nodes = parsed.get(message);
-
-		// The first time: parses it, and keeps it.
-		if (!nodes) {
-			nodes = parseMessage(message, { tags });
-			parsed.set(message, nodes);
-		}
-
-		return nodes;
-	};
-}
 
 /**
  * Joins the parser and the formats into writers for the messages of one locale.
@@ -84,11 +55,14 @@ export function createMessageWriters(
 	const formatsOf = localeFormats(options, locale);
 	const plural = createPluralSelect(locale);
 
-	// Two parsers, because "<b>" is plain text for the first, and a tag for the second.
-	const parse = createParser(false);
-	const parseRich = createParser(true);
+	// Parsing is slow, so each message is parsed once. There are two parsers: "<b>" is plain text for the first, and a
+	// tag for the second.
+	const parse = memoize((message: string) => parseMessage(message));
+	const parseRich = memoize((message: string) =>
+		parseMessage(message, { tags: true }),
+	);
 
-	return perTimeZone((timeZone) => {
+	return memoize((timeZone) => {
 		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
 
 		return {

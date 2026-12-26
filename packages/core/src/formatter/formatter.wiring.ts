@@ -1,5 +1,6 @@
-import { perLocale, perTimeZone } from "../config/per-locale.ts";
+import { perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
+import { memoize } from "../core/memoize.ts";
 import {
 	createDateFormat,
 	createDateRangeFormat,
@@ -44,7 +45,7 @@ export const localeFormats = /* @__PURE__ */ perLocale<
 	// The same in every time zone, so it is made once.
 	const number = createNumberFormat(locale, formats.number);
 
-	return perTimeZone((timeZone) => ({
+	return memoize((timeZone) => ({
 		number,
 		date: createDateFormat(locale, { timeZone, styles: formats.date }),
 		time: createTimeFormat(locale, { timeZone, styles: formats.time }),
@@ -58,7 +59,7 @@ const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
 		const list = createListFormat(locale, formats.list);
 		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
 
-		return perTimeZone((timeZone) => ({
+		return memoize((timeZone) => ({
 			list,
 			relativeTime,
 			dateRange: createDateRangeFormat(locale, {
