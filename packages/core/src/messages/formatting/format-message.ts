@@ -33,15 +33,20 @@ export function formatMessage(
 	count = 0,
 ): string {
 	let text = "";
+
 	for (const node of nodes) {
 		if (node.type === "select" || node.type === "plural") {
+			// Only the case that was chosen, with its own "#".
 			const chosen = chooseCase(node, values, formats, count);
 			text += formatMessage(chosen.nodes, values, formats, chosen.count);
 		} else if (node.type === "tag") {
+			// Plain text has no tags: "<b>Hi</b>" => "Hi"
 			text += formatMessage(node.nodes, values, formats, count);
 		} else {
+			// A text, a value, a number or a date.
 			text += formatLeaf(node, values, formats, count);
 		}
 	}
+
 	return text;
 }

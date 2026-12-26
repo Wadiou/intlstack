@@ -19,11 +19,17 @@ export function findMessage(
 	messages: Messages,
 	key: string,
 ): string | undefined {
+	// Starts with all the messages.
 	let found: Messages | string | undefined = messages;
+
+	// Then goes one name deeper each time: "cart.title" => "cart", then "title"
 	for (const part of key.split(".")) {
 		// Also stops at a function, which a name such as "constructor" finds on every object.
 		if (typeof found !== "object") return undefined;
+
 		found = found[part];
 	}
+
+	// A group, such as "cart", is not a message.
 	return typeof found === "string" ? found : undefined;
 }

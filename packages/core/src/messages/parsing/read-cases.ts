@@ -1,6 +1,7 @@
 import type { MessageCase, MessageNode } from "./parsing.types.ts";
 import type { Reader } from "./reader.ts";
 
+// Each pattern is sticky (`y`), so it only matches at the position of the reader.
 const spaces = /\s*/uy;
 const offset = /offset\s*:\s*/uy;
 const digits = /\d+/uy;
@@ -46,7 +47,11 @@ export function readName(reader: Reader): string {
  */
 export function readOffset(reader: Reader): number {
 	reader.take(spaces);
+
+	// Most plurals have no offset.
 	if (reader.take(offset) === "") return 0;
+
+	// "offset:1" => 1
 	return Number(reader.take(digits) || reader.fail("expected a number"));
 }
 
@@ -94,19 +99,30 @@ export function readCases(
 ): readonly MessageCase[] {
 	const cases: MessageCase[] = [];
 	reader.take(spaces);
+
+	// One case each time, such as "one {# item}", up to the "}" that closes the plural.
 	while (!reader.done() && reader.peek() !== "}") {
+		// "one" or "=0" in a plural, and any name in a select.
 		const key = inPlural ? readPluralKey(reader) : readName(reader);
+
 		if (cases.some((known) => known.key === key)) {
 			reader.fail(`repeated case "${key}"`);
 		}
+
+		// Its message, between braces: "{# item}"
 		reader.take(spaces);
 		reader.expect("{");
 		cases.push({ key, nodes: readNodes() });
 		reader.expect("}");
+
+		// The spaces before the next case.
 		reader.take(spaces);
 	}
+
+	// ICU requires "other", for the values without their own case.
 	if (!cases.some(({ key }) => key === "other")) {
 		reader.fail("missing the other case");
 	}
+
 	return cases;
 }

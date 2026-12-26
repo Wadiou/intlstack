@@ -57,9 +57,12 @@ export function createTranslate<Locale extends string, Key extends string>(
 	parts: TranslateParts<Locale>,
 ): Translate<Key> {
 	const { locale, chain, messages, namespace, writerOf } = parts;
+
+	// "items" => "cart.items", when the namespace is "cart"
 	const pathOf = (key: string) =>
 		namespace === undefined ? key : `${namespace}.${key}`;
 
+	// The first locale of the chain that has it: { locale: "en", message: "Shop" }
 	const find = (path: string) => {
 		for (const candidate of chain) {
 			const known: LoadedMessages<Locale>[Locale] = messages[candidate];
@@ -68,9 +71,12 @@ export function createTranslate<Locale extends string, Key extends string>(
 		}
 	};
 
+	// Calls `onError`, and returns the text of `onMissing`.
 	const report = (path: string, problem: unknown): string => {
 		const error = asIntlstackError(problem, path);
+
 		const context = { key: path, locale };
+
 		parts.onError(error, context);
 		return parts.onMissing({ ...context, error });
 	};
@@ -82,10 +88,14 @@ export function createTranslate<Locale extends string, Key extends string>(
 	): Result | { readonly instead: string } => {
 		const path = pathOf(key);
 		const found = find(path);
+
+		// No locale of the chain has it.
 		if (!found) {
 			const error = new IntlstackError("MISSING_MESSAGE", { detail: path });
 			return { instead: report(path, error) };
 		}
+
+		// It can still fail, such as when a value is missing.
 		try {
 			return write(writerOf(found.locale), found.message);
 		} catch (error) {
@@ -93,13 +103,19 @@ export function createTranslate<Locale extends string, Key extends string>(
 		}
 	};
 
+	// `t("title")`
 	const translate = (key: Key, values: Values = {}): string => {
 		const text = attempt(key, (writer, message) =>
 			writer.write(message, values),
 		);
+
 		return typeof text === "string" ? text : text.instead;
 	};
+
+	// `t.has("title")`
 	const has = (key: string): key is Key => find(pathOf(key)) !== undefined;
+
+	// `t.rich("title", { b: … })`
 	const rich = <T = never>(
 		key: Key,
 		values: RichValues<T> = {},
@@ -107,7 +123,9 @@ export function createTranslate<Locale extends string, Key extends string>(
 		const written = attempt(key, (writer, message) =>
 			writer.writeRich(message, values),
 		);
+
 		return "instead" in written ? [written.instead] : written;
 	};
+
 	return Object.assign(translate, { has, rich });
 }

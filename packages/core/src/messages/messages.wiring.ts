@@ -41,13 +41,18 @@ const richSyntax = /[{'<]/u;
 function createParser(
 	tags: boolean,
 ): (message: string) => readonly MessageNode[] {
+	// message => its parts. Parsing is slow, so each message is parsed once.
 	const parsed = new Map<string, readonly MessageNode[]>();
+
 	return (message) => {
 		let nodes = parsed.get(message);
+
+		// The first time: parses it, and keeps it.
 		if (!nodes) {
 			nodes = parseMessage(message, { tags });
 			parsed.set(message, nodes);
 		}
+
 		return nodes;
 	};
 }
@@ -78,16 +83,22 @@ export function createMessageWriters(
 ): (timeZone: string | undefined) => MessageWriter {
 	const formatsOf = localeFormats(options, locale);
 	const plural = createPluralSelect(locale);
+
+	// Two parsers, because "<b>" is plain text for the first, and a tag for the second.
 	const parse = createParser(false);
 	const parseRich = createParser(true);
 
 	return perTimeZone((timeZone) => {
 		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
+
 		return {
+			// Without "{" or an apostrophe, there is nothing to parse: "Shop" => "Shop"
 			write: (message, values) =>
 				syntax.test(message)
 					? formatMessage(parse(message), values, messageFormats)
 					: message,
+
+			// The same, but "<" counts too.
 			writeRich: (message, values) =>
 				richSyntax.test(message)
 					? formatRich(parseRich(message), values, messageFormats)
@@ -122,12 +133,17 @@ export function translatorFor<Locale extends string, Key extends string>(
 	options: UntypedOptions<Locale>,
 ): Translate<Key> {
 	const { config, locale, messages, namespace } = options;
+
+	// The one of the reader, or the one of the config.
 	const timeZone = readerTimeZone(config, options);
+
 	return createTranslate<Locale, Key>({
 		locale,
+		// ["fr-CA", "fr", "en"]
 		chain: fallbackChain(config, locale),
 		messages,
 		namespace,
+		// A message found in "en" is written with the plurals of "en", not those of "fr".
 		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
 		onError: options.onError ?? config.onError,
 		onMissing: config.onMissing,

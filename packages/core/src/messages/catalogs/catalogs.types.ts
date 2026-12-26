@@ -35,6 +35,14 @@ export type SameKeys<Source> = {
  * Whether TypeScript knows the keys of some messages.
  *
  * It does not when they were never loaded (`never`), or are only known when the app runs (`Messages`).
+ *
+ * **Example** (Known, never loaded, and only known later)
+ *
+ * ```ts
+ * type Known = HasKnownKeys<{ title: string }>; // => true
+ * type Never = HasKnownKeys<never>; // => false
+ * type Later = HasKnownKeys<Messages>; // => false
+ * ```
  */
 type HasKnownKeys<Source> = [Source] extends [never]
 	? false
@@ -46,6 +54,13 @@ type HasKnownKeys<Source> = [Source] extends [never]
  * Every key that leads to a text. A group adds its name and a dot to the keys inside it.
  *
  * With `keyof`, an error lists the keys. Without it, the error prints all the messages.
+ *
+ * **Example** (A message, and one in a group)
+ *
+ * ```ts
+ * type Keys = TextKeys<{ title: string; cart: { empty: string } }>;
+ * // => "title" | "cart.empty"
+ * ```
  */
 type TextKeys<Source> = keyof {
 	[
@@ -55,7 +70,16 @@ type TextKeys<Source> = keyof {
 	]: never;
 };
 
-/** The name of every group. A group inside another has the name of both, with a dot. */
+/**
+ * The name of every group. A group inside another has the name of both, with a dot.
+ *
+ * **Example** (A group inside a group)
+ *
+ * ```ts
+ * type Groups = GroupKeys<{ title: string; cart: { total: { label: string } } }>;
+ * // => "cart" | "cart.total"
+ * ```
+ */
 type GroupKeys<Source> = {
 	[Key in keyof Source & string]: Source[Key] extends string
 		? never
@@ -103,7 +127,16 @@ export type MessageKey<Source> =
 export type MessageGroup<Source> =
 	HasKnownKeys<Source> extends true ? GroupKeys<Source> : string;
 
-/** Follows a path one group at a time: `cart.total` is `total` in what `cart` holds. */
+/**
+ * Follows a path one group at a time: `cart.total` is `total` in what `cart` holds.
+ *
+ * **Example** (Two steps)
+ *
+ * ```ts
+ * type Total = GroupAt<{ cart: { total: { label: string } } }, "cart.total">;
+ * // => { label: string }
+ * ```
+ */
 type GroupAt<
 	Source,
 	Path extends string,

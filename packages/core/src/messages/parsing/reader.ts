@@ -52,16 +52,21 @@ export type Reader = {
  * @returns The reader
  */
 export function createReader(message: string): Reader {
+	// How many characters were read so far.
 	let position = 0;
 
+	// { detail: "expected a name at 4" }
 	const fail = (reason: string): never => {
 		throw new IntlstackError("INVALID_MESSAGE", {
 			detail: `${reason} at ${position}`,
 		});
 	};
+
+	// Reads a text only when it comes next.
 	const skip = (character: string): boolean => {
 		const found = message.startsWith(character, position);
 		if (found) position += character.length;
+
 		return found;
 	};
 
@@ -69,20 +74,27 @@ export function createReader(message: string): Reader {
 		done: () => position >= message.length,
 		peek: () => message.charAt(position),
 		sees: (text) => message.startsWith(text, position),
+
 		next: () => {
 			position += 1;
 			return message.charAt(position - 1);
 		},
+
 		skip,
+
+		// A sticky pattern starts at `lastIndex`, so it only matches at this position.
 		take: (pattern) => {
 			pattern.lastIndex = position;
 			const [found = ""] = pattern.exec(message) ?? [];
 			position += found.length;
+
 			return found;
 		},
+
 		expect: (character) => {
 			if (!skip(character)) fail(`expected "${character}"`);
 		},
+
 		fail,
 	};
 }

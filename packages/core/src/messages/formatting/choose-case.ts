@@ -22,10 +22,13 @@ function findCase(
 	cases: readonly MessageCase[],
 	...keys: readonly string[]
 ): Nodes {
+	// Such as "=3", then "few", then "other".
 	for (const key of [...keys, "other"]) {
 		const found = cases.find((option) => option.key === key);
 		if (found) return found.nodes;
 	}
+
+	// Not reached: a parsed message always has "other".
 	return [];
 }
 
@@ -73,12 +76,21 @@ export function chooseCase(
 	formats: MessageFormats,
 	count: number,
 ): Chosen {
+	// { who: "me" } => the case "me"
 	if (node.type === "select") {
 		const key = String(readValue(values, node.name));
 		return { nodes: findCase(node.cases, key), count };
 	}
+
+	// 3, for "{n, plural, offset:1 …}" with { n: 3 }
 	const value = readNumber(values, node.name);
+
+	// 2, which is 3 minus the offset. "#" shows it.
 	const shown = Number(value) - node.offset;
+
+	// "other", which is the category of 2 in English.
 	const category = formats.plural(shown, node.ordinal);
+
+	// The exact case "=3" comes before the category.
 	return { nodes: findCase(node.cases, `=${value}`, category), count: shown };
 }
