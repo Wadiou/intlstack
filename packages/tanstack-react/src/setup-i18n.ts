@@ -39,7 +39,7 @@ export type SetupI18nOptions = {
  * @param options - The router, i18n and routing
  * @param ready - Nothing is rendered until it resolves. Undefined to render at once
  */
-function connectRouter(
+export function connectRouter(
 	options: SetupI18nOptions,
 	ready: Promise<void> | undefined,
 ): void {

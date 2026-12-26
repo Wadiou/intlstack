@@ -1,9 +1,18 @@
 // @vitest-environment node
 import { defineRouting } from "@intlstack/routing";
+import { getGlobalStartContext } from "@tanstack/react-start";
 import { describe, expect, it, vi } from "vitest";
 
 import { config } from "../tests/app.ts";
+import { getRouter } from "../tests/get-router.ts";
+import type { MessageSource } from "./index.ts";
 import { i18nMiddleware } from "./start.ts";
+
+// Start only has a context while it answers a request.
+vi.mock(import("@tanstack/react-start"), async (load) => ({
+	...(await load()),
+	getGlobalStartContext: vi.fn<() => undefined>(),
+}));
 
 type Visit = {
 	readonly url: string;
@@ -117,5 +126,48 @@ describe(i18nMiddleware, () => {
 		});
 
 		expect(response).toBe(page);
+	});
+});
+
+const offline = () => Promise.reject(new Error("offline"));
+
+/** Runs `getRouter` on a server. `context` is what the middleware gave to `next`. */
+function getServerRouter(
+	context: { readonly locale?: string },
+	french?: MessageSource,
+) {
+	vi.mocked(getGlobalStartContext).mockReturnValue(context as never);
+	return getRouter({ french, isServer: true });
+}
+
+describe("setupI18n on a server", () => {
+	it("starts in the locale of the request, with its messages", async () => {
+		const { i18n, router } = await getServerRouter({ locale: "fr" });
+
+		expect(i18n.t("title")).toBe("Boutique");
+		expect(router.buildLocation({ to: "/" }).publicHref).toBe("/fr");
+	});
+
+	it("sends the locale to the browser, next to the data of the app", async () => {
+		const { router } = await getServerRouter({ locale: "fr" });
+
+		await expect(router.options.dehydrate?.()).resolves.toStrictEqual({
+			app: { cart: 1 },
+			locale: "fr",
+		});
+	});
+
+	it("fails when the messages do not load, and does not show another locale", async () => {
+		vi.spyOn(console, "error").mockReturnValue();
+
+		await expect(getServerRouter({ locale: "fr" }, offline)).rejects.toThrow(
+			"LOAD_FAILED: fr",
+		);
+	});
+
+	it("says what to add when the middleware is missing", async () => {
+		await expect(getServerRouter({})).rejects.toThrow(
+			"NO_MIDDLEWARE: i18nMiddleware",
+		);
 	});
 });

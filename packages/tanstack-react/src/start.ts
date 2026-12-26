@@ -1,5 +1,9 @@
+import { IntlstackError, type RegisteredLocale } from "@intlstack/react";
 import type { Routing } from "@intlstack/routing";
-import { createMiddleware } from "@tanstack/react-start";
+import { createMiddleware, getGlobalStartContext } from "@tanstack/react-start";
+
+import { syncLocale } from "./client-locale.ts";
+import { connectRouter, type SetupI18nOptions } from "./setup-i18n.ts";
 
 /**
  * Adds cookies to a response, and keeps the ones it has.
@@ -92,4 +96,117 @@ export function i18nMiddleware<Locale extends string>(
 		// Otherwise the same response is sent, with "LOCALE=fr" added.
 		return { ...result, response: addCookies(result.response, cookies) };
 	});
+}
+
+/**
+ * What the server puts in the HTML for the browser. TanStack calls this "dehydrate", and reading it "hydrate".
+ *
+ * **Example** (A French page, in an app with its own data)
+ *
+ * ```ts
+ * const data: HydrationData = { app: { cart: 1 }, locale: "fr" };
+ * ```
+ *
+ * @internal
+ */
+type HydrationData = {
+	/** What the `dehydrate` option of the app returned, if it has one. */
+	readonly app: unknown;
+	/** The locale of the page. */
+	readonly locale: RegisteredLocale;
+};
+
+/**
+ * Gives the locale that `i18nMiddleware` found for this request. Server only.
+ *
+ * **Example** (The request is `/fr/about`)
+ *
+ * ```ts
+ * getRequestLocale(); // => "fr"
+ * ```
+ *
+ * @internal
+ * @returns The locale of the request
+ * @throws `NO_MIDDLEWARE` when `i18nMiddleware` is not in `requestMiddleware`
+ */
+function getRequestLocale(): RegisteredLocale {
+	// { locale: "fr" }, which `i18nMiddleware` gave to `next`. Start keeps one for each request.
+	const context = getGlobalStartContext() as
+		| { readonly locale?: RegisteredLocale }
+		| undefined;
+
+	// The middleware is missing. Without this error, each page would be in the default locale, and "/fr/about" would
+	// redirect to "/about" and back, forever.
+	if (context?.locale === undefined) {
+		throw new IntlstackError("NO_MIDDLEWARE", { detail: "i18nMiddleware" });
+	}
+
+	return context.locale;
+}
+
+/**
+ * Adds i18n to the router of a TanStack Start app. Call it in `getRouter`, and wait for it.
+ *
+ * **Details**
+ *
+ * The server renders in the locale that `i18nMiddleware` found, and the browser starts in the same one. After that, it
+ * works like the `setupI18n` of an app without Start.
+ *
+ * **Example** (In `src/router.tsx`)
+ *
+ * ```ts
+ * export async function getRouter() {
+ * 	const router = createRouter({ routeTree });
+ * 	// Inside `getRouter`, so two readers never share one.
+ * 	const i18n = createI18n({ config, messages });
+ *
+ * 	await setupI18n({ router, i18n, routing });
+ * 	return router;
+ * }
+ * ```
+ *
+ * @param options - The router, i18n and routing
+ * @returns Resolves when the messages of the request are loaded
+ * @throws On a server: `NO_MIDDLEWARE`, or `LOAD_FAILED` when the messages do not load
+ */
+export async function setupI18n(options: SetupI18nOptions): Promise<void> {
+	const { i18n, router } = options;
+
+	// The options that the app gave to `createRouter`, if any. Ours call them too, so its own data still works.
+	const { dehydrate, hydrate } = router.options;
+
+	// 1. Adds the locale to links, and `I18nProvider` around the router. `undefined`: there is nothing to wait for,
+	// because the locale is known before the first render.
+	connectRouter(options, undefined);
+
+	// `getRouter` runs on the server for each request, and once in the browser.
+	if (router.isServer) {
+		// 2. On the server: loads the messages of the request, so the HTML is already in "fr".
+		const locale = getRequestLocale();
+		await i18n.setLocale(locale);
+
+		// When the download fails, i18n stays in "en", and `onError` was called. An English page at "/fr/about" would
+		// redirect forever, so the request fails.
+		if (i18n.locale !== locale) {
+			throw new IntlstackError("LOAD_FAILED", { detail: locale });
+		}
+
+		// 3. TanStack calls this when the page is rendered, and puts the result in the HTML: { app: …, locale: "fr" }
+		router.options.dehydrate = async (): Promise<HydrationData> => ({
+			app: await dehydrate?.(),
+			locale: i18n.locale,
+		});
+
+		return;
+	}
+
+	// 4. In the browser: TanStack calls this with the same data, before the first render. So React starts with the
+	// texts that are already in the HTML.
+	router.options.hydrate = async ({ app, locale }: HydrationData) => {
+		await i18n.setLocale(locale);
+		await hydrate?.(app);
+
+		// 5. After that, each `setLocale` updates the URL and saves the locale.
+		syncLocale(options);
+	};
 }
