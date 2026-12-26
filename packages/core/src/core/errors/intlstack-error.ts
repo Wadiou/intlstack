@@ -23,9 +23,12 @@ export class IntlstackError extends Error {
 	declare readonly cause?: unknown;
 
 	constructor(code: ErrorCode, { detail, cause }: ErrorDetails = {}) {
+		// "DUPLICATE_LOCALE: fr", or only the code.
 		super(detail === undefined ? code : `${code}: ${detail}`);
+
 		this.name = "IntlstackError";
 		this.code = code;
+
 		// Set by hand, because not every JavaScript engine reads the `cause` option of `Error`.
 		if (cause !== undefined) this.cause = cause;
 	}
