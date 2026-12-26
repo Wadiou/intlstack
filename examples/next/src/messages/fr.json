@@ -1,0 +1,14 @@
+{
+	"home": {
+		"title": "Épicerie du coin",
+		"text": "Du pain frais et du café, chaque matin."
+	},
+	"about": {
+		"title": "À propos",
+		"text": "Ouvert depuis le {opened}."
+	},
+	"cart": {
+		"count": "{count, plural, =0 {Votre panier est vide} one {# article} other {# articles}}",
+		"add": "Ajouter"
+	}
+}
