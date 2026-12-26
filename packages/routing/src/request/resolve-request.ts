@@ -73,7 +73,7 @@ export async function resolveRequest<Locale extends string>(
 	},
 ): Promise<ResolvedRequest<Locale>> {
 	const { config, findLocale, persist, urls } = tools;
-	const { locale, path, rest } = urls.delocalize(request.url);
+	const { canHaveLocale, locale, path, rest } = urls.delocalize(request.url);
 
 	// The language is only needed to answer, so nothing is saved, and the reader is sent nowhere:
 	// - An image, a fetch or a form. Nobody opened a page.
@@ -83,7 +83,13 @@ export async function resolveRequest<Locale extends string>(
 		!isPageRequest(request) || (isAhead && locale !== undefined);
 	if (isOnlyAnswered) {
 		const found = await findLocale(locale);
-		return { ...found, path: path + rest, redirect: undefined, cookies: [] };
+		return {
+			...found,
+			path: path + rest,
+			redirect: undefined,
+			cookies: [],
+			isIgnored: !canHaveLocale,
+		};
 	}
 
 	// ["LOCALE=en; Path=/; …"], when the language of the URL is saved.

@@ -235,3 +235,25 @@ describe("a crafted URL", () => {
 		},
 	);
 });
+
+describe("ignored paths", () => {
+	const { server } = defineRouting({
+		config: defineConfig({ locales: ["en", "fr"], defaultLocale: "en" }),
+		ignore: ["/api"],
+	});
+
+	it.each([
+		["/api/users", true],
+		["/fr/api/users", true],
+		["/about", false],
+		["/fr/about", false],
+	])("says whether %s is ignored: %s", async (url, isIgnored) => {
+		const page = { method: "GET", url };
+		const opened = new Headers({ "sec-fetch-dest": "document" });
+		const fetched = new Headers({ "sec-fetch-dest": "empty" });
+		for (const headers of [opened, fetched]) {
+			const answer = await server.resolveRequest({ ...page, headers });
+			expect(answer.isIgnored).toBe(isIgnored);
+		}
+	});
+});
