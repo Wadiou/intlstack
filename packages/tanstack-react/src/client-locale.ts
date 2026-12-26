@@ -1,7 +1,7 @@
 import type { RouterHistory } from "@tanstack/react-router";
 
 import type { SetupI18nOptions } from "./setup-i18n.ts";
-import { getCurrentUrl, replaceCurrentUrl } from "./utils.ts";
+import { getCurrentUrl, refreshLinks, replaceCurrentUrl } from "./utils.ts";
 
 /**
  * Puts the current locale in the current URL, when it has another one.
@@ -98,13 +98,8 @@ export function syncLocale(options: SetupI18nOptions): void {
 		if (locale === lastLocale) return;
 		lastLocale = locale;
 
-		// TanStack caches the URL of each link, such as "/about". A new `rewrite` object clears that cache, so they become
-		// "/fr/about".
-		const { options: routerOptions } = router;
-		router.update({
-			...routerOptions,
-			rewrite: { ...routerOptions.rewrite },
-		});
+		// "/about" => "/fr/about"
+		refreshLinks(router);
 
 		// "/about?page=2" => "/fr/about?page=2"
 		localizeCurrentUrl(options);

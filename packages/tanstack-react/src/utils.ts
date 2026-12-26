@@ -203,3 +203,22 @@ export function copySlash(path: string, from: string): string {
 	const hasSlash = from !== "/" && from.endsWith("/");
 	return trimSlash(path) + (hasSlash ? "/" : "");
 }
+
+/**
+ * Makes TanStack write the URL of each link again, after the locale changed.
+ *
+ * **Example** (The locale changed from `en` to `fr`)
+ *
+ * ```ts
+ * refreshLinks(router); // <Link to="/about"> goes to "/fr/about", and no longer to "/about"
+ * ```
+ *
+ * @internal
+ * @param router - The TanStack router
+ */
+export function refreshLinks(router: AnyRouter): void {
+	const { options } = router;
+
+	// TanStack caches these URLs. A new `rewrite` object clears that cache.
+	router.update({ ...options, rewrite: { ...options.rewrite } });
+}
