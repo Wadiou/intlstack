@@ -38,7 +38,7 @@ export type ResolvedUrl<Locale extends string = string> =
  * ```ts
  * const tools: ResolveTools<"en" | "fr"> = {
  * 	urls,
- * 	detectLocale: async () => ({ locale: "fr", from: "persist", suggested: undefined }),
+ * 	findLocale: (url) => findLocale(settings, { url, ...clientSources(places) }),
  * 	saveLocale: (locale) => saveClientLocale(config, [cookie()], locale),
  * };
  * ```
@@ -49,8 +49,10 @@ export type ResolvedUrl<Locale extends string = string> =
 export type ResolveTools<Locale extends string> = {
 	/** Puts a language in a URL, and takes it out. */
 	readonly urls: LocalizedUrls<Locale>;
-	/** Finds the language that the reader has without the URL. */
-	readonly detectLocale: () => Promise<FoundLocale<Locale>>;
+	/** Finds the language of the reader. Takes the one of the URL, or undefined to know what they get without it. */
+	readonly findLocale: (
+		url: Locale | undefined,
+	) => Promise<FoundLocale<Locale>>;
 	/** Saves a language, and tells whether every place did. */
 	readonly saveLocale: (locale: Locale) => Promise<boolean>;
 };
@@ -90,7 +92,7 @@ export async function resolveUrl<Locale extends string>(
 	opened: string | UrlParts,
 	tools: ResolveTools<Locale>,
 ): Promise<ResolvedUrl<Locale>> {
-	const { detectLocale, saveLocale, urls } = tools;
+	const { findLocale, saveLocale, urls } = tools;
 
 	// The comments follow one reader. English is the default language, and has no prefix. The reader saved French
 	// before, and now opens "/en/about?page=2".
@@ -110,20 +112,21 @@ export async function resolveUrl<Locale extends string>(
 		return isSamePath(target, url.pathname) ? undefined : target + url.rest;
 	};
 
-	// Which language would they get without the one in the URL? { locale: "fr", from: "persist" }
-	const detected = await detectLocale();
+	// { locale: "en", from: "url" }: the URL comes before the French they saved.
+	const found = await findLocale(url.locale);
+	const { locale } = found;
 
 	// Case 1: no language in the URL, such as "/about". Our reader has "en", so this is skipped.
 	// "/about" goes to "/fr/about". Nothing to save: the language comes from what is saved, or is only a guess.
-	if (url.locale === undefined) {
-		return { ...detected, path, redirect: redirectFor(detected.locale) };
+	if (found.from !== "url") {
+		return { ...found, path, redirect: redirectFor(locale) };
 	}
 
-	// Case 2: a language in the URL. It wins, so our reader gets "en", and not the French they saved.
-	const { locale } = url;
+	// Case 2: a language in the URL. Which one would they get without it? { locale: "fr", from: "persist" }
+	const usual = await findLocale(undefined);
 
 	// Step 1: save English, unless they would get it anyway. Here, they would get French, so it is saved.
-	const isKnown = detected.locale === locale;
+	const isKnown = usual.locale === locale;
 	const isSaved = isKnown || (await saveLocale(locale));
 
 	// Step 2: the right URL. "/about?page=2", because English has no prefix.
@@ -136,14 +139,13 @@ export async function resolveUrl<Locale extends string>(
 	// - They already did, before the URL said so.
 	// - English was saved, and replaced another saved language. So we know that saving works for them.
 	// If nothing was saved before, their browser may refuse cookies. Then "/about" could lead back to French.
-	const keepsLocale = isKnown || (isSaved && detected.from === "persist");
+	const keepsLocale = isKnown || (isSaved && usual.from === "persist");
 
 	return {
-		locale,
-		from: "url",
+		...found,
 		// "/en/about" in the default language, and nothing was chosen: another language can still be offered.
 		// "/ar/about" was opened in Arabic, so nothing is.
-		suggested: isKnown ? detected.suggested : undefined,
+		suggested: isKnown ? usual.suggested : undefined,
 		path,
 		// Our reader goes to "/about?page=2". Without step 3, they stay on "/en/about", so they can read English.
 		redirect: losesLocale && !keepsLocale ? undefined : redirect,

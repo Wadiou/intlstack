@@ -6,7 +6,7 @@ import type {
 } from "./locale.types.ts";
 
 /**
- * What to ask for the language, in order.
+ * What to ask for the language when the URL has none.
  *
  * **Example** (A reader who saved French, on a browser in English)
  *

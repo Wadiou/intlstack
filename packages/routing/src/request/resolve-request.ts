@@ -58,7 +58,7 @@ export type ResolvedRequest<Locale extends string = string> =
  * @param tools.config - Its config
  * @param tools.persist - The places that keep a language
  * @param tools.urls - Puts a language in a URL, and takes it out
- * @param tools.detectLocale - Finds the language that a request has without its URL
+ * @param tools.findLocale - Finds the language of the request, from the one of its URL
  * @returns The language, the page, the redirect, and the cookies
  */
 export async function resolveRequest<Locale extends string>(
@@ -67,10 +67,12 @@ export async function resolveRequest<Locale extends string>(
 		readonly config: Config<Locale>;
 		readonly persist: readonly Persist[];
 		readonly urls: LocalizedUrls<Locale>;
-		readonly detectLocale: () => Promise<FoundLocale<Locale>>;
+		readonly findLocale: (
+			url: Locale | undefined,
+		) => Promise<FoundLocale<Locale>>;
 	},
 ): Promise<ResolvedRequest<Locale>> {
-	const { config, detectLocale, persist, urls } = tools;
+	const { config, findLocale, persist, urls } = tools;
 	const { locale, path, rest } = urls.delocalize(request.url);
 
 	// The language is only needed to answer, so nothing is saved, and the reader is sent nowhere:
@@ -80,11 +82,7 @@ export async function resolveRequest<Locale extends string>(
 	const isOnlyAnswered =
 		!isPageRequest(request) || (isAhead && locale !== undefined);
 	if (isOnlyAnswered) {
-		// The language of the URL wins, and then no database is asked.
-		const found =
-			locale === undefined
-				? await detectLocale()
-				: ({ locale, from: "url", suggested: undefined } as const);
+		const found = await findLocale(locale);
 		return { ...found, path: path + rest, redirect: undefined, cookies: [] };
 	}
 
@@ -92,7 +90,7 @@ export async function resolveRequest<Locale extends string>(
 	let cookies: readonly string[] = [];
 	const resolved = await resolveUrl(request.url, {
 		urls,
-		detectLocale,
+		findLocale,
 		saveLocale: async (chosen) => {
 			const saved = await saveServerLocale(config, persist, chosen, request);
 			({ cookies } = saved);

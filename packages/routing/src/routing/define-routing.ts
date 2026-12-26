@@ -3,7 +3,7 @@ import { IntlstackError } from "intlstack";
 import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
-import { detectLocale } from "../locale/detect-locale.ts";
+import { findLocale } from "../locale/find-locale.ts";
 import { saveClientLocale } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
@@ -83,14 +83,10 @@ export function defineRouting<Locale extends string>(
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
 		server: {
-			findLocale: async (request) => {
-				// The URL wins. The cookie and the browser are only asked when it has no language.
-				const { locale, path } = urls.delocalize(request.url);
-				if (locale !== undefined) {
-					return { locale, from: "url", suggested: undefined };
-				}
+			findLocale: (request) => {
+				const { locale: url, path } = urls.delocalize(request.url);
 				const forPath = settingsFor(path);
-				return detectLocale(forPath, serverSources(forPath, request));
+				return findLocale(forPath, { url, ...serverSources(forPath, request) });
 			},
 			resolveRequest: (request) => {
 				const forPath = settingsFor(urls.delocalize(request.url).path);
@@ -98,26 +94,24 @@ export function defineRouting<Locale extends string>(
 					config,
 					persist: forPath.persist,
 					urls,
-					detectLocale: () =>
-						detectLocale(forPath, serverSources(forPath, request)),
+					findLocale: (url) =>
+						findLocale(forPath, { url, ...serverSources(forPath, request) }),
 				});
 			},
 		},
 		client: {
-			findLocale: async (url) => {
+			findLocale: (opened) => {
 				// The same order as on the server. Only what is read changes.
-				const { locale, path } = urls.delocalize(url);
-				if (locale !== undefined) {
-					return { locale, from: "url", suggested: undefined };
-				}
+				const { locale: url, path } = urls.delocalize(opened);
 				const forPath = settingsFor(path);
-				return detectLocale(forPath, clientSources(forPath));
+				return findLocale(forPath, { url, ...clientSources(forPath) });
 			},
-			resolveUrl: (url) => {
-				const forPath = settingsFor(urls.delocalize(url).path);
-				return resolveUrl(url, {
+			resolveUrl: (opened) => {
+				const forPath = settingsFor(urls.delocalize(opened).path);
+				return resolveUrl(opened, {
 					urls,
-					detectLocale: () => detectLocale(forPath, clientSources(forPath)),
+					findLocale: (url) =>
+						findLocale(forPath, { url, ...clientSources(forPath) }),
 					saveLocale: (locale) =>
 						saveClientLocale(config, forPath.persist, locale),
 				});

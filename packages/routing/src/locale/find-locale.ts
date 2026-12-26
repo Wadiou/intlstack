@@ -5,17 +5,25 @@ import type { FirstVisit, FoundLocale } from "./locale.types.ts";
 import type { Sources } from "./sources.ts";
 
 /**
- * Finds the language of a reader when the URL has none. The same on a server and in a browser.
+ * Finds the language of a reader. This is the only place that knows the order, on a server and in a browser:
  *
- * **Example** (A saved language, before a guess)
+ * 1. the URL
+ * 2. the language the reader chose before
+ * 3. a guess
+ * 4. the default language
+ *
+ * **Example** (French is saved, and the browser is in English)
  *
  * ```ts
  * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
  * const closestLocale = createClosestLocale(config.locales);
- * const sources = { persist: [() => "fr"], infer: [() => ["en"]] };
+ * const settings = { config, closestLocale, firstVisit: "redirect" };
+ * const saved = { persist: [() => "fr"], infer: [() => ["en"]] };
  *
- * await detectLocale({ config, closestLocale, firstVisit: "redirect" }, sources);
- * // => { locale: "fr", from: "persist", suggested: undefined }
+ * // "/en/about" is opened: the URL wins.
+ * await findLocale(settings, { url: "en", ...saved }); // => { locale: "en", from: "url", suggested: undefined }
+ * // "/about" is opened: the saved one wins.
+ * await findLocale(settings, { url: undefined, ...saved }); // => { locale: "fr", from: "persist", suggested: undefined }
  * ```
  *
  * @internal
@@ -23,21 +31,27 @@ import type { Sources } from "./sources.ts";
  * @param settings.config - Config of the app
  * @param settings.closestLocale - Finds the locale that suits a guess
  * @param settings.firstVisit - What a guess does
- * @param sources - What to ask, in order
+ * @param sources - The language of the URL, if any, and what to ask after it
  * @returns The first language found, or the default one
  */
-export async function detectLocale<Locale extends string>(
+export async function findLocale<Locale extends string>(
 	settings: {
 		readonly config: Config<Locale>;
 		readonly closestLocale: (wanted: readonly string[]) => Locale | undefined;
 		readonly firstVisit: FirstVisit;
 	},
-	sources: Sources,
+	sources: Sources & { readonly url: Locale | undefined },
 ): Promise<FoundLocale<Locale>> {
 	const { config, closestLocale, firstVisit } = settings;
 	const { defaultLocale } = config;
 
-	// Step 1: a language the reader chose before. Each place is asked in order, and the first good answer wins.
+	// Step 1: the language of the URL, such as "en" in "/en/about". The reader opened exactly this page, so it wins, and
+	// no place is asked.
+	if (sources.url !== undefined) {
+		return { locale: sources.url, from: "url", suggested: undefined };
+	}
+
+	// Step 2: a language the reader chose before. Each place is asked in order, and the first good answer wins.
 	for (const read of sources.persist) {
 		// "fr" from the cookie "LOCALE=fr", or undefined when there is none, or when the place fails.
 		const saved = await attempt(config, "PERSIST_FAILED", read);
@@ -47,7 +61,7 @@ export async function detectLocale<Locale extends string>(
 		}
 	}
 
-	// Step 2: a guess. The reader has not chosen, so the browser is asked.
+	// Step 3: a guess. The reader has not chosen, so the browser is asked.
 	for (const read of sources.infer) {
 		// ["fr-CA", "en"] from the browser. A guess of the app can also be one text, such as "fr".
 		const wanted = await attempt(config, "INFER_FAILED", read);
@@ -62,6 +76,6 @@ export async function detectLocale<Locale extends string>(
 			: { locale, from: "infer", suggested: undefined };
 	}
 
-	// Step 3: nothing was found.
+	// Step 4: nothing was found.
 	return { locale: defaultLocale, from: "default", suggested: undefined };
 }
