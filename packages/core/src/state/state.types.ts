@@ -12,7 +12,7 @@ import type {
 } from "../messages/translator/translator.types.ts";
 
 /**
- * The messages of a language, or a function that downloads them.
+ * The messages of a locale, or a function that downloads them.
  *
  * **Details**
  *
@@ -29,7 +29,7 @@ import type {
 export type MessageSource = Messages | (() => Promise<Messages>);
 
 /**
- * The messages of an app, by language. A language that is left out falls back to another.
+ * The messages of an app, by locale. A locale that is left out falls back to another.
  *
  * **Example** (English is there, and French is downloaded)
  *
@@ -40,7 +40,7 @@ export type MessageSource = Messages | (() => Promise<Messages>);
  * };
  * ```
  *
- * @template Locale - Languages of the app
+ * @template Locale - Locales of the app
  */
 export type MessageSources<Locale extends string> = Readonly<
 	Partial<Record<Locale, MessageSource>>
@@ -67,9 +67,9 @@ export type MessagesFrom<Source> = Source extends () => Promise<infer File>
 	: Source;
 
 /**
- * The messages of the default language, which type the keys of an app.
+ * The messages of the default locale, which type the keys of an app.
  *
- * **Example** (English is the default language, and is downloaded)
+ * **Example** (English is the default locale, and is downloaded)
  *
  * ```ts
  * type Source = SourceFrom<
@@ -83,7 +83,16 @@ export type SourceFrom<Default extends string, Sources> = MessagesFrom<
 	DefaultMessages<Default, Sources>
 >;
 
-/** Refuses messages of a language that is not in the config. */
+/**
+ * Makes messages of a locale that is not in the config a type error.
+ *
+ * **Example** (`de` is not in the config)
+ *
+ * ```ts
+ * type Refused = OnlyLocales<"en" | "fr", { en: Messages; de: Messages }>;
+ * // => { readonly de: never }
+ * ```
+ */
 type OnlyLocales<Locale extends string, Sources> = Readonly<
 	Record<Exclude<keyof Sources, Locale>, never>
 >;
@@ -91,7 +100,7 @@ type OnlyLocales<Locale extends string, Sources> = Readonly<
 /**
  * What `createI18n` needs.
  *
- * **Example** (Starting in the language of a request)
+ * **Example** (Starting in the locale of a request)
  *
  * ```ts
  * const i18n = createI18n({
@@ -103,9 +112,9 @@ type OnlyLocales<Locale extends string, Sources> = Readonly<
  * i18n.locale; // => "fr"
  * ```
  *
- * @template Locale - Languages of the config
- * @template Default - Default language of the config, whose messages type the keys
- * @template Sources - Messages, or how to download them, by language
+ * @template Locale - Locales of the config
+ * @template Default - Default locale of the config, whose messages type the keys
+ * @template Sources - Messages, or how to download them, by locale
  * @template AppFormats - Styles of the config
  */
 export type I18nOptions<
@@ -116,16 +125,16 @@ export type I18nOptions<
 > = {
 	/** The config of the app. */
 	readonly config: Config<Locale, Default, AppFormats>;
-	/** The messages of each language, or a function that downloads them. */
+	/** The messages of each locale, or a function that downloads them. */
 	readonly messages: Sources & OnlyLocales<Locale, Sources>;
 	/** Language to start in. It can be any string, such as one from a request. The default one when it is left out. */
 	readonly locale?: string | undefined;
 };
 
 /**
- * The language of an app at one moment, for adapters. It never changes: a change makes a new one.
+ * The locale of an app at one moment, for adapters. It never changes: a change makes a new one.
  *
- * **Example** (What an adapter shows while a language is on its way)
+ * **Example** (What an adapter shows while a locale is on its way)
  *
  * ```ts
  * function status({ locale, pending }: Snapshot): string {
@@ -133,30 +142,30 @@ export type I18nOptions<
  * }
  * ```
  *
- * @template Locale - Languages of the app
+ * @template Locale - Locales of the app
  * @template Key - Keys of its messages
  */
 export type Snapshot<
 	Locale extends string = string,
 	Key extends string = string,
 > = {
-	/** The current language. */
+	/** The current locale. */
 	readonly locale: Locale;
-	/** The language that is being downloaded, or undefined. */
+	/** The locale that is being downloaded, or undefined. */
 	readonly pending: Locale | undefined;
-	/** Gives the texts in the current language. */
+	/** Gives the texts in the current locale. */
 	readonly t: Translate<Key>;
 };
 
 /**
- * The language of an app, its texts, and how to change it. `createI18n` makes it.
+ * The locale of an app, its texts, and how to change it. `createI18n` makes it.
  *
  * **Details**
  *
  * An app needs `t`, `locale`, `pending` and `setLocale`. The other two are for adapters, which connect a framework to
  * it: they have the shape that `useSyncExternalStore` of React expects.
  *
- * **Example** (Changing the language, and an adapter that listens)
+ * **Example** (Changing the locale, and an adapter that listens)
  *
  * ```ts
  * const i18n: I18n<"en" | "fr"> = createI18n({
@@ -171,8 +180,8 @@ export type Snapshot<
  * stop();
  * ```
  *
- * @template Locale - Languages of the app
- * @template Source - Messages of its default language, which type the keys
+ * @template Locale - Locales of the app
+ * @template Source - Messages of its default locale, which type the keys
  * @template AppFormats - Styles of the app, with their names
  */
 export type I18n<
@@ -183,29 +192,29 @@ export type I18n<
 	/** The config of the app. */
 	readonly config: Config<Locale, Locale, AppFormats>;
 	/**
-	 * Gives the texts in the current language.
+	 * Gives the texts in the current locale.
 	 *
-	 * Call it as `i18n.t(...)`. A `t` that was taken out of `i18n` keeps the language of that moment.
+	 * Call it as `i18n.t(...)`. A `t` that was taken out of `i18n` keeps the locale of that moment.
 	 */
 	readonly t: Translate<MessageKey<Source>>;
-	/** The current language. */
+	/** The current locale. */
 	readonly locale: Locale;
-	/** The language that is being downloaded, or undefined. */
+	/** The locale that is being downloaded, or undefined. */
 	readonly pending: Locale | undefined;
 	/**
-	 * Changes the language, and downloads it first when needed. The last call wins.
+	 * Changes the locale, and downloads it first when needed. The last call wins.
 	 *
-	 * The promise ends when the download does. It never fails: a problem goes to `onError`, and the language stays.
+	 * The promise ends when the download does. It never fails: a problem goes to `onError`, and the locale stays.
 	 */
 	readonly setLocale: (locale: Locale) => Promise<void>;
 	/** For adapters: calls a listener after each change. Gives the function that stops it. */
 	readonly subscribe: (listener: () => void) => () => void;
-	/** For adapters: the language now, as the same object until something changes. */
+	/** For adapters: the locale now, as the same object until something changes. */
 	readonly getSnapshot: () => Snapshot<Locale, MessageKey<Source>>;
 };
 
 /**
- * What an app tells TypeScript about itself, so the hooks know its keys, languages and styles.
+ * What an app tells TypeScript about itself, so the hooks know its keys, locales and styles.
  *
  * **Example** (Once, in the file that makes the state)
  *
@@ -223,12 +232,12 @@ export type I18n<
 export interface Register {}
 
 /**
- * The state an app registered, or one with any keys and languages. For adapters.
+ * The state an app registered, or one with any keys and locales. For adapters.
  *
  * **Example** (A hook that gives the state of any app)
  *
  * ```ts
- * function languages(i18n: RegisteredI18n): readonly string[] {
+ * function locales(i18n: RegisteredI18n): readonly string[] {
  * 	return i18n.config.locales;
  * }
  * ```
@@ -240,7 +249,7 @@ export type RegisteredI18n = Register extends {
 	: I18n;
 
 /**
- * The languages of the registered app. For adapters.
+ * The locales of the registered app. For adapters.
  *
  * **Example** (An app in English and French)
  *
