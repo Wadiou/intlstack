@@ -3,69 +3,77 @@ import type { AnyRouter } from "@tanstack/react-router";
 import type { I18nSetup } from "./setup-i18n.ts";
 
 /**
- * Gives the folder of the app in its site, which is the `basepath` of TanStack.
+ * Gives the `basepath` of the router, ready to put before a URL.
  *
- * @param router - The router of the app
- * @returns `/shop`, or nothing when the app is the whole site
+ * **Example** (With and without a `basepath`)
+ *
+ * ```ts
+ * getBasepath(createRouter({ routeTree })); // => "", the default
+ * getBasepath(createRouter({ routeTree, basepath: "/shop" })); // => "/shop"
+ * getBasepath(createRouter({ routeTree, basepath: "shop/" })); // => "/shop"
+ * ```
+ *
+ * @internal
+ * @param router - The TanStack router
+ * @returns The `basepath`, or `""` when there is none
  */
-function folderOf(router: AnyRouter): string {
-	// "shop", "/shop" and "/shop/" are the same for TanStack.
+function getBasepath(router: AnyRouter): string {
+	// "/shop/" => "shop", and the default "/" => ""
 	const name = router.basepath.replace(/^\//u, "").replace(/\/$/u, "");
+	// "shop" => "/shop"
 	return name === "" ? "" : `/${name}`;
 }
 
 /**
- * Reads the URL in the address bar, without the folder of the app.
+ * Reads the current URL, without the `basepath`.
  *
- * **Example** (An app in `/shop`, at `/shop/fr/about?page=2`)
+ * **Example** (`basepath` is `/shop`)
  *
  * ```ts
- * readUrl(router); // => "/fr/about?page=2"
+ * readUrl(router); // "/shop/fr/about?page=2" => "/fr/about?page=2"
+ * readUrl(router); // "/shop" => "/"
  * ```
  *
  * @internal
- * @param router - The router of the app
- * @returns The URL, as routing reads it
+ * @param router - The TanStack router
+ * @returns The locale, path, query and hash
  */
 function readUrl(router: AnyRouter): string {
-	const folder = folderOf(router);
+	// "/shop"
+	const basepath = getBasepath(router);
+	// "/shop/fr/about?page=2"
 	const { href } = router.history.location;
-	return href.startsWith(folder) ? href.slice(folder.length) || "/" : href;
+	// "/fr/about?page=2"
+	return href.startsWith(basepath) ? href.slice(basepath.length) || "/" : href;
 }
 
 /**
- * Shows the same page with the URL of the language, without a new entry for the back button.
+ * Changes the current URL, without a reload or a new history entry. Adds the `basepath`.
  *
- * TanStack does not do it by itself: "/about" and "/fr/about" are the same page for it, so it sees no change.
- *
- * **Example** (A reader of French who opened "/about?page=2")
+ * **Example** (`basepath` is `/shop`)
  *
  * ```ts
- * await i18n.setLocale("fr");
- * replaceUrl(router); // the browser shows "/fr/about?page=2"
+ * replaceUrl(router, "/fr/about"); // the browser shows "/shop/fr/about"
  * ```
  *
  * @internal
- * @param router - The router of the app
+ * @param router - The TanStack router
+ * @param url - The URL, without the `basepath`
  */
-function replaceUrl(router: AnyRouter): void {
-	const { history, latestLocation } = router;
-	// The same page, search and hash, written again with our rewrite. `publicHref` is what the browser shows.
-	const { publicHref } = router.buildLocation({
-		hash: true,
-		params: true,
-		search: true,
-		to: latestLocation.pathname,
-	});
-	if (publicHref !== history.location.href) {
-		history.replace(publicHref, history.location.state);
-	}
+function replaceUrl(router: AnyRouter, url: string): void {
+	const { history } = router;
+	// "/shop" + "/fr/about" => "/shop/fr/about"
+	const href = getBasepath(router) + url;
+	// The state from `<Link state={{ from: "cart" }}>`. `replace` removes it unless it is passed again.
+	const { state } = history.location;
+	// Replaces "/shop/about" in the history, so the back button does not return to it.
+	history.replace(href, state);
 }
 
 /**
- * Starts the app in the language of the reader. Only for a browser.
+ * Finds the locale when the app opens, saves it if needed, loads its messages and corrects the URL. Browser only.
  *
- * **Example** (French is saved, and `/about` is opened)
+ * **Example** (Saved locale is `fr`, current URL is `/about`)
  *
  * ```ts
  * await startLocale({ router, i18n, routing });
@@ -74,35 +82,28 @@ function replaceUrl(router: AnyRouter): void {
  * window.location.pathname; // => "/fr/about"
  * ```
  *
+ * **Example** (Saved locale is `fr`, current URL is `/en/about`)
+ *
+ * ```ts
+ * await startLocale({ router, i18n, routing });
+ *
+ * i18n.locale; // => "en", and "en" is saved
+ * window.location.pathname; // => "/about"
+ * ```
+ *
  * @internal
- * @param setup - The router, the i18n and the routing of the app
- * @returns When the messages are there. It never fails.
+ * @param setup - The router, i18n and routing
+ * @returns Resolves when all of it is done. Never rejects.
  */
 export async function startLocale(setup: I18nSetup): Promise<void> {
 	const { i18n, router, routing } = setup;
 
 	// "/about?page=2"
-	const opened = readUrl(router);
-
-	// Keeps the language of the first URL, such as "/fr/about", so it is still there after a reload of "/about".
-	const saveUrlLocale = async (url: string): Promise<void> => {
-		// What the reader would get without it: "/about" gives the saved language, or the one of the browser.
-		const { path } = routing.delocalizeUrl(url);
-		const usual = await routing.client.findLocale(path);
-		// Read now and not before, because the reader may have changed it while a slow place answered.
-		const { locale } = i18n;
-		if (usual.locale !== locale) await routing.client.changeLocale(url, locale);
-	};
-
-	// Finds the language of the reader, and downloads its messages.
-	// "/fr/about" is French. For "/about", the saved language and the browser are asked.
-	const { from, locale } = await routing.client.findLocale(opened);
+	const url = readUrl(router);
+	// { locale: "fr", redirect: "/fr/about?page=2" }. Also saves the locale when needed.
+	const { locale, redirect } = await routing.client.resolveUrl(url);
+	// Loads the messages of "fr".
 	await i18n.setLocale(locale);
-	if (from === "url") {
-		// Not waited for: the page is shown at once.
-		void saveUrlLocale(opened);
-	} else {
-		// The URL had no language, so it gets the one that was found: "/about" becomes "/fr/about".
-		replaceUrl(router);
-	}
+	// Undefined when the URL is already correct.
+	if (redirect !== undefined) replaceUrl(router, redirect);
 }

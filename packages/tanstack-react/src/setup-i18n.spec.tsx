@@ -149,6 +149,15 @@ describe("an app with its own URL settings", () => {
 		expect(hrefOf("About")).toBe("/shop/fr/about?page=2#team");
 	});
 
+	it.each([
+		["/shop/about?page=2", "/shop/fr/about?page=2"],
+		["/shop", "/shop/fr"],
+	])("opens %s in French as %s", async (url, expected) => {
+		document.cookie = "LOCALE=fr; Path=/";
+		const history = await open({ basepath: "/shop", url });
+		await vi.waitFor(() => expect(history.location.href).toBe(expected));
+	});
+
 	it("keeps its own rewrite", async () => {
 		// The app shows "/about" as "/about-us".
 		const rewrite: LocationRewrite = {
@@ -211,9 +220,18 @@ describe("the first language", () => {
 		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
 	});
 
-	it("stays in a URL that says it, even without need", async () => {
+	it("is kept when the URL gets its right form", async () => {
 		document.cookie = "LOCALE=fr; Path=/";
+		const history = await open({ url: "/en/about?page=2" });
+		await vi.waitFor(() => expect(history.location.href).toBe("/about?page=2"));
+		expect(title()).toBe("Shop");
+	});
+
+	it("stays in the URL when it could be lost without it", async () => {
+		// Nothing was saved before, so this browser may refuse cookies. "/about" would be in French again.
+		vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr"]);
 		const history = await open({ url: "/en/about" });
+		await vi.waitFor(() => expect(document.cookie).toBe("LOCALE=en"));
 		expect(title()).toBe("Shop");
 		expect(history.location.href).toBe("/en/about");
 	});
@@ -271,15 +289,5 @@ describe("the language of the first URL", () => {
 		await open({ persist, url: "/fr/about" });
 		await act(async () => screen.findByText("About page"));
 		expect(write).not.toHaveBeenCalled();
-	});
-
-	it("is shown at once, even when the saved one is slow", async () => {
-		const account = Promise.withResolvers<string>();
-		const { persist, write } = accountWith(account.promise);
-		await open({ persist, url: "/fr/about" });
-		expect(title()).toBe("Boutique");
-
-		account.resolve("en");
-		await vi.waitFor(() => expect(write).toHaveBeenCalledWith("fr"));
 	});
 });
