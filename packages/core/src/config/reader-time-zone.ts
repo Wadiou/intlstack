@@ -1,5 +1,5 @@
-import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import { checkTimeZone } from "../formats/check-time-zone.ts";
+import { safe } from "../utils/safe.ts";
 import type { Behaviour } from "./config.types.ts";
 
 /** Who reads, and in which time zone. */
@@ -56,18 +56,19 @@ export function readerTimeZone(
 
 	if (names.has(timeZone)) return timeZone;
 
-	try {
+	return safe<string | undefined>({
+		name: "timeZone",
+		locale,
 		// "asia/tokyo" => "Asia/Tokyo"
-		const name = checkTimeZone(timeZone);
-		names.add(name);
-
-		return name;
-	} catch (error) {
-		// A wrong name, such as "Nope/Zone": it is reported, and the time zone of the config is used.
-		config.onError(asIntlstackError(error, "timeZone"), {
-			key: undefined,
-			locale,
-		});
-		return config.timeZone;
-	}
+		run: () => checkTimeZone(timeZone),
+		// A wrong name, such as "Nope/Zone": the time zone of the config is used.
+		fallback: () => config.timeZone,
+		hooks: {
+			// Kept, so it is not checked again.
+			after: (name) => {
+				if (name !== undefined) names.add(name);
+			},
+			error: config.onError,
+		},
+	});
 }

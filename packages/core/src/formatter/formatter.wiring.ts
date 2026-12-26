@@ -6,7 +6,6 @@ import {
 	createTimeFormat,
 	joinRange,
 } from "../formats/date.ts";
-import type { DateRange } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
 import {
@@ -16,7 +15,7 @@ import {
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import { memoize } from "../utils/memoize.ts";
-import { formatSafely } from "./format-safely.ts";
+import { safe } from "../utils/safe.ts";
 import type {
 	ExtraFormats,
 	Formatter,
@@ -113,31 +112,57 @@ export function createFormatter<AppFormats extends Formats>(
 	const formats = localeFormats(config, best)(timeZone);
 	const extra = extraFormats(config, best)(timeZone);
 
-	// Makes a format that never throws: a problem goes to `onError`, and `plain` is shown.
-	const safely = <Value>(
-		kind: string,
-		format: (value: Value, style?: string) => string,
-		plain?: (value: Value) => string,
-	) => formatSafely(format, { kind, locale, onError: config.onError }, plain);
-
-	const dateRange = safely("dateRange", extra.dateRange, (range) =>
-		joinRange(range, String),
-	);
-
-	// [day, now] => { count: -3, unit: "day" } => "3 days ago"
-	const relativeTime = safely(
-		"relativeTime",
-		([day, now]: DateRange, style) =>
-			extra.relativeTime(toRelativeTime(Number(day) - Number(now)), style),
-		([day]) => String(day),
-	);
+	const reader = { locale, hooks: { error: config.onError } };
 
 	return {
-		number: safely("number", formats.number),
-		date: safely("date", formats.date),
-		time: safely("time", formats.time),
-		list: safely("list", extra.list, (items) => items.join(", ")),
-		dateRange: (start, end, style) => dateRange([start, end], style),
-		relativeTime: (day, now, style) => relativeTime([day, now], style),
+		number: (value, style) =>
+			safe({
+				...reader,
+				name: "number",
+				run: () => formats.number(value, style),
+				fallback: () => String(value),
+			}),
+
+		date: (value, style) =>
+			safe({
+				...reader,
+				name: "date",
+				run: () => formats.date(value, style),
+				fallback: () => String(value),
+			}),
+
+		time: (value, style) =>
+			safe({
+				...reader,
+				name: "time",
+				run: () => formats.time(value, style),
+				fallback: () => String(value),
+			}),
+
+		dateRange: (start, end, style) =>
+			safe({
+				...reader,
+				name: "dateRange",
+				run: () => extra.dateRange([start, end], style),
+				fallback: () => joinRange([start, end], String),
+			}),
+
+		list: (items, style) =>
+			safe({
+				...reader,
+				name: "list",
+				run: () => extra.list(items, style),
+				fallback: () => items.join(", "),
+			}),
+
+		relativeTime: (day, now, style) =>
+			safe({
+				...reader,
+				name: "relativeTime",
+				// Three days before `now` => { count: -3, unit: "day" } => "3 days ago"
+				run: () =>
+					extra.relativeTime(toRelativeTime(Number(day) - Number(now)), style),
+				fallback: () => String(day),
+			}),
 	};
 }
