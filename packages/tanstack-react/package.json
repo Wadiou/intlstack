@@ -1,0 +1,63 @@
+{
+	"name": "@intlstack/tanstack-react",
+	"version": "0.1.2",
+	"private": true,
+	"description": "intlstack for TanStack Router with React: translations, and the language in the URL.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Wadiou/intlstack.git",
+		"directory": "packages/tanstack-react"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"boundaries": "node ../../tooling/scripts/boundaries.ts",
+		"exports:check": "node ../../tooling/scripts/check-exports.ts",
+		"size": "node ../../tooling/scripts/size.ts",
+		"guardrails": "pnpm boundaries && pnpm build && pnpm exports:check && pnpm size",
+		"clean": "rm -rf dist node_modules"
+	},
+	"dependencies": {
+		"@intlstack/react": "workspace:*",
+		"@intlstack/routing": "workspace:*"
+	},
+	"devDependencies": {
+		"@tanstack/react-router": "catalog:",
+		"@testing-library/dom": "catalog:",
+		"@testing-library/react": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"happy-dom": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"@tanstack/react-router": "^1.170.0",
+		"react": "^18.0.0 || ^19.0.0"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"extends": "@workspace/typescript-config/base.json",
+	"compilerOptions": {
+		"lib": ["es2023", "DOM"],
+		"types": [],
+		"jsx": "react-jsx",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"paths": {
+			"intlstack": ["../core/src/index.ts"],
+			"intlstack/state": ["../core/src/state/index.ts"],
+			"@intlstack/react": ["../react/src/index.ts"],
+			"@intlstack/routing": ["../routing/src/index.ts"]
+		}
+	},
+	"include": ["src", "tests", "vitest.config.ts"]
+}

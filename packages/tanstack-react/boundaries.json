@@ -1,0 +1,4 @@
+{
+	"index.ts": ["@intlstack/react", "@intlstack/routing"],
+	"setup": ["@tanstack/react-router", "@intlstack/react", "@intlstack/routing"]
+}

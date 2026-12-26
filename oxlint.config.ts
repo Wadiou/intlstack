@@ -71,9 +71,16 @@ export default defineConfig({
 			},
 		},
 		{
-			files: ["packages/react/**/*.{ts,tsx}"],
+			files: ["packages/{react,tanstack-react}/**/*.{ts,tsx}"],
 			plugins: react.plugins,
 			rules: react.rules,
+		},
+		{
+			files: ["packages/*/src/index.ts"],
+			rules: {
+				// Off for good: a package for a framework passes on our other packages, so an app installs only one.
+				"oxc/no-barrel-file": "off",
+			},
 		},
 		{
 			files: ["**/*.spec.{ts,tsx}"],
