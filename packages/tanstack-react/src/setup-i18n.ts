@@ -2,9 +2,9 @@ import type { RegisteredI18n, RegisteredLocale } from "@intlstack/react";
 import type { Routing } from "@intlstack/routing";
 import type { AnyRouter } from "@tanstack/react-router";
 
+import { followLocale, startLocale } from "./client-locale.ts";
 import { createRewrite } from "./create-rewrite.ts";
 import { createWrap } from "./create-wrap.ts";
-import { followLocale, startLocale } from "./start-locale.ts";
 
 /**
  * The options of {@link setupI18n}.
