@@ -1,6 +1,6 @@
 {
 	"name": "intlstack",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"description": "The i18n stack in one install: engine, routing and formatters, each importable as a subpath.",
 	"license": "MIT",
 	"repository": {

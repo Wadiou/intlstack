@@ -1,3 +1,13 @@
+## [0.2.2](https://github.com/Wadiou/intlstack/compare/v0.2.1...v0.2.2) (2026-12-26)
+
+### Features
+
+* **core:** give the tools of a locale with forLocale ([8ef6990](https://github.com/Wadiou/intlstack/commit/8ef69900e254e5b6337c88dd719bee9324c4489b))
+* **core:** name the tools of a locale with LocaleTools ([d7175e4](https://github.com/Wadiou/intlstack/commit/d7175e423ea68f31f5ee08aaf5fb64c61049c3f9))
+* **core:** provide fixed translations and formatting from a catalog ([7ce7eb1](https://github.com/Wadiou/intlstack/commit/7ce7eb1fb42647a33bf335a9dfa619057587eb50))
+* **core:** share catalog downloads across independent i18n instances ([feb299b](https://github.com/Wadiou/intlstack/commit/feb299b490a63bfa0410b212ce45e6f0566240d1))
+* **core:** share lazy message downloads with createCatalog ([c512711](https://github.com/Wadiou/intlstack/commit/c51271171254d38279f8eef33cd3b33e86338a4f))
+
 ## [0.2.1](https://github.com/Wadiou/intlstack/compare/v0.2.0...v0.2.1) (2026-12-26)
 
 ### Features
