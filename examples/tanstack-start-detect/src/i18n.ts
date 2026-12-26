@@ -1,5 +1,6 @@
 import {
 	cookie,
+	createCatalog,
 	createI18n,
 	defineConfig,
 	defineRouting,
@@ -21,16 +22,19 @@ export const routing = defineRouting({
 	persist: [cookie({ name: "DETECT_LOCALE" })],
 });
 
-/** A function, because the server needs a new one for each request. The other languages are only downloaded when they are needed. */
+// The files are the same for every request. Concurrent readers share a download.
+const catalog = createCatalog({
+	config,
+	messages: {
+		zh,
+		en: () => import("./messages/en.json"),
+		fr: () => import("./messages/fr.json"),
+	},
+});
+
+/** Each router has its own language and subscriptions. */
 export function createAppI18n() {
-	return createI18n({
-		config,
-		messages: {
-			zh,
-			en: () => import("./messages/en.json"),
-			fr: () => import("./messages/fr.json"),
-		},
-	});
+	return createI18n({ catalog });
 }
 
 declare module "@intlstack/tanstack-react" {

@@ -1,0 +1,201 @@
+import type { Config } from "../../config/config.types.ts";
+import { readerTimeZone } from "../../config/reader-time-zone.ts";
+import type { Formats } from "../../formats/styles.types.ts";
+import type { Formatter } from "../../formatter/formatter.types.ts";
+import { createFormatter } from "../../formatter/formatter.wiring.ts";
+import { fallbackChain } from "../../locales/fallback-chain.ts";
+import { translatorFor } from "../messages.wiring.ts";
+import type {
+	LoadedMessages,
+	Translate,
+} from "../translator/translator.types.ts";
+import type { MessageKey } from "./catalogs.types.ts";
+import {
+	catalogStore,
+	createMessageStore,
+	type MessageStore,
+} from "./message-store.ts";
+import type {
+	MessageSources,
+	OnlyLocales,
+	SourceFrom,
+} from "./sources.types.ts";
+
+/**
+ * The translator and formatter of one locale. They never change language.
+ *
+ * **Example** (French)
+ *
+ * ```ts
+ * const { t, format, locale } = await catalog.forLocale("fr");
+ *
+ * t("title"); // => "Boutique"
+ * format.number(1200); // => "1 200"
+ * locale; // => "fr"
+ * ```
+ */
+type FixedTools<
+	Locale extends string,
+	Key extends string,
+	AppFormats extends Formats,
+> = {
+	readonly locale: Locale;
+	readonly timeZone: string | undefined;
+	readonly t: Translate<Key>;
+	readonly format: Formatter<AppFormats>;
+};
+
+/**
+ * What `forLocale` gives: the tools, or a promise of them when a locale is downloaded.
+ *
+ * **Example** (Included, then downloaded)
+ *
+ * ```ts
+ * type Included = NowOrLater<{ en: { title: string } }, Tools>; // => Tools
+ * type Downloaded = NowOrLater<{ en: () => Promise<{ title: string }> }, Tools>; // => Promise<Tools>
+ * ```
+ */
+type NowOrLater<Sources, Tools> =
+	Sources extends LoadedMessages<string> ? Tools : Promise<Tools>;
+
+/**
+ * The messages of an app, shared by every request. It has no current language.
+ *
+ * **Example** (One catalog, two requests)
+ *
+ * ```ts
+ * const catalog = createCatalog({ config, messages: { en, fr } });
+ *
+ * catalog.forLocale("en").t("title"); // => "Shop"
+ * catalog.forLocale("fr").t("title"); // => "Boutique"
+ * ```
+ */
+export type Catalog<
+	Locale extends string,
+	Default extends Locale,
+	Sources extends MessageSources<Locale>,
+	AppFormats extends Formats = Formats,
+> = {
+	/** The config of the app. */
+	readonly config: Config<Locale, Default, AppFormats>;
+	/** The messages, for `createI18n({ catalog })`. */
+	readonly [catalogStore]: MessageStore<Locale>;
+	/** Gives `t` and `format` in one locale. `await` it when a locale is downloaded. */
+	readonly forLocale: (
+		locale: Locale,
+		options?: { readonly timeZone?: string | undefined },
+	) => NowOrLater<
+		Sources,
+		FixedTools<Locale, MessageKey<SourceFrom<Default, Sources>>, AppFormats>
+	>;
+};
+
+/**
+ * The type of what `forLocale` gives, to pass `t` and `format` to your own functions.
+ *
+ * **Example** (A function that writes an email)
+ *
+ * ```ts
+ * type AppTools = LocaleTools<typeof catalog>;
+ *
+ * function writeEmail({ t }: AppTools) {
+ * 	return { subject: t("subject") };
+ * }
+ *
+ * writeEmail(await catalog.forLocale("fr"));
+ * ```
+ *
+ * @template AppCatalog - Type of the catalog of the app
+ */
+export type LocaleTools<
+	AppCatalog extends { readonly forLocale: (locale: never) => unknown },
+> = Awaited<ReturnType<AppCatalog["forLocale"]>>;
+
+/**
+ * Creates the messages of an app once, for all its requests, emails and jobs.
+ *
+ * **Details**
+ *
+ * Each locale is downloaded once, then kept. A failed download is tried again by the next call.
+ *
+ * When every locale is included, `forLocale` answers at once. When one is a function, it gives a promise.
+ *
+ * **Example** (Messages included in the app)
+ *
+ * ```ts
+ * const catalog = createCatalog({ config, messages: { en, fr } });
+ * const { t } = catalog.forLocale("fr");
+ * ```
+ *
+ * **Example** (French is downloaded)
+ *
+ * ```ts
+ * const catalog = createCatalog({
+ * 	config,
+ * 	messages: { en, fr: () => import("./fr.json") },
+ * });
+ * const { t, format } = await catalog.forLocale("fr", { timeZone: "Europe/Paris" });
+ * ```
+ *
+ * @param options - Config and messages
+ * @param options.config - The config of the app
+ * @param options.messages - The messages of each locale, or a function that downloads them
+ * @returns The catalog
+ */
+export function createCatalog<
+	Locale extends string,
+	Default extends Locale,
+	const Sources extends MessageSources<Locale>,
+	AppFormats extends Formats = Formats,
+>(options: {
+	readonly config: Config<Locale, Default, AppFormats>;
+	readonly messages: Sources & OnlyLocales<Locale, Sources>;
+}): Catalog<Locale, Default, Sources, AppFormats> {
+	/** The keys of the app. */
+	type Key = MessageKey<SourceFrom<Default, Sources>>;
+
+	/** What a caller gets: `t` and `format`. */
+	type Tools = FixedTools<Locale, Key, AppFormats>;
+
+	/** `forLocale`, with or without a promise. */
+	type ForLocale = Catalog<Locale, Default, Sources, AppFormats>["forLocale"];
+
+	const { config, messages } = options;
+	const store = createMessageStore<Locale>(config.locales, messages);
+
+	// Read once, so `forLocale` always answers the same way: at once, or with a promise.
+	const isIncluded = store.has(config.locales);
+
+	// The messages are here: makes `t` and `format`.
+	const prepare = (locale: Locale, wantedZone: string | undefined): Tools => {
+		// Checked here once, so a wrong time zone is reported once, and `t` and `format` use the same one.
+		const timeZone = readerTimeZone(config, { locale, timeZone: wantedZone });
+		const reader = { config, locale, timeZone };
+
+		return Object.freeze({
+			locale,
+			timeZone,
+			t: translatorFor<Locale, Key>({ ...reader, messages: store.loaded() }),
+			format: createFormatter(reader),
+		});
+	};
+
+	// Downloads what is missing first: "fr-CA" needs ["fr-CA", "fr", "en"].
+	const loadThenPrepare = async (
+		locale: Locale,
+		timeZone: string | undefined,
+	): Promise<Tools> => {
+		await store.load(fallbackChain(config, locale));
+		return prepare(locale, timeZone);
+	};
+
+	return {
+		config,
+		[catalogStore]: store,
+		// TypeScript cannot link `isIncluded` to the type of the messages.
+		forLocale: ((locale, { timeZone } = {}) =>
+			isIncluded
+				? prepare(locale, timeZone)
+				: loadThenPrepare(locale, timeZone)) as ForLocale,
+	};
+}

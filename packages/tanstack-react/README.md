@@ -62,6 +62,27 @@ const { setLocale } = useLocale();
 
 With TanStack Start, `i18nMiddleware` and `setupI18n` come from `@intlstack/tanstack-react/start`.
 
+When requests use the same translations, create one catalog at module scope. Create an i18n instance inside `getRouter()` so each request has its own locale. Start sends that locale to the browser for hydration.
+
+```ts
+import { createCatalog, createI18n } from "@intlstack/tanstack-react";
+import { setupI18n } from "@intlstack/tanstack-react/start";
+import { createRouter } from "@tanstack/react-router";
+
+import { config, messages, routing } from "./i18n.ts";
+import { routeTree } from "./routeTree.gen.ts";
+
+const catalog = createCatalog({ config, messages });
+
+export async function getRouter() {
+	const router = createRouter({ routeTree });
+	const i18n = createI18n({ catalog });
+
+	await setupI18n({ router, i18n, routing });
+	return router;
+}
+```
+
 There is a small app for each case in the [examples](https://github.com/Wadiou/intlstack/tree/main/examples): Router, Start, pages built in advance, and a language that is only suggested.
 
 **Early version.** The API still changes between `0.x` versions.

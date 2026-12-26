@@ -3,9 +3,9 @@ import { defineRouting } from "@intlstack/routing";
 import { getGlobalStartContext } from "@tanstack/react-start";
 import { describe, expect, it, vi } from "vitest";
 
-import { config } from "../tests/app.ts";
+import { config, fr } from "../tests/app.ts";
 import { getRouter } from "../tests/get-router.ts";
-import type { MessageSource } from "./index.ts";
+import { createCatalog, createI18n, type MessageSource } from "./index.ts";
 import { i18nMiddleware } from "./start.ts";
 
 // Start only has a context while it answers a request.
@@ -170,6 +170,40 @@ function getServerRouter(
 }
 
 describe("setupI18n on a server", () => {
+	it("shares one French download across simultaneous requests and keeps their HTML locales separate", async () => {
+		const french = vi.fn<() => Promise<typeof fr>>().mockResolvedValue(fr);
+		const catalog = createCatalog({
+			config,
+			messages: { en: { title: "Shop" }, fr: french },
+		});
+		const visitPage = (locale: "en" | "fr") => {
+			vi.mocked(getGlobalStartContext).mockReturnValueOnce({ locale } as never);
+			return getRouter({ isServer: true, i18n: createI18n({ catalog }) });
+		};
+
+		const [first, english, second] = await Promise.all([
+			visitPage("fr"),
+			visitPage("en"),
+			visitPage("fr"),
+		]);
+
+		expect(french).toHaveBeenCalledOnce();
+		expect(
+			[first, english, second].map((page) => page.i18n.t("title")),
+		).toStrictEqual(["Boutique", "Shop", "Boutique"]);
+		expect(first.router.buildLocation({ to: "/about" }).publicHref).toBe(
+			"/fr/about",
+		);
+		expect(english.router.buildLocation({ to: "/about" }).publicHref).toBe(
+			"/about",
+		);
+		await expect(english.router.options.dehydrate?.()).resolves.toStrictEqual({
+			app: { cart: 1 },
+			isStatic: false,
+			locale: "en",
+		});
+	});
+
 	it("starts in the locale of the request, with its messages", async () => {
 		const { i18n, router } = await getServerRouter({ locale: "fr" });
 

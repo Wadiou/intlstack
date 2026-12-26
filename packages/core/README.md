@@ -5,17 +5,114 @@ Translations, numbers, dates and lists for any JavaScript app. It has no depende
 For React, install [`@intlstack/react`](https://www.npmjs.com/package/@intlstack/react) instead. It comes with this package.
 
 ```ts
-import { createTranslator, defineConfig } from "intlstack";
+import { createCatalog, defineConfig } from "intlstack";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
-const messages = {
-	en: { cart: "{count, plural, one {# item} other {# items}}" },
-	fr: { cart: "{count, plural, one {# article} other {# articles}}" },
-};
+const catalog = createCatalog({
+	config,
+	messages: {
+		en: { cart: "{count, plural, one {# item} other {# items}}" },
+		fr: { cart: "{count, plural, one {# article} other {# articles}}" },
+	},
+});
 
-const t = createTranslator({ config, locale: "fr", messages });
+const { t, format } = catalog.forLocale("fr");
 
 t("cart", { count: 2 }); // "2 articles"
+format.number(0.5, "percent"); // "50 %"
 ```
 
 **Early version.** The API still changes between `0.x` versions.
+
+## Which one do I need?
+
+| Can the language change? | Use | Example |
+| --- | --- | --- |
+| No | `createCatalog` | a backend, an email, a job |
+| Yes | `createI18n` | an app in the browser |
+
+## A fixed language: `createCatalog`
+
+Create the catalog once, then call `forLocale` for each request, email or job. `t` and `format` never change language.
+
+```ts
+const { t, format } = catalog.forLocale(user.locale, {
+	timeZone: user.timeZone,
+});
+```
+
+A locale can also be downloaded. Then `forLocale` gives a promise:
+
+```ts
+const catalog = createCatalog({
+	config,
+	messages: { en, fr: () => import("./fr.json") },
+});
+
+const { t } = await catalog.forLocale("fr");
+```
+
+Each locale is downloaded once and kept. If a download fails, `forLocale` rejects with `LOAD_FAILED`, and the next call
+tries again.
+
+### Use it in your own functions
+
+`LocaleTools` is the type of what `forLocale` gives:
+
+```ts
+import type { LocaleTools } from "intlstack";
+
+type AppTools = LocaleTools<typeof catalog>;
+
+function cartSummary({ t }: AppTools) {
+	return t("cart", { count: 2 });
+}
+```
+
+To reach `t` anywhere in a request without passing it, keep it in the storage of your framework. In Node.js:
+
+```ts
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const requests = new AsyncLocalStorage<AppTools>();
+
+// Once, when the request starts:
+requests.run(await catalog.forLocale("fr"), handleRequest);
+
+// Anywhere inside it:
+requests.getStore()?.t("cart", { count: 2 }); // "2 articles"
+```
+
+### Different messages for each customer
+
+Create one catalog for each customer. Everyone who uses a catalog gets the same
+messages, so a function that reads the current customer would show one customer's messages to another.
+
+## A language that changes: `createI18n`
+
+```ts
+import { createI18n } from "intlstack/state";
+
+const i18n = createI18n({ config, messages, locale: "en" });
+
+await i18n.setLocale("fr");
+i18n.t("cart", { count: 2 }); // "2 articles"
+```
+
+On a server that renders pages, create one for each request, so two readers never share a language. Give them the same
+catalog, so the messages are downloaded once:
+
+```ts
+const i18n = createI18n({ catalog, locale: "fr" });
+```
+
+## Advanced: one tool at a time
+
+`createTranslator` gives only `t`, and `createFormatter` gives only `format`. Use them when you need just one of the two.
+
+```ts
+import { createFormatter, createTranslator } from "intlstack";
+
+const t = createTranslator({ config, locale: "fr", messages });
+const format = createFormatter({ config, locale: "fr" });
+```

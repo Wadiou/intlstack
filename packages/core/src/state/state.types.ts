@@ -6,96 +6,12 @@ import type {
 	Messages,
 	MessagesIn,
 } from "../messages/catalogs/catalogs.types.ts";
+import type { Catalog } from "../messages/catalogs/create-catalog.ts";
 import type {
-	DefaultMessages,
-	Translate,
-} from "../messages/translator/translator.types.ts";
-
-/**
- * The messages of a locale, or a function that downloads them.
- *
- * **Details**
- *
- * A file that has the messages as its default export works too, which is what `import()` gives for JSON.
- *
- * **Example** (One that is there, one from a file, one from a server)
- *
- * ```ts
- * const english: MessageSource = { title: "Shop" };
- * const french: MessageSource = () => import("./fr.json");
- * const german: MessageSource = () => fetch("/messages/de").then((response) => response.json());
- * ```
- */
-export type MessageSource = Messages | (() => Promise<Messages>);
-
-/**
- * The messages of an app, by locale. A locale that is left out falls back to another.
- *
- * **Example** (English is there, and French is downloaded)
- *
- * ```ts
- * const messages: MessageSources<"en" | "fr"> = {
- * 	en: { title: "Shop" },
- * 	fr: () => import("./fr.json"),
- * };
- * ```
- *
- * @template Locale - Locales of the app
- */
-export type MessageSources<Locale extends string> = Readonly<
-	Partial<Record<Locale, MessageSource>>
->;
-
-/**
- * The messages a source gives, once they are there.
- *
- * **Example** (The same messages, three times)
- *
- * ```ts
- * type There = MessagesFrom<{ title: string }>;
- * type Downloaded = MessagesFrom<() => Promise<{ title: string }>>;
- * type File = MessagesFrom<() => Promise<{ default: { title: string } }>>;
- * // => { title: string }
- * ```
- *
- * @template Source - Messages, or a function that downloads them
- */
-export type MessagesFrom<Source> = Source extends () => Promise<infer File>
-	? File extends { readonly default: infer Content }
-		? Content
-		: File
-	: Source;
-
-/**
- * The messages of the default locale, which type the keys of an app.
- *
- * **Example** (English is the default locale, and is downloaded)
- *
- * ```ts
- * type Source = SourceFrom<
- * 	"en",
- * 	{ en: () => Promise<{ default: { title: string } }> }
- * >;
- * // => { title: string }
- * ```
- */
-export type SourceFrom<Default extends string, Sources> = MessagesFrom<
-	DefaultMessages<Default, Sources>
->;
-
-/**
- * Makes messages of a locale that is not in the config a type error.
- *
- * **Example** (`de` is not in the config)
- *
- * ```ts
- * type Refused = OnlyLocales<"en" | "fr", { en: Messages; de: Messages }>;
- * // => { readonly de: never }
- * ```
- */
-type OnlyLocales<Locale extends string, Sources> = Readonly<
-	Record<Exclude<keyof Sources, Locale>, never>
->;
+	MessageSources,
+	OnlyLocales,
+} from "../messages/catalogs/sources.types.ts";
+import type { Translate } from "../messages/translator/translator.types.ts";
 
 /**
  * What `createI18n` needs.
@@ -122,11 +38,18 @@ export type I18nOptions<
 	Default extends Locale,
 	Sources extends MessageSources<Locale>,
 	AppFormats extends Formats = Formats,
-> = {
-	/** The config of the app. */
-	readonly config: Config<Locale, Default, AppFormats>;
-	/** The messages of each locale, or a function that downloads them. */
-	readonly messages: Sources & OnlyLocales<Locale, Sources>;
+> = (
+	| {
+			readonly catalog: Catalog<Locale, Default, Sources, AppFormats>;
+			readonly config?: never;
+			readonly messages?: never;
+	  }
+	| {
+			readonly catalog?: never;
+			readonly config: Config<Locale, Default, AppFormats>;
+			readonly messages: Sources & OnlyLocales<Locale, Sources>;
+	  }
+) & {
 	/** Language to start in. It can be any string, such as one from a request. The default one when it is left out. */
 	readonly locale?: string | undefined;
 };

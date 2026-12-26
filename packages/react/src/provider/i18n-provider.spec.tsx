@@ -1,11 +1,18 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { createApp } from "../../tests/app.ts";
-import { I18nProvider, useLocale, useTranslations } from "../index.ts";
+import { createApp, en, fr } from "../../tests/app.ts";
+import {
+	createCatalog,
+	createI18n,
+	I18nProvider,
+	useFormatter,
+	useLocale,
+	useTranslations,
+} from "../index.ts";
 
 function Title() {
 	const t = useTranslations();
@@ -88,6 +95,110 @@ describe("the provider", () => {
 
 		expect(listening).toBeGreaterThan(0);
 		expect(stop).toHaveBeenCalledTimes(listening);
+	});
+});
+
+function Status() {
+	const { locale, pending } = useLocale();
+	return <output>{pending ?? locale}</output>;
+}
+
+const titles = () =>
+	screen.getAllByRole("heading").map((heading) => heading.textContent);
+
+describe("sharing the active language", () => {
+	it("subscribes once and shares the formatter across hooks", async () => {
+		const app = createApp();
+		// Strict Mode subscribes again after cleanup. Count live listeners.
+		let active = 0;
+		const subscribe: typeof app.subscribe = (listener) => {
+			active += 1;
+			const stop = app.subscribe(listener);
+			return () => {
+				active -= 1;
+				stop();
+			};
+		};
+
+		const i18n = { ...app, subscribe };
+		const { result } = renderHook(
+			() => ({
+				first: useFormatter(),
+				second: useFormatter(),
+				locale: useLocale().locale,
+				title: useTranslations()("title"),
+			}),
+			{
+				wrapper: ({ children }) => (
+					<I18nProvider i18n={i18n}>{children}</I18nProvider>
+				),
+			},
+		);
+		expect(result.current.first).toBe(result.current.second);
+		const before = result.current.first;
+		await act(async () => app.setLocale("fr"));
+		expect(result.current.first).not.toBe(before);
+		expect(result.current.first).toBe(result.current.second);
+		expect(result.current).toMatchObject({ locale: "fr", title: "Boutique" });
+		expect(active).toBe(1);
+	});
+
+	it("keeps pending updates local to components that read locale controls", async () => {
+		const app = createApp({ french: async () => fr });
+		const draws = vi.fn<() => void>();
+
+		function Price() {
+			const t = useTranslations();
+			const format = useFormatter();
+			draws();
+			return (
+				<p>
+					{t("title")} {format.number(5, "money")}
+				</p>
+			);
+		}
+
+		render(
+			<I18nProvider i18n={app}>
+				<Price />
+				<Status />
+			</I18nProvider>,
+		);
+		draws.mockClear();
+		let change: Promise<void> | undefined;
+		act(() => {
+			change = app.setLocale("fr");
+		});
+		expect(screen.getByRole("status").textContent).toBe("fr");
+		expect(draws).not.toHaveBeenCalled();
+		expect(screen.getByRole("paragraph").textContent).toBe("Shop €5.00");
+		await act(async () => change);
+		expect(screen.getByRole("paragraph").textContent).toMatch(
+			/^Boutique 5,00\s€$/u,
+		);
+	});
+
+	it("keeps sibling providers independent when they share a catalog", async () => {
+		const { config } = createApp();
+		const source = vi.fn<() => Promise<typeof fr>>().mockResolvedValue(fr);
+		const catalog = createCatalog({ config, messages: { en, fr: source } });
+		const first = createI18n({ catalog });
+		const second = createI18n({ catalog });
+		render(
+			<>
+				<I18nProvider i18n={first}>
+					<Title />
+				</I18nProvider>
+				<I18nProvider i18n={second}>
+					<Title />
+				</I18nProvider>
+			</>,
+		);
+		await act(async () => first.setLocale("fr"));
+		expect(titles()).toStrictEqual(["Boutique", "Shop"]);
+		await act(async () => second.setLocale("fr"));
+		expect(titles()).toStrictEqual(["Boutique", "Boutique"]);
+		expect(source).toHaveBeenCalledOnce();
 	});
 });
 

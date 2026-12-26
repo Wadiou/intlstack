@@ -2,9 +2,11 @@
 
 import { createFormatter, type Formatter } from "intlstack";
 import type { RegisteredFormats } from "intlstack/state";
-import { useMemo } from "react";
 
-import { useI18n } from "../provider/i18n-context.ts";
+import { ToolsContext, useI18n } from "../provider/i18n-context.ts";
+
+// Share one formatter per provider value. Only apps using this hook import the formatter.
+const formatters = new WeakMap<object, Formatter<RegisteredFormats>>();
 
 /**
  * Gives the functions that write numbers, dates and lists in the current language.
@@ -22,8 +24,12 @@ import { useI18n } from "../provider/i18n-context.ts";
  * @throws `NO_PROVIDER` outside an `I18nProvider`
  */
 export function useFormatter(): Formatter<RegisteredFormats> {
-	const { i18n, snapshot } = useI18n();
-	const { config } = i18n;
-	const { locale } = snapshot;
-	return useMemo(() => createFormatter({ config, locale }), [config, locale]);
+	const tools = useI18n(ToolsContext);
+	let format = formatters.get(tools);
+	if (!format) {
+		format = createFormatter(tools);
+		formatters.set(tools, format);
+	}
+
+	return format;
 }

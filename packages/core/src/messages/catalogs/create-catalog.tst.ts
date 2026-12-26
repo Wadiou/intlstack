@@ -1,0 +1,59 @@
+import { expect, it } from "tstyche";
+
+import {
+	createCatalog,
+	defineConfig,
+	type LocaleTools,
+	type Translate,
+} from "../../index.ts";
+
+const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
+const en = { cart: { title: "Cart" } };
+const fr = { default: "Par défaut" };
+const catalog = createCatalog({
+	config,
+	messages: { en: async () => ({ default: en }), fr: async () => fr },
+});
+
+it("accepts only configured locales and valid sources", () => {
+	expect(catalog.forLocale).type.toBeCallableWith("en");
+	expect(catalog.forLocale).type.not.toBeCallableWith("de");
+	expect(createCatalog).type.not.toBeCallableWith({
+		config,
+		messages: { en, de: en },
+	});
+	expect(createCatalog).type.not.toBeCallableWith({
+		config,
+		messages: { en: async () => 42 },
+	});
+});
+
+it("gives a promise when a locale is downloaded, with the keys of the default one", async () => {
+	expect(catalog.forLocale("fr")).type.toBeAssignableTo<Promise<unknown>>();
+	const { t } = await catalog.forLocale("fr");
+	expect(t).type.toBe<Translate<"cart.title">>();
+});
+
+it("answers at once when every locale is included, with the named styles", () => {
+	const shop = createCatalog({
+		config: defineConfig({
+			locales: ["en"],
+			defaultLocale: "en",
+			formats: { number: { price: { style: "currency", currency: "EUR" } } },
+		}),
+		messages: { en },
+	});
+	const { t, format } = shop.forLocale("en");
+	expect(t).type.toBe<Translate<"cart.title">>();
+	expect(format.number).type.toBeCallableWith(1, "price");
+	expect(format.number).type.not.toBeCallableWith(1, "cost");
+});
+
+it("names the tools of a catalog, downloaded or not", () => {
+	const shop = createCatalog({ config, messages: { en } });
+	expect<LocaleTools<typeof shop>["t"]>().type.toBe<Translate<"cart.title">>();
+	expect<LocaleTools<typeof catalog>["t"]>().type.toBe<
+		Translate<"cart.title">
+	>();
+	expect<LocaleTools<typeof catalog>["locale"]>().type.toBe<"en" | "fr">();
+});

@@ -1,7 +1,10 @@
-import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import type { Messages } from "../messages/catalogs/catalogs.types.ts";
-import type { LoadedMessages } from "../messages/translator/translator.types.ts";
-import type { MessageSource, MessageSources } from "./state.types.ts";
+import { IntlstackError } from "../../core/errors/intlstack-error.ts";
+import type { LoadedMessages } from "../translator/translator.types.ts";
+import type { Messages } from "./catalogs.types.ts";
+import type { MessageSource, MessageSources } from "./sources.types.ts";
+
+/** Internal access for state instances that share a catalog. */
+export const catalogStore = Symbol("catalog");
 
 /**
  * Keeps the messages of each locale, and downloads those that are missing.

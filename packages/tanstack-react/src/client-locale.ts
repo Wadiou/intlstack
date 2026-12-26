@@ -19,7 +19,7 @@ function localizeCurrentUrl(options: SetupI18nOptions): void {
 	const { i18n, router, routing } = options;
 
 	const url = getCurrentUrl(router);
-	if (url === undefined) return;
+	if (!url) return;
 
 	// "/about?page=2" => { locale: undefined, path: "/about?page=2" }
 	const { locale, path } = routing.delocalizeUrl(url);
@@ -72,8 +72,7 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
 	refreshLinks(router);
 
 	// `redirect` is undefined when the URL is already correct.
-	if (url !== undefined && redirect !== undefined)
-		replaceCurrentUrl(router, redirect);
+	if (url && redirect) replaceCurrentUrl(router, redirect);
 }
 
 /**

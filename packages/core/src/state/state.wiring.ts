@@ -4,15 +4,16 @@ import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
-import { translatorFor } from "../messages/messages.wiring.ts";
-import { createMessageStore } from "./message-store.ts";
+import {
+	catalogStore,
+	createMessageStore,
+} from "../messages/catalogs/message-store.ts";
 import type {
-	I18n,
-	I18nOptions,
 	MessageSources,
-	Snapshot,
 	SourceFrom,
-} from "./state.types.ts";
+} from "../messages/catalogs/sources.types.ts";
+import { translatorFor } from "../messages/messages.wiring.ts";
+import type { I18n, I18nOptions, Snapshot } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
 /**
@@ -22,9 +23,10 @@ import { createStore } from "./store.ts";
  *
  * A language is downloaded when it is first needed, with those it falls back to, and then kept. The old texts stay
  * on the screen in the meantime. When the app starts in a language that has to be downloaded, the texts there are
- * are shown until it arrives, and `await i18n.setLocale(...)` with that language waits for it.
+ * shown until it arrives, and `await i18n.setLocale(...)` with that language waits for it.
  *
- * On a server, make one for each request, so two readers never share a language.
+ * On a server, make one instance per request. Pass the same catalog to share downloads.
+ * Each instance keeps its own locale, pending change and subscribers.
  *
  * **Example** (English is there, French is downloaded when a reader chooses it)
  *
@@ -43,7 +45,7 @@ import { createStore } from "./store.ts";
  * i18n.t("title"); // => "Boutique"
  * ```
  *
- * @param options - Config, messages, and the language to start in
+ * @param options - A catalog or a config and messages, plus the initial language
  * @returns The state. The keys of `t` are typed by the messages of the default language
  */
 export function createI18n<
@@ -56,10 +58,12 @@ export function createI18n<
 ): I18n<Locale, SourceFrom<Default, Sources>, AppFormats> {
 	/** The keys of the app. */
 	type Key = MessageKey<SourceFrom<Default, Sources>>;
-	const { config } = options;
+	const config = options.config ?? options.catalog.config;
 
 	// The messages of each locale: those already here, and how to download the others.
-	const messages = createMessageStore<Locale>(config.locales, options.messages);
+	const messages = options.config
+		? createMessageStore<Locale>(config.locales, options.messages)
+		: options.catalog[catalogStore];
 
 	// ---- Helpers ----
 
@@ -93,11 +97,12 @@ export function createI18n<
 	const first = closest(options.locale ?? config.defaultLocale);
 
 	// The current state: { locale: "en", pending: undefined, t }
+	let ready = isLoaded(first);
 	const state = createStore<Snapshot<Locale, Key>>(
 		Object.freeze({
 			locale: first,
 			pending: undefined,
-			t: translate(first, isLoaded(first) ? undefined : ignoreMissing),
+			t: translate(first, ready ? undefined : ignoreMissing),
 		}),
 	);
 
@@ -111,6 +116,8 @@ export function createI18n<
 
 	// Shows a loaded locale: { locale: "en", pending: "fr" } => { locale: "fr", pending: undefined }
 	const show = (locale: Locale) => {
+		// Another reader can complete a failed initial download without changing this snapshot.
+		ready = isLoaded(locale);
 		changes += 1;
 
 		state.set(
@@ -157,7 +164,7 @@ export function createI18n<
 	};
 
 	// The first locale can need a download too.
-	if (!isLoaded(first)) void load(first);
+	if (!ready) void load(first);
 
 	// ---- What the app uses ----
 
@@ -191,7 +198,7 @@ export function createI18n<
 			if (!isLoaded(locale)) return load(locale);
 
 			// Loaded: shows it. When it is the current one, this only cancels the download of another.
-			if (locale !== current || pending !== undefined) show(locale);
+			if (!ready || locale !== current || pending !== undefined) show(locale);
 		},
 	};
 }

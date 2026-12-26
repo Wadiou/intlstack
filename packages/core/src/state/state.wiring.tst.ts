@@ -1,6 +1,7 @@
 import { expect, it } from "tstyche";
 
 import { defineConfig } from "../config/define-config.ts";
+import { createCatalog } from "../messages/catalogs/create-catalog.ts";
 import type { Translate } from "../messages/translator/translator.types.ts";
 import { createI18n } from "./state.wiring.ts";
 
@@ -31,4 +32,32 @@ it("changes only to a language of the app", () => {
 		config,
 		messages: { de: en },
 	});
+});
+
+it("infers keys, locales and formats from a shared catalog", () => {
+	const settings = defineConfig({
+		locales: ["en", "fr"],
+		defaultLocale: "en",
+		formats: { number: { price: { style: "currency", currency: "EUR" } } },
+	});
+	const catalog = createCatalog({
+		config: settings,
+		messages: { en: async () => ({ default: en }) },
+	});
+	const app = createI18n({ catalog });
+	expect(app.t).type.toBe<Translate<"title" | "cart.items">>();
+	expect(app.locale).type.toBe<"en" | "fr">();
+	expect(app.config.formats).type.toBe<typeof settings.formats>();
+	expect(createI18n).type.not.toBeCallableWith({
+		catalog,
+		config: settings,
+		messages: { en },
+	});
+});
+
+it("keeps static catalog keys", () => {
+	const catalog = createCatalog({ config, messages: { en } });
+	expect(createI18n({ catalog }).t).type.toBe<
+		Translate<"title" | "cart.items">
+	>();
 });

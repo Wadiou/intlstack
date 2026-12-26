@@ -1,4 +1,5 @@
 import {
+	createCatalog,
 	createI18n,
 	defineConfig,
 	defineRouting,
@@ -15,16 +16,19 @@ const config = defineConfig({
 /** English has no prefix: "/about" and "/fr/about". */
 export const routing = defineRouting({ config });
 
-/** A function, because the server needs a new one for each request. The other languages are only downloaded when they are needed. */
+// The files are the same for every request. Concurrent readers share a download.
+const catalog = createCatalog({
+	config,
+	messages: {
+		en,
+		fr: () => import("./messages/fr.json"),
+		ar: () => import("./messages/ar.json"),
+	},
+});
+
+/** Each router has its own language and subscriptions. */
 export function createAppI18n() {
-	return createI18n({
-		config,
-		messages: {
-			en,
-			fr: () => import("./messages/fr.json"),
-			ar: () => import("./messages/ar.json"),
-		},
-	});
+	return createI18n({ catalog });
 }
 
 declare module "@intlstack/tanstack-react" {
