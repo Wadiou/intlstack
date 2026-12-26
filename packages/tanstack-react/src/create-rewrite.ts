@@ -1,26 +1,7 @@
 import { composeRewrites, type LocationRewrite } from "@tanstack/react-router";
 
 import type { SetupI18nOptions } from "./setup-i18n.ts";
-
-/**
- * Copies a URL with another path. Keeps the query and hash.
- *
- * **Example** (Adding a locale)
- *
- * ```ts
- * replacePath(new URL("https://shop.test/about?page=2"), "/fr/about"); // => "https://shop.test/fr/about?page=2"
- * ```
- *
- * @internal
- * @param url - The URL to copy
- * @param path - The new path
- * @returns The copy
- */
-function replacePath(url: URL, path: string): URL {
-	const copy = new URL(url);
-	copy.pathname = path;
-	return copy;
-}
+import { replacePath } from "./utils.ts";
 
 /**
  * Creates the TanStack `rewrite` option, which adds and removes the locale in URLs. The rules are in `routing`.

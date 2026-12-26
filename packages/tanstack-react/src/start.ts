@@ -4,31 +4,7 @@ import { createMiddleware, getGlobalStartContext } from "@tanstack/react-start";
 
 import { syncLocale } from "./client-locale.ts";
 import { connectRouter, type SetupI18nOptions } from "./setup-i18n.ts";
-
-/**
- * Adds cookies to a response, and keeps the ones it has.
- *
- * **Example** (A page that already saves the cart)
- *
- * ```ts
- * const page = new Response("page", { headers: { "set-cookie": "cart=1" } });
- *
- * addCookies(page, ["LOCALE=fr"]).headers.getSetCookie(); // => ["cart=1", "LOCALE=fr"]
- * ```
- *
- * @internal
- * @param response - The response of the page
- * @param cookies - The `Set-Cookie` headers to add
- * @returns A copy with the cookies
- */
-function addCookies(response: Response, cookies: readonly string[]): Response {
-	// A copy, because the headers of some responses cannot change, such as the ones `fetch` gives.
-	const copy = new Response(response.body, response);
-
-	for (const cookie of cookies) copy.headers.append("set-cookie", cookie);
-
-	return copy;
-}
+import { addCookies } from "./utils.ts";
 
 /**
  * Sends each reader to the URL of their locale, and saves the locale. For the server of TanStack Start.

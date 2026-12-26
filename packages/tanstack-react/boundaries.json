@@ -8,14 +8,16 @@
 		"create-wrap.ts",
 		"client-locale.ts"
 	],
-	"create-rewrite.ts": ["@tanstack/react-router", "setup-i18n.ts"],
-	"client-locale.ts": ["@tanstack/react-router", "setup-i18n.ts"],
+	"create-rewrite.ts": ["@tanstack/react-router", "setup-i18n.ts", "utils.ts"],
+	"client-locale.ts": ["@tanstack/react-router", "setup-i18n.ts", "utils.ts"],
 	"create-wrap.ts": ["react", "@tanstack/react-router", "@intlstack/react"],
 	"start.ts": [
 		"@tanstack/react-start",
 		"@intlstack/react",
 		"@intlstack/routing",
 		"setup-i18n.ts",
-		"client-locale.ts"
-	]
+		"client-locale.ts",
+		"utils.ts"
+	],
+	"utils.ts": ["@tanstack/react-router"]
 }
