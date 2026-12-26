@@ -41,10 +41,11 @@
 		"clean": "rm -rf dist node_modules"
 	},
 	"dependencies": {
-		"@intlstack/routing": "workspace:*",
-		"intlstack": "workspace:*"
+		"@intlstack/react": "workspace:*",
+		"@intlstack/routing": "workspace:*"
 	},
 	"devDependencies": {
+		"@types/react": "catalog:",
 		"@workspace/typescript-config": "workspace:^",
 		"next": "catalog:",
 		"react": "catalog:",
@@ -53,7 +54,8 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"next": "^16.0.0"
+		"next": "^16.0.0",
+		"react": "^19.0.0"
 	},
 	"engines": {
 		"node": ">=22"

@@ -9,7 +9,8 @@
 			"intlstack": ["../core/src/index.ts"],
 			"intlstack/utils": ["../core/src/utils/index.ts"],
 			"intlstack/state": ["../core/src/state/index.ts"],
-			"@intlstack/routing": ["../routing/src/index.ts"]
+			"@intlstack/routing": ["../routing/src/index.ts"],
+			"@intlstack/react": ["../react/src/index.ts"]
 		}
 	},
 	"include": ["src", "vitest.config.ts"]

@@ -616,13 +616,16 @@ importers:
 
   packages/next:
     dependencies:
+      '@intlstack/react':
+        specifier: workspace:*
+        version: link:../react
       '@intlstack/routing':
         specifier: workspace:*
         version: link:../routing
-      intlstack:
-        specifier: workspace:*
-        version: link:../core
     devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
       '@workspace/typescript-config':
         specifier: workspace:^
         version: link:../../tooling/typescript-config
