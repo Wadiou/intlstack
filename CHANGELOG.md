@@ -1,3 +1,9 @@
+## [0.2.1](https://github.com/Wadiou/intlstack/compare/v0.2.0...v0.2.1) (2026-12-26)
+
+### Features
+
+* **tanstack:** publish the package ([8ed3427](https://github.com/Wadiou/intlstack/commit/8ed34276d050385276210c2c82b7681bf9ca1773))
+
 ## [0.2.0](https://github.com/Wadiou/intlstack/compare/v0.1.2...v0.2.0) (2026-12-26)
 
 ### ⚠ BREAKING CHANGES

@@ -1,6 +1,6 @@
 {
 	"name": "@intlstack/react",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "intlstack for React: a provider and hooks.",
 	"license": "MIT",
 	"repository": {
