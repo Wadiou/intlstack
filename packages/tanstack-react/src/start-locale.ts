@@ -107,3 +107,39 @@ export async function startLocale(setup: I18nSetup): Promise<void> {
 	// Undefined when the URL is already correct.
 	if (redirect !== undefined) replaceUrl(router, redirect);
 }
+
+/**
+ * Updates the URL and saves the locale each time `setLocale` changes it. Browser only.
+ *
+ * **Example** (Current URL is `/about?page=2`)
+ *
+ * ```ts
+ * followLocale({ router, i18n, routing });
+ * await i18n.setLocale("fr"); // the URL is "/fr/about?page=2", and "fr" is saved
+ * ```
+ *
+ * @internal
+ * @param setup - The router, i18n and routing
+ */
+export function followLocale(setup: I18nSetup): void {
+	const { i18n, router, routing } = setup;
+	let current = i18n.locale;
+
+	i18n.subscribe(() => {
+		const { locale } = i18n;
+		// Also called when a download starts. The locale is still the old one then.
+		if (locale === current) return;
+		current = locale;
+
+		// "/about?page=2"
+		const url = readUrl(router);
+		// The same without its locale, if it has one: "/en/about?page=2" => "/about?page=2"
+		const { path } = routing.delocalizeUrl(url);
+		// TanStack caches the URL of each link, such as "/about". `update` clears that cache, so they become "/fr/about".
+		router.update(router.options);
+		// "/fr/about?page=2"
+		replaceUrl(router, routing.localizeUrl(path, locale));
+		// Saves "fr". Not awaited: a slow account must not delay the URL.
+		void routing.client.changeLocale(url, locale);
+	});
+}

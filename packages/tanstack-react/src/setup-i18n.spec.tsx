@@ -21,6 +21,7 @@ import {
 	type MessageSource,
 	type PrefixMode,
 	type RoutingSettings,
+	useLocale,
 	useTranslations,
 } from "./index.ts";
 import { setupI18n } from "./setup-i18n.ts";
@@ -38,6 +39,7 @@ type Visit = {
 function Layout() {
 	const navigate = useNavigate();
 	const t = useTranslations();
+	const { setLocale } = useLocale();
 	return (
 		<>
 			<Link hash="team" search={{ page: 2 }} to="/about">
@@ -46,6 +48,12 @@ function Layout() {
 			<Link to="/api/docs">API</Link>
 			<button onClick={() => navigate({ to: "/about" })} type="button">
 				Go
+			</button>
+			<button onClick={() => setLocale("fr")} type="button">
+				Français
+			</button>
+			<button onClick={() => setLocale("en")} type="button">
+				English
 			</button>
 			<h1>{t("title")}</h1>
 			<Outlet />
@@ -289,5 +297,73 @@ describe("the language of the first URL", () => {
 		await open({ persist, url: "/fr/about" });
 		await act(async () => screen.findByText("About page"));
 		expect(write).not.toHaveBeenCalled();
+	});
+});
+
+const click = (name: string) =>
+	fireEvent.click(screen.getByRole("button", { name }));
+
+describe("changing the locale with a button", () => {
+	it("changes the texts, the URL and the links", async () => {
+		const history = await open({ url: "/about?page=2" });
+		click("Français");
+		await vi.waitFor(() => expect(title()).toBe("Boutique"));
+		await vi.waitFor(() => {
+			expect(history.location.href).toBe("/fr/about?page=2");
+			expect(hrefOf("About")).toBe("/fr/about?page=2#team");
+		});
+	});
+
+	it("removes the locale from the URL for the default one", async () => {
+		const history = await open({ url: "/fr/about" });
+		click("English");
+		await vi.waitFor(() => {
+			expect(history.location.href).toBe("/about");
+			expect(hrefOf("About")).toBe("/about?page=2#team");
+		});
+	});
+
+	it("keeps the basepath", async () => {
+		const history = await open({ basepath: "/shop", url: "/shop/about" });
+		click("Français");
+		await vi.waitFor(() =>
+			expect(history.location.href).toBe("/shop/fr/about"),
+		);
+	});
+
+	it("adds no history entry", async () => {
+		const history = await open({ url: "/about" });
+		const { length } = history;
+		click("Français");
+		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
+		expect(history).toHaveLength(length);
+	});
+
+	it("saves the locale, and does not wait for it to change the URL", async () => {
+		// This account never answers when it saves.
+		const saving = Promise.withResolvers<undefined>();
+		const write = vi.fn<() => Promise<undefined>>(() => saving.promise);
+		const persist = [
+			custom({ client: { read: () => "en", write }, server: false }),
+		];
+		const history = await open({ persist, url: "/about" });
+		click("Français");
+		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
+		expect(write).toHaveBeenCalledExactlyOnceWith("fr");
+	});
+
+	it("keeps the URL until the messages are loaded", async () => {
+		const messages = Promise.withResolvers<typeof fr>();
+		const history = await open({
+			french: () => messages.promise,
+			url: "/about",
+		});
+		click("Français");
+		await act(async () => {});
+		expect([title(), history.location.href]).toStrictEqual(["Shop", "/about"]);
+
+		await act(async () => messages.resolve(fr));
+		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
+		expect(title()).toBe("Boutique");
 	});
 });

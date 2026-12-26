@@ -4,7 +4,7 @@ import type { AnyRouter } from "@tanstack/react-router";
 
 import { createRewrite } from "./create-rewrite.ts";
 import { createWrap } from "./create-wrap.ts";
-import { startLocale } from "./start-locale.ts";
+import { followLocale, startLocale } from "./start-locale.ts";
 
 /**
  * The options of {@link setupI18n}.
@@ -31,6 +31,7 @@ export type I18nSetup = {
  *
  * - `Link`, `useNavigate` and `redirect` add the locale to their URLs. Routes stay `/about`, without a locale.
  * - The first locale comes from the URL, then the saved one, then the browser, then `defaultLocale`.
+ * - `setLocale` from `useLocale` also changes the URL, without a reload, and saves the locale.
  * - `useTranslations` and the other hooks work in every route, without an `I18nProvider`.
  *
  * **Example** (A localized link)
@@ -53,6 +54,8 @@ export function setupI18n(setup: I18nSetup): void {
 	// 2. When the app opens in a browser: finds the locale, saves it if needed, loads its messages and corrects the URL.
 	// `ready` resolves after that. It is undefined on a server, which does none of it.
 	const ready = router.isServer ? undefined : startLocale(setup);
-	// 3. Adds `I18nProvider`, which renders nothing until `ready` resolves.
+	// 3. After that, each `setLocale` updates the URL and saves the locale.
+	void ready?.then(() => followLocale(setup));
+	// 4. Adds `I18nProvider`, which renders nothing until `ready` resolves.
 	router.options.Wrap = createWrap({ i18n, ready, router });
 }
