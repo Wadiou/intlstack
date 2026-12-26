@@ -1,8 +1,45 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { config, fr } from "../tests/app.ts";
 import { getRouter } from "../tests/get-router.ts";
+import { createCatalog, createI18n } from "./index.ts";
 
 describe("setupI18n in a browser", () => {
+	it("hydrates from a preloaded catalog and reuses French after switching back", async () => {
+		const french = vi.fn<() => Promise<typeof fr>>().mockResolvedValue(fr);
+		const catalog = createCatalog({
+			config,
+			messages: { en: { title: "Shop" }, fr: french },
+		});
+		await catalog.load("fr");
+		const { i18n, router, write } = await getRouter({
+			isServer: false,
+			url: "/fr/about",
+			i18n: createI18n({ catalog }),
+		});
+		await router.options.hydrate?.({ app: {}, locale: "fr" } as never);
+		expect(i18n.t("title")).toBe("Boutique");
+		expect(write).not.toHaveBeenCalled();
+		await i18n.setLocale("en");
+		await i18n.setLocale("fr");
+		expect(french).toHaveBeenCalledOnce();
+		expect(router.history.location.href).toBe("/fr/about");
+		expect(write.mock.calls).toStrictEqual([["en"], ["fr"]]);
+	});
+
+	it("stops hydration when a failed download leaves the wrong locale active", async () => {
+		vi.spyOn(console, "error").mockReturnValue();
+		const { router, write } = await getRouter({
+			isServer: false,
+			url: "/fr/about",
+			french: () => Promise.reject(new Error("offline")),
+		});
+		await expect(
+			router.options.hydrate?.({ app: {}, locale: "fr" } as never),
+		).rejects.toThrow("LOAD_FAILED: fr");
+		expect(write).not.toHaveBeenCalled();
+	});
+
 	it("starts in the locale of the HTML, and follows the next changes", async () => {
 		const { i18n, router, write } = await getRouter({
 			isServer: false,

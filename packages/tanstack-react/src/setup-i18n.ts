@@ -4,7 +4,8 @@ import type { AnyRouter } from "@tanstack/react-router";
 
 import { syncLocale, initLocale } from "./client-locale.ts";
 import { createRewrite } from "./create-rewrite.ts";
-import { createWrap } from "./create-wrap.ts";
+import { createWrap, type Wrap } from "./create-wrap.ts";
+import { waitForLocale } from "./wait-for-locale.ts";
 
 /**
  * The options of {@link setupI18n}.
@@ -25,31 +26,17 @@ export type SetupI18nOptions = {
 };
 
 /**
- * Sets the two options of the router that i18n needs: `rewrite` and `Wrap`.
- *
- * **Example** (The app opens in `fr`)
- *
- * ```ts
- * const ready = i18n.setLocale("fr");
- *
- * connectRouter({ router, i18n, routing }, ready); // renders nothing, then the router in "fr"
- * ```
+ * Installs the locale rewrite and provider shared by Router and Start.
  *
  * @internal
  * @param options - The router, i18n and routing
- * @param ready - Nothing is rendered until it resolves. Undefined to render at once
+ * @returns The installed provider wrapper
  */
-export function connectRouter(
-	options: SetupI18nOptions,
-	ready: Promise<void> | undefined,
-): void {
-	const { i18n, router } = options;
-
-	// Adds the locale to links, and removes it before a route is matched: "/fr/about" opens the route "/about".
-	router.update({ ...router.options, rewrite: createRewrite(options) });
-
-	// Adds `I18nProvider`, which renders nothing until `ready` resolves.
-	router.options.Wrap = createWrap({ i18n, ready, router });
+export function connectRouter(options: SetupI18nOptions): Wrap {
+	const { router } = options;
+	const Wrap = createWrap(options);
+	router.update({ ...router.options, rewrite: createRewrite(options), Wrap });
+	return Wrap;
 }
 
 /**
@@ -80,7 +67,8 @@ export function setupI18n(options: SetupI18nOptions): void {
 	const ready = options.router.isServer ? undefined : initLocale(options);
 
 	// 2. Adds the locale to links, and `I18nProvider` around the router.
-	connectRouter(options, ready);
+	const wrap = connectRouter(options);
+	if (ready) options.router.options.Wrap = waitForLocale(wrap, ready);
 
 	// 3. After that, each `setLocale` updates the URL and saves the locale.
 	void ready?.then(() => syncLocale(options));

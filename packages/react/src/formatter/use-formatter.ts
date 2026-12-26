@@ -1,9 +1,12 @@
 "use client";
 
-import type { Formatter } from "intlstack";
+import { createFormatter, type Formatter } from "intlstack";
 import type { RegisteredFormats } from "intlstack/state";
 
 import { ToolsContext, useI18n } from "../provider/i18n-context.ts";
+
+// Share one formatter per provider value. Only apps using this hook import the formatter.
+const formatters = new WeakMap<object, Formatter<RegisteredFormats>>();
 
 /**
  * Gives the functions that write numbers, dates and lists in the current language.
@@ -21,5 +24,12 @@ import { ToolsContext, useI18n } from "../provider/i18n-context.ts";
  * @throws `NO_PROVIDER` outside an `I18nProvider`
  */
 export function useFormatter(): Formatter<RegisteredFormats> {
-	return useI18n(ToolsContext).format;
+	const tools = useI18n(ToolsContext);
+	let format = formatters.get(tools);
+	if (!format) {
+		format = createFormatter(tools);
+		formatters.set(tools, format);
+	}
+
+	return format;
 }

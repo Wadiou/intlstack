@@ -1,14 +1,11 @@
 "use client";
 
-import { type Formatter, IntlstackError } from "intlstack";
-import type { RegisteredFormats, RegisteredI18n } from "intlstack/state";
+import { IntlstackError } from "intlstack";
+import type { RegisteredI18n } from "intlstack/state";
 import { type Context, createContext, useContext } from "react";
 
 /** The active language tools stay together while a new language is pending. */
-type Tools = {
-	readonly t: RegisteredI18n["t"];
-	readonly format: Formatter<RegisteredFormats>;
-};
+type Tools = Pick<RegisteredI18n, "config" | "locale" | "t">;
 
 /** Only components that read the locale need pending updates. */
 type Controls = Pick<RegisteredI18n, "locale" | "pending" | "setLocale">;

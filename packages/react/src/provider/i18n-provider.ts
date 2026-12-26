@@ -1,6 +1,5 @@
 "use client";
 
-import { createFormatter } from "intlstack";
 import type { RegisteredI18n } from "intlstack/state";
 import {
 	createElement,
@@ -57,12 +56,8 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 		getSnapshot,
 	);
 
-	// A pending change keeps the active translator and formatter until its messages arrive.
-	const format = useMemo(
-		() => createFormatter({ config, locale }),
-		[config, locale],
-	);
-	const tools = useMemo(() => ({ t, format }), [t, format]);
+	// Pending changes keep the tools of the active locale.
+	const tools = useMemo(() => ({ t, config, locale }), [t, config, locale]);
 	const controls = useMemo(
 		() => ({ locale, pending, setLocale }),
 		[locale, pending, setLocale],

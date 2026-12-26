@@ -6,21 +6,20 @@ import type { AnyRouter } from "@tanstack/react-router";
  * **Example** (With and without a `basepath`)
  *
  * ```ts
- * getBasepath(createRouter({ routeTree })); // => "", the default
- * getBasepath(createRouter({ routeTree, basepath: "/shop" })); // => "/shop"
- * getBasepath(createRouter({ routeTree, basepath: "shop/" })); // => "/shop"
+ * getBasepath("/"); // => "", the default
+ * getBasepath("/shop"); // => "/shop"
+ * getBasepath("shop/"); // => "/shop"
  * ```
  *
  * @internal
- * @param router - The TanStack router
- * @param router.basepath - As the app wrote it
+ * @param basepath - As the app wrote it
  * @returns The `basepath`, or `""` when there is none
  */
-export function getBasepath(router: { readonly basepath: string }): string {
+export function getBasepath(basepath: string): string {
 	// "/shop/" => "shop", and the default "/" => ""
-	const trimmed = router.basepath.replace(/^\//u, "").replace(/\/$/u, "");
+	const trimmed = trimSlash(basepath.replace(/^\//u, ""));
 	// "shop" => "/shop"
-	return trimmed === "" ? "" : `/${trimmed}`;
+	return trimmed && `/${trimmed}`;
 }
 
 /**
@@ -70,7 +69,10 @@ export function removeBasepath(
  */
 export function getCurrentUrl(router: AnyRouter): string | undefined {
 	// "/shop/fr/about?page=2" => "/fr/about?page=2"
-	return removeBasepath(router.history.location.href, getBasepath(router));
+	return removeBasepath(
+		router.history.location.href,
+		getBasepath(router.basepath),
+	);
 }
 
 /**
@@ -87,8 +89,12 @@ export function getCurrentUrl(router: AnyRouter): string | undefined {
  * @returns The path, or `/` when the URL is outside the basepath
  */
 export function getCurrentPath(router: AnyRouter): string {
-	const [path = "/"] = (getCurrentUrl(router) ?? "/").split(/[?#]/u);
-	return path;
+	return (
+		removeBasepath(
+			router.history.location.pathname,
+			getBasepath(router.basepath),
+		) ?? "/"
+	);
 }
 
 /**
@@ -108,7 +114,7 @@ export function replaceCurrentUrl(router: AnyRouter, url: string): void {
 	const { history } = router;
 
 	// "/shop" + "/fr/about" => "/shop/fr/about"
-	const href = getBasepath(router) + url;
+	const href = getBasepath(router.basepath) + url;
 
 	// The state from `<Link state={{ from: "cart" }}>`. `replace` removes it unless it is passed again.
 	const { state } = history.location;
