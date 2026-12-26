@@ -13,6 +13,7 @@ import type {
 	Snapshot,
 	SourceFrom,
 } from "./state.types.ts";
+import { createStore } from "./store.ts";
 
 /**
  * Creates the language state of an app: what the language is, and how to change it.
@@ -55,89 +56,142 @@ export function createI18n<
 ): I18n<Locale, SourceFrom<Default, Sources>, AppFormats> {
 	/** The keys of the app. */
 	type Key = MessageKey<SourceFrom<Default, Sources>>;
-	const { config, messages } = options;
-	const store = createMessageStore<Locale>(config.locales, messages);
-	const listeners = new Set<{ readonly call: () => void }>();
+	const { config } = options;
 
-	const closest = (locale: string): Locale =>
-		fallbackChain<Locale>(config, locale)[0] ?? config.defaultLocale;
-	const isReady = (locale: Locale) => store.has(fallbackChain(config, locale));
+	// The messages of each locale: those already here, and how to download the others.
+	const messages = createMessageStore<Locale>(config.locales, options.messages);
+
+	// ---- Helpers ----
+
+	// The locale, then those it falls back to: "fr-CA" => ["fr-CA", "fr", "en"]
+	const chainOf = (locale: string) => fallbackChain<Locale>(config, locale);
+
+	// The closest locale that the app has: "fr-BE" => "fr"
+	const closest = (locale: string) =>
+		chainOf(locale)[0] ?? config.defaultLocale;
+
+	// False when a locale of the chain still has to be downloaded.
+	const isLoaded = (locale: Locale) => messages.has(chainOf(locale));
+
+	// Creates `t` for a locale, with the messages loaded so far.
 	const translate = (locale: Locale, onError?: Behaviour["onError"]) =>
 		translatorFor<Locale, Key>({
 			config,
 			locale,
-			messages: store.loaded(),
+			messages: messages.loaded(),
 			onError,
 		});
 
-	// While the first language is on its way, a missing text is only late.
+	// ---- The first locale ----
+
+	// Until it is loaded, a missing message is only late, so it is not reported. Other errors are.
 	const ignoreMissing: Behaviour["onError"] = (error, context) => {
 		if (error.code !== "MISSING_MESSAGE") config.onError(error, context);
 	};
 
+	// "en", or the one given in the options.
 	const first = closest(options.locale ?? config.defaultLocale);
-	let snapshot: Snapshot<Locale, Key> = Object.freeze({
-		locale: first,
-		pending: undefined,
-		t: translate(first, isReady(first) ? undefined : ignoreMissing),
-	});
-	// Goes up with each change, so a download can tell that a newer one replaced it.
-	let changes = 0;
-	let download: Promise<void> | undefined;
 
-	const update = (next: Snapshot<Locale, Key>) => {
-		snapshot = Object.freeze(next);
-		for (const { call } of listeners) call();
-	};
+	// The current state: { locale: "en", pending: undefined, t }
+	const state = createStore<Snapshot<Locale, Key>>(
+		Object.freeze({
+			locale: first,
+			pending: undefined,
+			t: translate(first, isLoaded(first) ? undefined : ignoreMissing),
+		}),
+	);
+
+	// ---- Changing the locale ----
+
+	// Goes up with each change, so a download knows when a newer change replaced it.
+	let changes = 0;
+
+	// The download of the `pending` locale.
+	let loading: Promise<void> | undefined;
+
+	// Shows a loaded locale: { locale: "en", pending: "fr" } => { locale: "fr", pending: undefined }
 	const show = (locale: Locale) => {
 		changes += 1;
-		update({ locale, pending: undefined, t: translate(locale) });
-	};
-	const downloadAndShow = async (locale: Locale): Promise<void> => {
-		changes += 1;
-		const change = changes;
-		let problem: IntlstackError | undefined;
-		try {
-			await store.load(fallbackChain(config, locale));
-		} catch (error) {
-			problem = asIntlstackError(error, locale);
-		}
-		if (change !== changes) return;
-		if (problem) config.onError(problem, { key: undefined, locale });
-		show(problem ? snapshot.locale : locale);
-	};
-	const start = (locale: Locale): Promise<void> => {
-		download = downloadAndShow(locale);
-		update({ ...snapshot, pending: locale });
-		return download;
+
+		state.set(
+			Object.freeze({ locale, pending: undefined, t: translate(locale) }),
+		);
 	};
 
-	if (!isReady(first)) void start(first);
+	// Downloads a locale, then shows it.
+	const loadThenShow = async (locale: Locale): Promise<void> => {
+		// Remembers which change this is, such as 1.
+		changes += 1;
+		const change = changes;
+
+		// Downloads the locale and its fallbacks. An error is kept for later.
+		let error: IntlstackError | undefined;
+		try {
+			await messages.load(chainOf(locale));
+		} catch (error_) {
+			error = asIntlstackError(error_, locale);
+		}
+
+		// `changes` is now 2: another locale was chosen during the download. This one is dropped, with its error.
+		if (change !== changes) return;
+
+		// It worked: "fr" is shown.
+		if (error === undefined) {
+			show(locale);
+			return;
+		}
+
+		// It failed: the error is reported, and "en" stays. Showing it again clears `pending`.
+		config.onError(error, { key: undefined, locale });
+		show(state.get().locale);
+	};
+
+	// Starts a download, and keeps the old locale until it ends:
+	// { locale: "en", pending: undefined } => { locale: "en", pending: "fr" }
+	const load = (locale: Locale): Promise<void> => {
+		loading = loadThenShow(locale);
+
+		state.set(Object.freeze({ ...state.get(), pending: locale }));
+
+		return loading;
+	};
+
+	// The first locale can need a download too.
+	if (!isLoaded(first)) void load(first);
+
+	// ---- What the app uses ----
 
 	return {
 		config,
+
+		// Getters, so `i18n.locale` is always the current one.
 		get t() {
-			return snapshot.t;
+			return state.get().t;
 		},
 		get locale() {
-			return snapshot.locale;
+			return state.get().locale;
 		},
 		get pending() {
-			return snapshot.pending;
+			return state.get().pending;
 		},
-		getSnapshot: () => snapshot,
-		subscribe: (listener) => {
-			const entry = { call: listener };
-			listeners.add(entry);
-			return () => {
-				listeners.delete(entry);
-			};
-		},
-		setLocale: async (locale) => {
-			const wanted = closest(locale);
-			if (wanted === snapshot.pending) await download;
-			else if (!isReady(wanted)) await start(wanted);
-			else if (wanted !== snapshot.locale || snapshot.pending) show(wanted);
+
+		// For adapters, such as React.
+		getSnapshot: state.get,
+		subscribe: state.subscribe,
+
+		setLocale: async (requested) => {
+			// "fr-BE" => "fr"
+			const locale = closest(requested);
+			const { locale: current, pending } = state.get();
+
+			// Already being downloaded: waits for that download.
+			if (locale === pending) return loading;
+
+			// Not loaded yet: downloads it.
+			if (!isLoaded(locale)) return load(locale);
+
+			// Loaded: shows it. When it is the current one, this only cancels the download of another.
+			if (locale !== current || pending !== undefined) show(locale);
 		},
 	};
 }
