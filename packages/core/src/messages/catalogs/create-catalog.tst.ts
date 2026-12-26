@@ -1,6 +1,11 @@
 import { expect, it } from "tstyche";
 
-import { createCatalog, defineConfig, type Translate } from "../../index.ts";
+import {
+	createCatalog,
+	defineConfig,
+	type LocaleTools,
+	type Translate,
+} from "../../index.ts";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = { cart: { title: "Cart" } };
@@ -42,4 +47,13 @@ it("answers at once when every locale is included, with the named styles", () =>
 	expect(t).type.toBe<Translate<"cart.title">>();
 	expect(format.number).type.toBeCallableWith(1, "price");
 	expect(format.number).type.not.toBeCallableWith(1, "cost");
+});
+
+it("names the tools of a catalog, downloaded or not", () => {
+	const shop = createCatalog({ config, messages: { en } });
+	expect<LocaleTools<typeof shop>["t"]>().type.toBe<Translate<"cart.title">>();
+	expect<LocaleTools<typeof catalog>["t"]>().type.toBe<
+		Translate<"cart.title">
+	>();
+	expect<LocaleTools<typeof catalog>["locale"]>().type.toBe<"en" | "fr">();
 });

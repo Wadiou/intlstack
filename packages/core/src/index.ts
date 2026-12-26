@@ -10,6 +10,7 @@ export { textDirection } from "./locales/text-direction.ts";
 export {
 	type Catalog,
 	createCatalog,
+	type LocaleTools,
 } from "./messages/catalogs/create-catalog.ts";
 export type {
 	MessageSource,

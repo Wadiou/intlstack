@@ -34,7 +34,7 @@ import type {
  * locale; // => "fr"
  * ```
  */
-type LocaleTools<
+type FixedTools<
 	Locale extends string,
 	Key extends string,
 	AppFormats extends Formats,
@@ -86,9 +86,30 @@ export type Catalog<
 		options?: { readonly timeZone?: string | undefined },
 	) => NowOrLater<
 		Sources,
-		LocaleTools<Locale, MessageKey<SourceFrom<Default, Sources>>, AppFormats>
+		FixedTools<Locale, MessageKey<SourceFrom<Default, Sources>>, AppFormats>
 	>;
 };
+
+/**
+ * The type of what `forLocale` gives, to pass `t` and `format` to your own functions.
+ *
+ * **Example** (A function that writes an email)
+ *
+ * ```ts
+ * type AppTools = LocaleTools<typeof catalog>;
+ *
+ * function writeEmail({ t }: AppTools) {
+ * 	return { subject: t("subject") };
+ * }
+ *
+ * writeEmail(await catalog.forLocale("fr"));
+ * ```
+ *
+ * @template AppCatalog - Type of the catalog of the app
+ */
+export type LocaleTools<
+	AppCatalog extends { readonly forLocale: (locale: never) => unknown },
+> = Awaited<ReturnType<AppCatalog["forLocale"]>>;
 
 /**
  * Creates the messages of an app once, for all its requests, emails and jobs.
@@ -134,7 +155,7 @@ export function createCatalog<
 	type Key = MessageKey<SourceFrom<Default, Sources>>;
 
 	/** What a caller gets: `t` and `format`. */
-	type Tools = LocaleTools<Locale, Key, AppFormats>;
+	type Tools = FixedTools<Locale, Key, AppFormats>;
 
 	/** `forLocale`, with or without a promise. */
 	type ForLocale = Catalog<Locale, Default, Sources, AppFormats>["forLocale"];

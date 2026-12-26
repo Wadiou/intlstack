@@ -55,7 +55,37 @@ const { t } = await catalog.forLocale("fr");
 Each locale is downloaded once and kept. If a download fails, `forLocale` rejects with `LOAD_FAILED`, and the next call
 tries again.
 
-**Different messages for each customer?** Create one catalog for each customer. Everyone who uses a catalog gets the same
+### Use it in your own functions
+
+`LocaleTools` is the type of what `forLocale` gives:
+
+```ts
+import type { LocaleTools } from "intlstack";
+
+type AppTools = LocaleTools<typeof catalog>;
+
+function cartSummary({ t }: AppTools) {
+	return t("cart", { count: 2 });
+}
+```
+
+To reach `t` anywhere in a request without passing it, keep it in the storage of your framework. In Node.js:
+
+```ts
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const requests = new AsyncLocalStorage<AppTools>();
+
+// Once, when the request starts:
+requests.run(await catalog.forLocale("fr"), handleRequest);
+
+// Anywhere inside it:
+requests.getStore()?.t("cart", { count: 2 }); // "2 articles"
+```
+
+### Different messages for each customer
+
+Create one catalog for each customer. Everyone who uses a catalog gets the same
 messages, so a function that reads the current customer would show one customer's messages to another.
 
 ## A language that changes: `createI18n`

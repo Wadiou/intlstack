@@ -18,9 +18,7 @@ it("keeps a fixed reader in the app's async request context", async () => {
 		config,
 		messages: { en: { saved: "Saved on {day, date, short}" }, fr: french },
 	});
-	const requests = new AsyncLocalStorage<
-		Awaited<ReturnType<typeof catalog.forLocale>>
-	>();
+	const requests = new AsyncLocalStorage<Library.LocaleTools<typeof catalog>>();
 
 	// The service reads the request context after yielding to other handlers.
 	async function save() {
