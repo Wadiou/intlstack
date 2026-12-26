@@ -403,7 +403,7 @@ describe("sharing a catalog", () => {
 		const change = first.setLocale("fr");
 		expect(second.pending).toBeUndefined();
 		const other = second.setLocale("fr");
-		const reader = catalog.get({ locale: "ca" });
+		const reader = catalog.forLocale("ca");
 		await first.setLocale("en");
 		expect(second.pending).toBe("fr");
 
@@ -427,7 +427,7 @@ describe("sharing a catalog", () => {
 		const first = createI18n({ catalog });
 		const listener = vi.fn<() => void>();
 		first.subscribe(listener);
-		await catalog.load("fr");
+		await catalog.forLocale("fr");
 		const second = createI18n({ catalog, locale: "fr-BE" });
 		expect(second.pending).toBeUndefined();
 		expect(second.t("hello")).toBe("Bonjour");
@@ -447,7 +447,7 @@ describe("sharing a catalog", () => {
 		const first = createI18n({ catalog, locale: "fr" });
 		await first.setLocale("fr");
 		expect(first.t("hello")).toBe("Hello");
-		await catalog.load("fr");
+		await catalog.forLocale("fr");
 		await first.setLocale("fr");
 		expect(first.t("hello")).toBe("Bonjour");
 		expect(source).toHaveBeenCalledTimes(2);

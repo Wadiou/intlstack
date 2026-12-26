@@ -1,11 +1,6 @@
 import { expect, it } from "tstyche";
 
-import {
-	createCatalog,
-	createTranslator,
-	defineConfig,
-	type Translate,
-} from "../../index.ts";
+import { createCatalog, defineConfig, type Translate } from "../../index.ts";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = { cart: { title: "Cart" } };
@@ -15,17 +10,9 @@ const catalog = createCatalog({
 	messages: { en: async () => ({ default: en }), fr: async () => fr },
 });
 
-it("preserves the default module's keys and optional fallback messages", async () => {
-	const messages = await catalog.load("fr");
-	expect(messages.en).type.toBe<typeof en>();
-	expect(messages.fr).type.toBe<typeof fr | undefined>();
-	const t = createTranslator({ config, locale: "fr", messages });
-	expect(t).type.toBe<Translate<"cart.title">>();
-});
-
 it("accepts only configured locales and valid sources", () => {
-	expect(catalog.load).type.toBeCallableWith("en");
-	expect(catalog.load).type.not.toBeCallableWith("de");
+	expect(catalog.forLocale).type.toBeCallableWith("en");
+	expect(catalog.forLocale).type.not.toBeCallableWith("de");
 	expect(createCatalog).type.not.toBeCallableWith({
 		config,
 		messages: { en, de: en },
@@ -36,14 +23,13 @@ it("accepts only configured locales and valid sources", () => {
 	});
 });
 
-it("keeps lazy keys and limits synchronous access to static catalogs", async () => {
-	const reader = await catalog.get({ locale: "fr" });
-	expect(reader.t).type.toBe<Translate<"cart.title">>();
-	expect(catalog.get).type.not.toBeCallableWith({ locale: "de" });
-	expect<Extract<"getSync", keyof typeof catalog>>().type.toBe<never>();
+it("gives a promise when a locale is downloaded, with the keys of the default one", async () => {
+	expect(catalog.forLocale("fr")).type.toBeAssignableTo<Promise<unknown>>();
+	const { t } = await catalog.forLocale("fr");
+	expect(t).type.toBe<Translate<"cart.title">>();
 });
 
-it("infers static keys and named styles for both access methods", async () => {
+it("answers at once when every locale is included, with the named styles", () => {
 	const shop = createCatalog({
 		config: defineConfig({
 			locales: ["en"],
@@ -52,10 +38,8 @@ it("infers static keys and named styles for both access methods", async () => {
 		}),
 		messages: { en },
 	});
-	const reader = shop.getSync({ locale: "en" });
-	expect(reader.t).type.toBe<Translate<"cart.title">>();
-	expect(reader.format.number).type.toBeCallableWith(1, "price");
-	expect(reader.format.number).type.not.toBeCallableWith(1, "cost");
-	expect(shop.getSync).type.not.toBeCallableWith({ locale: "fr" });
-	expect(await shop.get({ locale: "en" })).type.toBe<typeof reader>();
+	const { t, format } = shop.forLocale("en");
+	expect(t).type.toBe<Translate<"cart.title">>();
+	expect(format.number).type.toBeCallableWith(1, "price");
+	expect(format.number).type.not.toBeCallableWith(1, "cost");
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createCatalog, createTranslator, defineConfig } from "../../index.ts";
+import { createCatalog, defineConfig } from "../../index.ts";
 
 const config = defineConfig({
 	locales: ["en", "fr", "fr-CA", "es"],
@@ -11,25 +11,25 @@ const en = { title: "Shop", cart: "Cart" };
 const fr = { title: "Boutique" };
 
 describe(createCatalog, () => {
-	it("shares lazy fallbacks but returns only the languages each reader needs", async () => {
+	it("downloads a shared fallback once, and nothing before it is needed", async () => {
 		const french = vi.fn<() => Promise<typeof fr>>(async () => fr);
 		const catalog = createCatalog({
 			config,
 			messages: { en, fr: french, es: { title: "Tienda" } },
 		});
+		await catalog.forLocale("en");
 		expect(french).not.toHaveBeenCalled();
 
 		const [canadian, spanish] = await Promise.all([
-			catalog.load("fr-CA"),
-			catalog.load("es"),
+			catalog.forLocale("fr-CA"),
+			catalog.forLocale("es"),
 		]);
 		expect(french).toHaveBeenCalledOnce();
-		expect(canadian).toStrictEqual({ en, fr });
-		expect(spanish).toStrictEqual({ en, fr, es: { title: "Tienda" } });
-		await expect(catalog.load("en")).resolves.toStrictEqual({ en });
+		expect(canadian.t("title")).toBe("Boutique");
+		expect(spanish.t("title")).toBe("Tienda");
 	});
 
-	it("accepts a module and a plain catalog with a key named default", async () => {
+	it("accepts a file with a default export, and messages with a key named default", async () => {
 		const catalog = createCatalog({
 			config,
 			messages: {
@@ -37,15 +37,9 @@ describe(createCatalog, () => {
 				fr: async () => ({ ...fr, default: "Par défaut" }),
 			},
 		});
-		const messages = await catalog.load("fr");
-		const t = createTranslator({
-			config: catalog.config,
-			messages,
-			locale: "fr",
-		});
+		const { t } = await catalog.forLocale("fr");
 		expect(t("title")).toBe("Boutique");
 		expect(t("cart")).toBe("Cart");
-		expect(messages.fr?.default).toBe("Par défaut");
 	});
 
 	it("retries a failed loader without repeating successful downloads", async () => {
@@ -59,16 +53,18 @@ describe(createCatalog, () => {
 			messages: { en: english, fr: french },
 		});
 
-		await expect(catalog.load("fr")).rejects.toMatchObject({
+		await expect(catalog.forLocale("fr")).rejects.toMatchObject({
 			code: "LOAD_FAILED",
 		});
-		await expect(catalog.load("fr")).resolves.toStrictEqual({ en, fr });
+		await expect(catalog.forLocale("fr")).resolves.toMatchObject({
+			locale: "fr",
+		});
 		expect(english).toHaveBeenCalledOnce();
 		expect(french).toHaveBeenCalledTimes(2);
 	});
 });
 
-describe("fixed readers", () => {
+describe("the tools of one locale", () => {
 	const day = Date.UTC(2026, 0, 1, 23, 30);
 	const dates = { paid: "Paid on {day, date, short}" };
 
@@ -76,8 +72,8 @@ describe("fixed readers", () => {
 		const source = vi.fn<() => Promise<typeof dates>>(async () => dates);
 		const catalog = createCatalog({ config, messages: { en: source } });
 		const [east, west] = await Promise.all([
-			catalog.get({ locale: "en", timeZone: "asia/tokyo" }),
-			catalog.get({ locale: "en", timeZone: "America/New_York" }),
+			catalog.forLocale("en", { timeZone: "asia/tokyo" }),
+			catalog.forLocale("en", { timeZone: "America/New_York" }),
 		]);
 
 		expect(source).toHaveBeenCalledOnce();
@@ -90,13 +86,12 @@ describe("fixed readers", () => {
 			west.t("paid", { day }),
 			west.format.date(day, "short"),
 		]).toStrictEqual(["Paid on 1/1/26", "1/1/26"]);
-		expect(catalog).not.toHaveProperty("getSync");
 	});
 
-	it("keeps the requested locale when messages come from a fallback", async () => {
+	it("keeps the requested locale when messages come from a fallback", () => {
 		const catalog = createCatalog({ config, messages: { en, fr } });
-		const spanish = catalog.getSync({ locale: "es" });
-		const english = await catalog.get({ locale: "en" });
+		const spanish = catalog.forLocale("es");
+		const english = catalog.forLocale("en");
 
 		expect(english.t("title")).toBe("Shop");
 		expect(spanish.locale).toBe("es");
@@ -116,7 +111,7 @@ describe("fixed readers", () => {
 			}),
 			messages: { en: dates },
 		});
-		const reader = catalog.getSync({ locale: "en", timeZone: "Unknown/Zone" });
+		const reader = catalog.forLocale("en", { timeZone: "Unknown/Zone" });
 		expect(reader.timeZone).toBe("Asia/Tokyo");
 		expect(reader.t("paid", { day })).toBe("Paid on 1/2/26");
 		expect(reader.format.date(day, "short")).toBe("1/2/26");
@@ -129,10 +124,19 @@ describe("fixed readers", () => {
 			.mockRejectedValueOnce(new Error("offline"))
 			.mockResolvedValue(en);
 		const catalog = createCatalog({ config, messages: { en: source, fr } });
-		await expect(catalog.get({ locale: "fr" })).rejects.toMatchObject({
+		await expect(catalog.forLocale("fr")).rejects.toMatchObject({
 			code: "LOAD_FAILED",
 		});
-		const reader = await catalog.get({ locale: "fr" });
+		const reader = await catalog.forLocale("fr");
 		expect(reader.t("cart")).toBe("Cart");
+	});
+
+	it("still gives a promise once every locale is downloaded", async () => {
+		const catalog = createCatalog({
+			config,
+			messages: { en, fr: async () => fr },
+		});
+		await catalog.forLocale("fr");
+		expect(catalog.forLocale("fr")).toBeInstanceOf(Promise);
 	});
 });

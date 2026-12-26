@@ -11,7 +11,7 @@ describe("setupI18n in a browser", () => {
 			config,
 			messages: { en: { title: "Shop" }, fr: french },
 		});
-		await catalog.load("fr");
+		await catalog.forLocale("fr");
 		const { i18n, router, write } = await getRouter({
 			isServer: false,
 			url: "/fr/about",
