@@ -1,3 +1,18 @@
+## [0.2.3](https://github.com/Wadiou/intlstack/compare/v0.2.2...v0.2.3) (2026-12-26)
+
+### Features
+
+* **core:** give the messages of a locale with forLocale ([c98d0f7](https://github.com/Wadiou/intlstack/commit/c98d0f722a60bd8d20c39c79de20b89b30f5e238))
+* **next:** include the React package ([19a7fa9](https://github.com/Wadiou/intlstack/commit/19a7fa9d492c7b0b530e03c24ef669e171aec0f1))
+* **next:** keep the locale in links, and open the same page with setLocale ([87be7c8](https://github.com/Wadiou/intlstack/commit/87be7c88adb292aa381cc769b3d8e4e04d84d617))
+* **next:** publish the package ([50b65b5](https://github.com/Wadiou/intlstack/commit/50b65b58c818c8a4d4808786c5f6dda8faf8e5de))
+* **next:** send each reader to the page of their locale in proxy.ts ([58f2615](https://github.com/Wadiou/intlstack/commit/58f261527e363f722641a0e78c50b5429d8b4927))
+* **routing:** say whether a path is ignored ([cdb662c](https://github.com/Wadiou/intlstack/commit/cdb662c158e76bce85f73c9bc9568c6b79d80403))
+
+### Bug Fixes
+
+* **next:** leave ignored paths out of the locale folder ([2f385bf](https://github.com/Wadiou/intlstack/commit/2f385bfa192df9a4311341a8196fe4749688d91c))
+
 ## [0.2.2](https://github.com/Wadiou/intlstack/compare/v0.2.1...v0.2.2) (2026-12-26)
 
 ### Features
