@@ -2,6 +2,10 @@
 
 Translations and languages in the URL for Next.js, with the App Router.
 
+```sh
+npm install @intlstack/next
+```
+
 Put your pages, and the root layout, in `app/[locale]`.
 
 `routing.ts`:

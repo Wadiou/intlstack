@@ -1,7 +1,6 @@
 {
 	"name": "@intlstack/next",
 	"version": "0.2.2",
-	"private": true,
 	"description": "intlstack for Next.js: translations, and the language in the URL.",
 	"license": "MIT",
 	"repository": {
