@@ -10,17 +10,25 @@ import {
 	RouterProvider,
 	useNavigate,
 } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { config, i18nIn } from "../../tests/app.ts";
-import { defineRouting, type PrefixMode, useTranslations } from "../index.ts";
+import { config, createAppI18n, fr } from "../../tests/app.ts";
+import {
+	custom,
+	defineRouting,
+	type MessageSource,
+	type PrefixMode,
+	type RoutingSettings,
+	useTranslations,
+} from "../index.ts";
 import { setupI18n } from "./setup-i18n.ts";
 
 type Visit = {
 	readonly url: string;
-	readonly locale: "en" | "fr";
+	readonly french?: MessageSource;
+	readonly persist?: RoutingSettings<"en" | "fr">["persist"];
 	readonly prefix?: PrefixMode;
 	readonly basepath?: string;
 	readonly rewrite?: LocationRewrite;
@@ -46,8 +54,8 @@ function Layout() {
 }
 
 /** A small app with real routes, opened at a URL. */
-async function open(visit: Visit) {
-	const { url, locale, prefix, basepath, rewrite, Wrap } = visit;
+function start(visit: Visit) {
+	const { url, french, persist, prefix, basepath, rewrite, Wrap } = visit;
 	const root = createRootRoute({ component: Layout });
 	const page = (path: string, text: string) =>
 		createRoute({ component: () => text, getParentRoute: () => root, path });
@@ -71,10 +79,15 @@ async function open(visit: Visit) {
 		]),
 	});
 
-	const routing = defineRouting({ config, ignore: ["/api"], prefix });
-	setupI18n({ i18n: i18nIn(locale), router, routing });
+	const routing = defineRouting({ config, ignore: ["/api"], persist, prefix });
+	setupI18n({ i18n: createAppI18n(french), router, routing });
 
 	render(<RouterProvider router={router} />);
+	return history;
+}
+
+async function open(visit: Visit) {
+	const history = start(visit);
 	await screen.findByText("About");
 	return history;
 }
@@ -84,35 +97,35 @@ const hrefOf = (name: string) =>
 
 describe("the links of TanStack", () => {
 	it("go to the URL of the language", async () => {
-		await open({ locale: "fr", url: "/fr" });
+		await open({ url: "/fr" });
 		expect(hrefOf("About")).toBe("/fr/about?page=2#team");
 	});
 
 	it("have no prefix in the default language", async () => {
-		await open({ locale: "en", url: "/" });
+		await open({ url: "/" });
 		expect(hrefOf("About")).toBe("/about?page=2#team");
 	});
 
 	it("follow the prefix setting", async () => {
-		await open({ locale: "en", prefix: "always", url: "/en" });
+		await open({ prefix: "always", url: "/en" });
 		expect(hrefOf("About")).toBe("/en/about?page=2#team");
 	});
 
 	it("leave ignored paths alone", async () => {
-		await open({ locale: "fr", url: "/fr" });
+		await open({ url: "/fr" });
 		expect(hrefOf("API")).toBe("/api/docs");
 	});
 });
 
 describe("the pages of TanStack", () => {
 	it("open from a URL with a language", async () => {
-		const history = await open({ locale: "fr", url: "/fr/about" });
+		const history = await open({ url: "/fr/about" });
 		await expect(screen.findByText("About page")).resolves.toBeDefined();
 		expect(history.location.href).toBe("/fr/about");
 	});
 
 	it("open with useNavigate, and the back button returns", async () => {
-		const history = await open({ locale: "fr", url: "/fr" });
+		const history = await open({ url: "/fr" });
 		fireEvent.click(screen.getByRole("button", { name: "Go" }));
 		await screen.findByText("About page");
 		expect(history.location.href).toBe("/fr/about");
@@ -123,7 +136,7 @@ describe("the pages of TanStack", () => {
 	});
 
 	it("open after a redirect", async () => {
-		const history = await open({ locale: "fr", url: "/fr/old" });
+		const history = await open({ url: "/fr/old" });
 		await screen.findByText("About page");
 		expect(history.location.href).toBe("/fr/about");
 	});
@@ -131,7 +144,7 @@ describe("the pages of TanStack", () => {
 
 describe("an app with its own URL settings", () => {
 	it("keeps its basepath", async () => {
-		await open({ basepath: "/shop", locale: "fr", url: "/shop/fr/about" });
+		await open({ basepath: "/shop", url: "/shop/fr/about" });
 		await screen.findByText("About page");
 		expect(hrefOf("About")).toBe("/shop/fr/about?page=2#team");
 	});
@@ -148,7 +161,7 @@ describe("an app with its own URL settings", () => {
 				return url;
 			},
 		};
-		await open({ locale: "fr", rewrite, url: "/fr/about-us" });
+		await open({ rewrite, url: "/fr/about-us" });
 		await screen.findByText("About page");
 		expect(hrefOf("About")).toBe("/fr/about-us?page=2#team");
 	});
@@ -161,13 +174,81 @@ function AppWrap({ children }: { readonly children: ReactNode }) {
 
 describe("the provider", () => {
 	it("is added, so the pages have their translations", async () => {
-		await open({ locale: "fr", url: "/fr" });
+		await open({ url: "/fr" });
 		expect(screen.getByRole("heading").textContent).toBe("Boutique");
 	});
 
 	it("is around the Wrap of the app, which can translate too", async () => {
-		await open({ locale: "fr", url: "/fr", Wrap: AppWrap });
+		await open({ url: "/fr", Wrap: AppWrap });
 		const main = screen.getByRole("main", { name: "Boutique" });
 		expect(main.contains(screen.getByRole("heading"))).toBeTruthy();
+	});
+});
+
+const title = () => screen.getByRole("heading").textContent;
+
+describe("the first language", () => {
+	afterEach(() => {
+		document.cookie = "LOCALE=; Path=/; Max-Age=0";
+	});
+
+	it("is the one of the URL, before the saved one", async () => {
+		document.cookie = "LOCALE=en; Path=/";
+		const history = await open({ url: "/fr/about" });
+		expect(title()).toBe("Boutique");
+		expect(history.location.href).toBe("/fr/about");
+	});
+
+	it("is the saved one, and the URL gets it", async () => {
+		document.cookie = "LOCALE=fr; Path=/";
+		const history = await open({ url: "/about?page=2" });
+		expect(title()).toBe("Boutique");
+		await vi.waitFor(() =>
+			expect(history.location.href).toBe("/fr/about?page=2"),
+		);
+	});
+
+	it("is the one of the browser when none is saved", async () => {
+		vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-CA", "en"]);
+		const history = await open({ url: "/about" });
+		expect(title()).toBe("Boutique");
+		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
+	});
+
+	it("stays in a URL that says it, even without need", async () => {
+		document.cookie = "LOCALE=fr; Path=/";
+		const history = await open({ url: "/en/about" });
+		expect(title()).toBe("Shop");
+		expect(history.location.href).toBe("/en/about");
+	});
+
+	it("is the default one when the app has none of the others", async () => {
+		vi.spyOn(navigator, "languages", "get").mockReturnValue(["de"]);
+		const history = await open({ url: "/about" });
+		expect(title()).toBe("Shop");
+		expect(history.location.href).toBe("/about");
+	});
+
+	it("is waited for, so no other language is shown before it", async () => {
+		const account = Promise.withResolvers<string>();
+		const messages = Promise.withResolvers<typeof fr>();
+		const read = vi.fn<() => Promise<string>>(() => account.promise);
+		const french = vi.fn<() => Promise<typeof fr>>(() => messages.promise);
+		const persist = [
+			custom({ client: { read, write: () => {} }, server: false }),
+		];
+		start({ french, persist, url: "/about" });
+
+		// The account has not answered yet.
+		await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+		expect(document.body.textContent).toBe("");
+
+		// It is French, and its messages are still on their way.
+		await act(async () => account.resolve("fr"));
+		await vi.waitFor(() => expect(french).toHaveBeenCalledOnce());
+		expect(document.body.textContent).toBe("");
+
+		messages.resolve(fr);
+		await expect(screen.findByText("Boutique")).resolves.toBeDefined();
 	});
 });
