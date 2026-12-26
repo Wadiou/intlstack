@@ -2,7 +2,7 @@
 
 Translations and languages in the URL for Next.js, with the App Router.
 
-**In progress.** Server Components and `proxy.ts` work. Client Components and links come next.
+**In progress.** Links that keep the language come next.
 
 Put your pages, and the root layout, in `app/[locale]`.
 
@@ -61,7 +61,7 @@ export async function proxy(request: NextRequest) {
 Next gives the `[locale]` of the page with `next/root-params`, so you do not pass it to each component:
 
 ```ts
-import { createCatalog, hasLocale } from "@intlstack/next";
+import { createCatalog, hasLocale, type LocaleTools } from "@intlstack/next";
 import { notFound } from "next/navigation";
 import { locale } from "next/root-params";
 
@@ -72,6 +72,8 @@ const catalog = createCatalog({
 	config,
 	messages: { en, fr: () => import("./messages/fr.json") },
 });
+
+export type AppTools = LocaleTools<typeof catalog>;
 
 export async function getI18n() {
 	const current = await locale();
@@ -105,3 +107,67 @@ export function generateStaticParams() {
 
 `next/root-params` does not work in Server Actions and Route Handlers. There, pass the locale yourself:
 `catalog.forLocale(locale)`.
+
+## Client Components: `providers.tsx`
+
+The server sends the browser only the messages of the page's locale and its fallbacks:
+
+```tsx
+"use client";
+
+import { createI18n, I18nProvider } from "@intlstack/next";
+import { type ReactNode, useMemo } from "react";
+
+import type { AppTools } from "./i18n";
+import { config } from "./routing";
+
+type Page = Pick<AppTools, "locale" | "messages">;
+
+function createAppI18n({ locale, messages }: Page) {
+	return createI18n({ config, locale, messages });
+}
+
+// Types the keys of `useTranslations`.
+declare module "@intlstack/next" {
+	interface Register {
+		i18n: ReturnType<typeof createAppI18n>;
+	}
+}
+
+export function Providers(props: Page & { children: ReactNode }) {
+	const { children, locale, messages } = props;
+	const i18n = useMemo(
+		() => createAppI18n({ locale, messages }),
+		[locale, messages],
+	);
+	return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
+}
+```
+
+`app/[locale]/layout.tsx`:
+
+```tsx
+export default async function Layout({ children }: { children: ReactNode }) {
+	const { locale, messages } = await getI18n();
+	return (
+		<html lang={locale}>
+			<body>
+				<Providers locale={locale} messages={messages}>
+					{children}
+				</Providers>
+			</body>
+		</html>
+	);
+}
+```
+
+Then use the hooks in any Client Component:
+
+```tsx
+"use client";
+
+export function Cart() {
+	const t = useTranslations();
+	return <button>{t("title")}</button>;
+}
+```
