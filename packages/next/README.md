@@ -2,16 +2,28 @@
 
 Translations and languages in the URL for Next.js, with the App Router.
 
-**In progress.** Only the step for `proxy.ts` is here.
+**In progress.** Server Components and `proxy.ts` work. Client Components and links come next.
 
-Put your pages in `app/[locale]`, then create `proxy.ts`:
+Put your pages, and the root layout, in `app/[locale]`.
+
+`routing.ts`:
 
 ```ts
 import { defineConfig, defineRouting } from "@intlstack/next";
+
+export const config = defineConfig({
+	locales: ["en", "fr"],
+	defaultLocale: "en",
+});
+export const routing = defineRouting({ config });
+```
+
+## The URL: `proxy.ts`
+
+```ts
 import { createI18nProxy } from "@intlstack/next/proxy";
 
-const intl = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
-const routing = defineRouting({ config: intl });
+import { routing } from "./routing";
 
 export const proxy = createI18nProxy(routing);
 
@@ -25,7 +37,7 @@ export const config = { matcher: ["/((?!api|_next|.*\\..*).*)"] };
 | `/about` | `fr` | goes to `/fr/about` |
 | `/fr/about` | none | shows the page in French, and saves `fr` |
 
-## With your own code
+### With your own code
 
 `createI18nProxy` is one step. Run your code before it, or change the response after it:
 
@@ -43,3 +55,53 @@ export async function proxy(request: NextRequest) {
 	return response;
 }
 ```
+
+## Server Components: `i18n.ts`
+
+Next gives the `[locale]` of the page with `next/root-params`, so you do not pass it to each component:
+
+```ts
+import { createCatalog, hasLocale } from "@intlstack/next";
+import { notFound } from "next/navigation";
+import { locale } from "next/root-params";
+
+import en from "./messages/en.json";
+import { config } from "./routing";
+
+const catalog = createCatalog({
+	config,
+	messages: { en, fr: () => import("./messages/fr.json") },
+});
+
+export async function getI18n() {
+	const current = await locale();
+	// "/de/about" is a 404.
+	if (!hasLocale(config.locales, current)) notFound();
+
+	return catalog.forLocale(current);
+}
+```
+
+Then use it in any layout, page or Server Component:
+
+```tsx
+export default async function About() {
+	const { t, format } = await getI18n();
+	return (
+		<p>
+			{t("title")} {format.number(1200)}
+		</p>
+	);
+}
+```
+
+To build a static page for each locale, add this to `app/[locale]/layout.tsx`:
+
+```ts
+export function generateStaticParams() {
+	return config.locales.map((locale) => ({ locale }));
+}
+```
+
+`next/root-params` does not work in Server Actions and Route Handlers. There, pass the locale yourself:
+`catalog.forLocale(locale)`.
