@@ -1,10 +1,9 @@
 "use client";
 
-import { createFormatter, type Formatter } from "intlstack";
+import type { Formatter } from "intlstack";
 import type { RegisteredFormats } from "intlstack/state";
-import { useMemo } from "react";
 
-import { useI18n } from "../provider/i18n-context.ts";
+import { ToolsContext, useI18n } from "../provider/i18n-context.ts";
 
 /**
  * Gives the functions that write numbers, dates and lists in the current language.
@@ -22,8 +21,5 @@ import { useI18n } from "../provider/i18n-context.ts";
  * @throws `NO_PROVIDER` outside an `I18nProvider`
  */
 export function useFormatter(): Formatter<RegisteredFormats> {
-	const { i18n, snapshot } = useI18n();
-	const { config } = i18n;
-	const { locale } = snapshot;
-	return useMemo(() => createFormatter({ config, locale }), [config, locale]);
+	return useI18n(ToolsContext).format;
 }

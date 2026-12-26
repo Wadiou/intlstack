@@ -2,7 +2,7 @@
 
 import type { RegisteredLocale } from "intlstack/state";
 
-import { useI18n } from "../provider/i18n-context.ts";
+import { LocaleContext, useI18n } from "../provider/i18n-context.ts";
 
 /**
  * The language of the app, and how to change it.
@@ -44,7 +44,5 @@ export type LocaleControls = {
  * @throws `NO_PROVIDER` outside an `I18nProvider`
  */
 export function useLocale(): LocaleControls {
-	const { i18n, snapshot } = useI18n();
-	const { locale, pending } = snapshot;
-	return { locale, pending, setLocale: i18n.setLocale };
+	return useI18n(LocaleContext);
 }

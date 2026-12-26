@@ -7,7 +7,7 @@ import {
 } from "intlstack/state";
 import { useMemo } from "react";
 
-import { useI18n } from "../provider/i18n-context.ts";
+import { ToolsContext, useI18n } from "../provider/i18n-context.ts";
 import { reactTranslate } from "./react-translate.ts";
 import type { ReactTranslate } from "./translations.types.ts";
 
@@ -34,7 +34,7 @@ import type { ReactTranslate } from "./translations.types.ts";
 export function useTranslations<const Group extends RegisteredGroup = never>(
 	namespace?: Group,
 ): ReactTranslate<RegisteredKey<Group>> {
-	const { t } = useI18n().snapshot;
+	const { t } = useI18n(ToolsContext);
 	return useMemo(
 		() => reactTranslate(translateIn<RegisteredKey<Group>>(t, namespace)),
 		[t, namespace],

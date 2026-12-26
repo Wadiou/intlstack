@@ -1,9 +1,16 @@
 "use client";
 
+import { createFormatter } from "intlstack";
 import type { RegisteredI18n } from "intlstack/state";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import {
+	createElement,
+	type ReactElement,
+	type ReactNode,
+	useMemo,
+	useSyncExternalStore,
+} from "react";
 
-import { I18nContext } from "./i18n-context.ts";
+import { LocaleContext, ToolsContext } from "./i18n-context.ts";
 
 /**
  * What `I18nProvider` needs.
@@ -43,5 +50,27 @@ export type I18nProviderProps = {
  */
 export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const { children, i18n } = props;
-	return createElement(I18nContext.Provider, { value: i18n }, children);
+	const { config, getSnapshot, setLocale, subscribe } = i18n;
+	const { locale, pending, t } = useSyncExternalStore(
+		subscribe,
+		getSnapshot,
+		getSnapshot,
+	);
+
+	// A pending change keeps the active translator and formatter until its messages arrive.
+	const format = useMemo(
+		() => createFormatter({ config, locale }),
+		[config, locale],
+	);
+	const tools = useMemo(() => ({ t, format }), [t, format]);
+	const controls = useMemo(
+		() => ({ locale, pending, setLocale }),
+		[locale, pending, setLocale],
+	);
+
+	return createElement(
+		LocaleContext.Provider,
+		{ value: controls },
+		createElement(ToolsContext.Provider, { value: tools }, children),
+	);
 }
