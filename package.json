@@ -18,6 +18,7 @@
 		"example:react": "pnpm build && pnpm --dir examples/react run dev",
 		"example:start": "pnpm build && pnpm --dir examples/tanstack-start run dev",
 		"example:router": "pnpm build && pnpm --dir examples/tanstack-router run dev",
+		"example:detect": "pnpm build && pnpm --dir examples/tanstack-start-detect run dev",
 		"example:ssg": "pnpm build && pnpm --dir examples/tanstack-start-ssg run build && pnpm --dir examples/tanstack-start-ssg run preview",
 		"examples:build": "pnpm -r --filter \"./examples/*\" run build",
 		"test": "pnpm -r --if-present run test",
