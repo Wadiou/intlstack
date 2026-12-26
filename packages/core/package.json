@@ -24,6 +24,10 @@
 			"types": "./dist/state/index.d.ts",
 			"import": "./dist/state/index.js"
 		},
+		"./utils": {
+			"types": "./dist/utils/index.d.ts",
+			"import": "./dist/utils/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"scripts": {

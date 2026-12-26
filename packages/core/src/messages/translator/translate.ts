@@ -1,6 +1,6 @@
 import type { Behaviour } from "../../config/config.types.ts";
-import { asIntlstackError } from "../../core/errors/as-intlstack-error.ts";
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
+import { safe } from "../../utils/safe.ts";
 import { findMessage } from "../catalogs/find-message.ts";
 import type { RichValues, Values } from "../formatting/formatting.types.ts";
 import type {
@@ -57,9 +57,12 @@ export function createTranslate<Locale extends string, Key extends string>(
 	parts: TranslateParts<Locale>,
 ): Translate<Key> {
 	const { locale, chain, messages, namespace, writerOf } = parts;
+
+	// "items" => "cart.items", when the namespace is "cart"
 	const pathOf = (key: string) =>
 		namespace === undefined ? key : `${namespace}.${key}`;
 
+	// The first locale of the chain that has it: { locale: "en", message: "Shop" }
 	const find = (path: string) => {
 		for (const candidate of chain) {
 			const known: LoadedMessages<Locale>[Locale] = messages[candidate];
@@ -68,46 +71,52 @@ export function createTranslate<Locale extends string, Key extends string>(
 		}
 	};
 
-	const report = (path: string, problem: unknown): string => {
-		const error = asIntlstackError(problem, path);
-		const context = { key: path, locale };
-		parts.onError(error, context);
-		return parts.onMissing({ ...context, error });
-	};
-
-	// Finds a message and writes it, or gives what to show instead.
-	const attempt = <Result>(
+	// Finds a message and writes it. When it fails, `onError` is called, and the text of `onMissing` is used.
+	const write = <Result>(
 		key: string,
-		write: (writer: MessageWriter, message: string) => Result,
-	): Result | { readonly instead: string } => {
+		run: (writer: MessageWriter, message: string) => Result,
+		fallback: (text: string) => Result,
+	): Result => {
 		const path = pathOf(key);
-		const found = find(path);
-		if (!found) {
-			const error = new IntlstackError("MISSING_MESSAGE", { detail: path });
-			return { instead: report(path, error) };
-		}
-		try {
-			return write(writerOf(found.locale), found.message);
-		} catch (error) {
-			return { instead: report(path, error) };
-		}
+
+		return safe({
+			name: path,
+			key: path,
+			locale,
+			hooks: { error: parts.onError },
+			run: () => {
+				const found = find(path);
+				if (!found)
+					throw new IntlstackError("MISSING_MESSAGE", { detail: path });
+
+				return run(writerOf(found.locale), found.message);
+			},
+			fallback: (error) =>
+				fallback(parts.onMissing({ key: path, locale, error })),
+		});
 	};
 
-	const translate = (key: Key, values: Values = {}): string => {
-		const text = attempt(key, (writer, message) =>
-			writer.write(message, values),
+	// `t("title")`
+	const translate = (key: Key, values: Values = {}): string =>
+		write(
+			key,
+			(writer, message) => writer.write(message, values),
+			(text) => text,
 		);
-		return typeof text === "string" ? text : text.instead;
-	};
+
+	// `t.has("title")`
 	const has = (key: string): key is Key => find(pathOf(key)) !== undefined;
+
+	// `t.rich("title", { b: … })`
 	const rich = <T = never>(
 		key: Key,
 		values: RichValues<T> = {},
-	): readonly (string | T)[] => {
-		const written = attempt(key, (writer, message) =>
-			writer.writeRich(message, values),
+	): readonly (string | T)[] =>
+		write<readonly (string | T)[]>(
+			key,
+			(writer, message) => writer.writeRich(message, values),
+			(text) => [text],
 		);
-		return "instead" in written ? [written.instead] : written;
-	};
+
 	return Object.assign(translate, { has, rich });
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { defineConfig } from "../config/define-config.ts";
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import { attempt } from "./attempt.ts";
-import { defineConfig } from "./define-config.ts";
 
 const setup = () => {
 	const onError = vi.fn<(error: IntlstackError) => void>();

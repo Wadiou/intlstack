@@ -29,9 +29,11 @@ export function readValue(values: Given, name: string): Value {
 		case "boolean": {
 			return value;
 		}
+
 		default: {
 			// A name such as "toString" finds a function that every object has, which is not a value.
 			if (value instanceof Date) return value;
+
 			throw new IntlstackError("MISSING_VALUE", { detail: name });
 		}
 	}
@@ -55,7 +57,10 @@ export function readValue(values: Given, name: string): Value {
  */
 export function readNumber(values: Given, name: string): number | bigint {
 	const value = readValue(values, name);
+
 	if (typeof value === "number" || typeof value === "bigint") return value;
+
+	// "3" is a string, not a number.
 	throw new IntlstackError("INVALID_VALUE", { detail: name });
 }
 
@@ -77,6 +82,9 @@ export function readNumber(values: Given, name: string): number | bigint {
  */
 export function readDate(values: Given, name: string): Date | number {
 	const value = readValue(values, name);
+
 	if (value instanceof Date || typeof value === "number") return value;
+
+	// "2026-01-05" is a string, not a date.
 	throw new IntlstackError("INVALID_VALUE", { detail: name });
 }

@@ -1,0 +1,14 @@
+{
+	"home": {
+		"title": "街角小店",
+		"text": "每天早晨供应新鲜面包和咖啡。"
+	},
+	"about": {
+		"title": "关于我们",
+		"text": "自{opened}开业。"
+	},
+	"cart": {
+		"count": "{count, plural, =0 {购物车是空的} other {# 件商品}}",
+		"add": "加一件"
+	}
+}

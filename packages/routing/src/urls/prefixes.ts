@@ -74,13 +74,16 @@ export function createPrefixes<Locale extends string>(
 		if (prefix === "" || breaksUrl.test(prefix)) {
 			throw new IntlstackError("INVALID_PREFIX", { detail: `"${prefix}"` });
 		}
+
 		// In small letters, so "/AR" and "/ar" are the same.
 		const key = prefix.toLowerCase();
 		if (byPrefix.has(key)) {
 			throw new IntlstackError("DUPLICATE_PREFIX", { detail: prefix });
 		}
+
 		byPrefix.set(key, locale);
 	}
+
 	return {
 		of: (locale) => encodeURIComponent(nameOf(locale)),
 		localeOf: (prefix) => byPrefix.get(decode(prefix).toLowerCase()),

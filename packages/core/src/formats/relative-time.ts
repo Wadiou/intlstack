@@ -56,11 +56,15 @@ export type RelativeTimeStyleName = keyof typeof relativeTimeStyles;
  * @returns The rounded count and its unit
  */
 export function toRelativeTime(milliseconds: number): RelativeTime {
+	// The smallest unit whose count stays under its limit: 90 minutes => 2 hours
 	for (const [unit, length, limit] of units) {
 		// Adding 0 turns -0 into 0.
 		const count = Math.round(milliseconds / length) + 0;
+
 		if (Math.abs(count) < limit) return { count, unit };
 	}
+
+	// A year or more.
 	return { count: Math.round(milliseconds / (365 * day)), unit: "year" };
 }
 
@@ -96,10 +100,13 @@ export function createRelativeTimeFormat(
 		unnamed: "long",
 		build: (options) => {
 			const format = new Intl.RelativeTimeFormat(locale, options);
+
+			// Writes 0 seconds as "now", and not as "in 0 seconds".
 			const now = new Intl.RelativeTimeFormat(locale, {
 				...options,
 				numeric: "auto",
 			});
+
 			return ({ count, unit }) =>
 				(count === 0 ? now : format).format(count, unit);
 		},

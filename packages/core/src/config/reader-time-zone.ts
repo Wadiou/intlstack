@@ -1,5 +1,5 @@
-import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import { checkTimeZone } from "../formats/check-time-zone.ts";
+import { safe } from "../utils/safe.ts";
 import type { Behaviour } from "./config.types.ts";
 
 /** Who reads, and in which time zone. */
@@ -44,21 +44,31 @@ export function readerTimeZone(
 	reader: Reader,
 ): string | undefined {
 	const { locale, timeZone } = reader;
+
+	// Unknown, or the same as the config.
 	if (timeZone === undefined || timeZone === config.timeZone) {
 		return config.timeZone;
 	}
+
+	// The names already checked for this config, such as "Asia/Tokyo". A check is slow, so it is done once.
 	const names = checked.get(config) ?? new Set();
 	checked.set(config, names);
+
 	if (names.has(timeZone)) return timeZone;
-	try {
-		const name = checkTimeZone(timeZone);
-		names.add(name);
-		return name;
-	} catch (error) {
-		config.onError(asIntlstackError(error, "timeZone"), {
-			key: undefined,
-			locale,
-		});
-		return config.timeZone;
-	}
+
+	return safe<string | undefined>({
+		name: "timeZone",
+		locale,
+		// "asia/tokyo" => "Asia/Tokyo"
+		run: () => checkTimeZone(timeZone),
+		// A wrong name, such as "Nope/Zone": the time zone of the config is used.
+		fallback: () => config.timeZone,
+		hooks: {
+			// Kept, so it is not checked again.
+			after: (name) => {
+				if (name !== undefined) names.add(name);
+			},
+			error: config.onError,
+		},
+	});
 }

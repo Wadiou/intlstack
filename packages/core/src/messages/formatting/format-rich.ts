@@ -42,20 +42,28 @@ export function formatRich<T>(
 	count = 0,
 ): readonly (string | T)[] {
 	const parts: (string | T)[] = [];
+
+	// The text since the last part that the app made.
 	let text = "";
+
+	// Joins the texts that follow each other, and adds anything else as its own part.
 	const add = (part: string | T) => {
 		if (typeof part === "string") {
 			text += part;
 			return;
 		}
+
 		if (text !== "") parts.push(text);
 		text = "";
+
 		parts.push(part);
 	};
 
 	for (const node of nodes) {
 		if (node.type === "select" || node.type === "plural") {
+			// Only the case that was chosen. It can have tags too.
 			const chosen = chooseCase(node, values, formats, count);
+
 			for (const part of formatRich(
 				chosen.nodes,
 				values,
@@ -65,15 +73,22 @@ export function formatRich<T>(
 				add(part);
 			}
 		} else if (node.type === "tag") {
+			// The function of the app for "<b>": { b: (children) => … }
 			const render = values[node.name];
 			if (typeof render !== "function") {
 				throw new IntlstackError("MISSING_VALUE", { detail: node.name });
 			}
+
+			// What is inside is written first, then given to that function.
 			add(render(formatRich(node.nodes, values, formats, count)));
 		} else {
+			// A text, a value, a number or a date.
 			add(formatLeaf(node, values, formats, count));
 		}
 	}
+
+	// The text after the last tag.
 	if (text !== "") parts.push(text);
+
 	return parts;
 }

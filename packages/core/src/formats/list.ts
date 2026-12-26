@@ -48,6 +48,7 @@ export function createListFormat(
 		unnamed: "conjunction",
 		build: (options) => {
 			const format = new Intl.ListFormat(locale, options);
+
 			return (items) => format.format(items);
 		},
 	});

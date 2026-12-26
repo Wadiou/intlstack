@@ -9,7 +9,7 @@ import { IntlstackError } from "./intlstack-error.ts";
  * const error = asIntlstackError(new RangeError("Invalid date"), "cart.date");
  *
  * error.code; // => "FORMAT_FAILED"
- * error.message; // => "FORMAT_FAILED: cart.date"
+ * error.message; // => "FORMAT_FAILED: cart.date (it could not be written, see `cause`)"
  * ```
  *
  * @internal

@@ -59,10 +59,11 @@ export default {
 				// `npm pkg set` only edits the package.json of each package.
 				prepareCmd:
 					"for dir in packages/*/; do (cd $dir && npm pkg set version=${nextRelease.version}) || exit 1; done",
+				// A new package is private until its name exists on npm, so it is skipped.
 				// pnpm packs, so `workspace:*` becomes the real version. npm sends it, because it signs in by itself on
 				// GitHub (trusted publishing), without a token.
 				publishCmd:
-					"for dir in packages/*/; do (cd $dir && pnpm pack --out package.tgz && npm publish package.tgz && rm package.tgz) || exit 1; done",
+					"for dir in packages/*/; do grep -q '\"private\": true' $dir/package.json && continue; (cd $dir && pnpm pack --out package.tgz && npm publish package.tgz && rm package.tgz) || exit 1; done",
 			},
 		],
 		[

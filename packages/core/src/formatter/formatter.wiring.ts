@@ -1,4 +1,4 @@
-import { perLocale, perTimeZone } from "../config/per-locale.ts";
+import { perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
 import {
 	createDateFormat,
@@ -14,7 +14,8 @@ import {
 } from "../formats/relative-time.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
-import { formatSafely } from "./format-safely.ts";
+import { memoize } from "../utils/memoize.ts";
+import { safe } from "../utils/safe.ts";
 import type {
 	ExtraFormats,
 	Formatter,
@@ -41,8 +42,10 @@ type PerTimeZone<Made> = (timeZone: string | undefined) => Made;
 export const localeFormats = /* @__PURE__ */ perLocale<
 	PerTimeZone<LocaleFormats>
 >(({ formats = {} }, locale) => {
+	// The same in every time zone, so it is made once.
 	const number = createNumberFormat(locale, formats.number);
-	return perTimeZone((timeZone) => ({
+
+	return memoize((timeZone) => ({
 		number,
 		date: createDateFormat(locale, { timeZone, styles: formats.date }),
 		time: createTimeFormat(locale, { timeZone, styles: formats.time }),
@@ -52,9 +55,11 @@ export const localeFormats = /* @__PURE__ */ perLocale<
 /** Gives the other formats. They are apart, so an app that only shows messages does not load them. */
 const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
 	({ formats = {} }, locale) => {
+		// The same in every time zone, so they are made once.
 		const list = createListFormat(locale, formats.list);
 		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
-		return perTimeZone((timeZone) => ({
+
+		return memoize((timeZone) => ({
 			list,
 			relativeTime,
 			dateRange: createDateRangeFormat(locale, {
@@ -96,29 +101,68 @@ export function createFormatter<AppFormats extends Formats>(
 	options: FormatterOptions<AppFormats>,
 ): Formatter<AppFormats> {
 	const { config, locale } = options;
+
+	// The closest locale that the app has: "de-AT" => "de"
 	const [best = config.defaultLocale] = fallbackChain(config, locale);
+
+	// The one of the reader, or the one of the config.
 	const timeZone = readerTimeZone(config, options);
+
+	// Both are kept with the config, so they are only built once.
 	const formats = localeFormats(config, best)(timeZone);
 	const extra = extraFormats(config, best)(timeZone);
-	const { onError } = config;
+
+	const reader = { locale, hooks: { error: config.onError } };
+
 	return {
-		number: formatSafely(formats.number, { kind: "number", locale, onError }),
-		date: formatSafely(formats.date, { kind: "date", locale, onError }),
+		number: (value, style) =>
+			safe({
+				...reader,
+				name: "number",
+				run: () => formats.number(value, style),
+				fallback: () => String(value),
+			}),
+
+		date: (value, style) =>
+			safe({
+				...reader,
+				name: "date",
+				run: () => formats.date(value, style),
+				fallback: () => String(value),
+			}),
+
+		time: (value, style) =>
+			safe({
+				...reader,
+				name: "time",
+				run: () => formats.time(value, style),
+				fallback: () => String(value),
+			}),
+
 		dateRange: (start, end, style) =>
-			formatSafely(
-				extra.dateRange,
-				{ kind: "dateRange", locale, onError },
-				(range) => joinRange(range, String),
-			)([start, end], style),
-		time: formatSafely(formats.time, { kind: "time", locale, onError }),
-		list: formatSafely(extra.list, { kind: "list", locale, onError }, (items) =>
-			items.join(", "),
-		),
+			safe({
+				...reader,
+				name: "dateRange",
+				run: () => extra.dateRange([start, end], style),
+				fallback: () => joinRange([start, end], String),
+			}),
+
+		list: (items, style) =>
+			safe({
+				...reader,
+				name: "list",
+				run: () => extra.list(items, style),
+				fallback: () => items.join(", "),
+			}),
+
 		relativeTime: (day, now, style) =>
-			formatSafely(
-				extra.relativeTime,
-				{ kind: "relativeTime", locale, onError },
-				() => String(day),
-			)(toRelativeTime(Number(day) - Number(now)), style),
+			safe({
+				...reader,
+				name: "relativeTime",
+				// Three days before `now` => { count: -3, unit: "day" } => "3 days ago"
+				run: () =>
+					extra.relativeTime(toRelativeTime(Number(day) - Number(now)), style),
+				fallback: () => String(day),
+			}),
 	};
 }

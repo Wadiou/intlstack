@@ -227,7 +227,7 @@ describe("a failed download", () => {
 		expect(onError).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({
 				code: "LOAD_FAILED",
-				message: "LOAD_FAILED: fr",
+				message: expect.stringContaining("LOAD_FAILED: fr"),
 				cause,
 			}),
 			{ key: undefined, locale: "fr" },
@@ -244,6 +244,22 @@ describe("a failed download", () => {
 		await i18n.setLocale("fr");
 		await i18n.setLocale("fr");
 
+		expect(i18n.locale).toBe("fr");
+	});
+
+	it("is tried again when the source throws at once", async () => {
+		const { config } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockImplementationOnce(() => {
+				throw new Error("No URL");
+			})
+			.mockResolvedValueOnce(fr);
+		const i18n = createI18n({ config, messages: { en, fr: source } });
+		await i18n.setLocale("fr");
+		expect(i18n.locale).toBe("en");
+
+		await i18n.setLocale("fr");
 		expect(i18n.locale).toBe("fr");
 	});
 

@@ -101,6 +101,13 @@ export type DefaultMessages<
  * Makes messages of a locale that is not in the config a type error.
  *
  * Joined to the loaded messages, it says that any other locale must be `never`, which no messages are.
+ *
+ * **Example** (`de` is not in the config)
+ *
+ * ```ts
+ * type Refused = UnknownLocales<"en" | "fr", { en: Messages; de: Messages }>;
+ * // => { readonly de: never }
+ * ```
  */
 type UnknownLocales<Locale extends string, Loaded> = Readonly<
 	Record<Exclude<keyof Loaded, Locale>, never>

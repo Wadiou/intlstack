@@ -1,4 +1,5 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
+import { memoize } from "../utils/memoize.ts";
 import type { StyleContext } from "./styles.types.ts";
 
 /** Writes one value as text. */
@@ -65,20 +66,20 @@ export function createStyledFormat<Options extends object, Value>(
 	options: StyledFormatOptions<Options, Value>,
 ): (value: Value, style?: string) => string {
 	const { locale, unnamed, build } = options;
+
 	// A Map, so a name such as "constructor" finds nothing.
 	const styles = new Map(Object.entries(options.styles));
-	const built = new Map<string, Format<Value>>();
 
-	return (value, name = unnamed) => {
-		let format = built.get(name);
-		if (!format) {
-			const style = styles.get(name);
-			if (!style) throw new IntlstackError("UNKNOWN_FORMAT", { detail: name });
-			format = isOptions(style)
-				? build(style)
-				: (given) => style(given, { locale });
-			built.set(name, format);
-		}
-		return format(value);
-	};
+	// Builds the format of a style, the first time it is used.
+	const formatOf = memoize((name: string): Format<Value> => {
+		const style = styles.get(name);
+		if (!style) throw new IntlstackError("UNKNOWN_FORMAT", { detail: name });
+
+		// `Intl` options are built once. A function of the app is called each time.
+		return isOptions(style)
+			? build(style)
+			: (value) => style(value, { locale });
+	});
+
+	return (value, name = unnamed) => formatOf(name)(value);
 }

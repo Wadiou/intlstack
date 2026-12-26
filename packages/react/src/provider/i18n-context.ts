@@ -42,6 +42,7 @@ export function useI18n(): {
 	if (!i18n) {
 		throw new IntlstackError("NO_PROVIDER", { detail: "I18nProvider" });
 	}
+
 	const { getSnapshot, subscribe } = i18n;
 	const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 	return { i18n, snapshot };

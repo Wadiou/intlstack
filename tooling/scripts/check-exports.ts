@@ -18,12 +18,12 @@ import path from "node:path";
  * It also proves that importing the package adds no global (the `sideEffects: false` promise).
  */
 const root = process.cwd();
-const { resolve } = createRequire(path.join(root, "package.json"));
 const pkg = JSON.parse(
 	readFileSync(path.join(root, "package.json"), "utf-8"),
 ) as {
 	name: string;
-	dependencies?: Record<string, string>;
+	peerDependencies?: Record<string, string>;
+	peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 	exports: Record<string, string | { types?: string; import?: string }>;
 };
 
@@ -32,12 +32,27 @@ if (!existsSync(path.join(root, "dist"))) {
 	process.exit(1);
 }
 
+/** Finds the folder of a package, and of every package of this workspace that it needs, directly or not. */
+function findFolders(folder: string, found = new Set<string>()): Set<string> {
+	if (found.has(folder)) return found;
+	found.add(folder);
+
+	const file = path.join(folder, "package.json");
+	const { dependencies = {} } = JSON.parse(readFileSync(file, "utf-8")) as {
+		dependencies?: Record<string, string>;
+	};
+	const { resolve } = createRequire(file);
+	for (const [name, version] of Object.entries(dependencies)) {
+		if (!version.startsWith("workspace:")) continue;
+		findFolders(path.dirname(resolve(`${name}/package.json`)), found);
+	}
+
+	return found;
+}
+
 const work = mkdtempSync(path.join(tmpdir(), "intlstack-exports-"));
 try {
-	const siblings = Object.entries(pkg.dependencies ?? {})
-		.filter(([, version]) => version.startsWith("workspace:"))
-		.map(([name]) => path.dirname(resolve(`${name}/package.json`)));
-	for (const folder of [root, ...siblings]) {
+	for (const folder of findFolders(root)) {
 		execFileSync("pnpm", ["pack", "--pack-destination", work], {
 			cwd: folder,
 			stdio: "ignore",
@@ -52,9 +67,19 @@ try {
 		path.join(project, "package.json"),
 		'{"name":"scratch","type":"module","private":true}',
 	);
+	// npm adds the required peers by itself, but not the optional ones, which some exports need.
+	const optionalPeers = Object.entries(pkg.peerDependencies ?? {}).filter(
+		([name]) => pkg.peerDependenciesMeta?.[name]?.optional,
+	);
 	execFileSync(
 		"npm",
-		["install", "--silent", "--ignore-scripts", ...tarballs],
+		[
+			"install",
+			"--silent",
+			"--ignore-scripts",
+			...tarballs,
+			...optionalPeers.map(([name, range]) => `${name}@${range}`),
+		],
 		{ cwd: project, stdio: "inherit" },
 	);
 
@@ -62,7 +87,10 @@ try {
 		.filter((key) => key !== "./package.json")
 		.map((key) => (key === "." ? pkg.name : `${pkg.name}/${key.slice(2)}`));
 
+	// A framework can add globals of its own, so it is loaded before the globals are counted.
+	const frameworks = optionalPeers.map(([name]) => name);
 	const probe = `
+		for (const framework of ${JSON.stringify(frameworks)}) await import(framework);
 		const before = new Set(Reflect.ownKeys(globalThis));
 		for (const specifier of ${JSON.stringify(specifiers)}) await import(specifier);
 		const added = Reflect.ownKeys(globalThis).filter((key) => !before.has(key));

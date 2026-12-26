@@ -1,12 +1,9 @@
-import {
-	type FormatSettings,
-	perLocale,
-	perTimeZone,
-} from "../config/per-locale.ts";
+import { type FormatSettings, perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { createPluralSelect } from "../formats/plural.ts";
 import { localeFormats } from "../formatter/formatter.wiring.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
+import { memoize } from "../utils/memoize.ts";
 import type {
 	MessageGroup,
 	MessageKey,
@@ -16,7 +13,6 @@ import { formatMessage } from "./formatting/format-message.ts";
 import { formatRich } from "./formatting/format-rich.ts";
 import type { MessageFormats } from "./formatting/formatting.types.ts";
 import { parseMessage } from "./parsing/parse-message.ts";
-import type { MessageNode } from "./parsing/parsing.types.ts";
 import { createTranslate } from "./translator/translate.ts";
 import type {
 	DefaultMessages,
@@ -31,26 +27,6 @@ import type {
 const syntax = /[{']/u;
 /** The same, when tags are read. */
 const richSyntax = /[{'<]/u;
-
-/**
- * Creates a parser that keeps what it parsed.
- *
- * @param tags - Whether it reads tags
- * @returns The parser
- */
-function createParser(
-	tags: boolean,
-): (message: string) => readonly MessageNode[] {
-	const parsed = new Map<string, readonly MessageNode[]>();
-	return (message) => {
-		let nodes = parsed.get(message);
-		if (!nodes) {
-			nodes = parseMessage(message, { tags });
-			parsed.set(message, nodes);
-		}
-		return nodes;
-	};
-}
 
 /**
  * Joins the parser and the formats into writers for the messages of one locale.
@@ -78,16 +54,25 @@ export function createMessageWriters(
 ): (timeZone: string | undefined) => MessageWriter {
 	const formatsOf = localeFormats(options, locale);
 	const plural = createPluralSelect(locale);
-	const parse = createParser(false);
-	const parseRich = createParser(true);
 
-	return perTimeZone((timeZone) => {
+	// Parsing is slow, so each message is parsed once. There are two parsers: "<b>" is plain text for the first, and a
+	// tag for the second.
+	const parse = memoize((message: string) => parseMessage(message));
+	const parseRich = memoize((message: string) =>
+		parseMessage(message, { tags: true }),
+	);
+
+	return memoize((timeZone) => {
 		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
+
 		return {
+			// Without "{" or an apostrophe, there is nothing to parse: "Shop" => "Shop"
 			write: (message, values) =>
 				syntax.test(message)
 					? formatMessage(parse(message), values, messageFormats)
 					: message,
+
+			// The same, but "<" counts too.
 			writeRich: (message, values) =>
 				richSyntax.test(message)
 					? formatRich(parseRich(message), values, messageFormats)
@@ -122,12 +107,17 @@ export function translatorFor<Locale extends string, Key extends string>(
 	options: UntypedOptions<Locale>,
 ): Translate<Key> {
 	const { config, locale, messages, namespace } = options;
+
+	// The one of the reader, or the one of the config.
 	const timeZone = readerTimeZone(config, options);
+
 	return createTranslate<Locale, Key>({
 		locale,
+		// ["fr-CA", "fr", "en"]
 		chain: fallbackChain(config, locale),
 		messages,
 		namespace,
+		// A message found in "en" is written with the plurals of "en", not those of "fr".
 		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
 		onError: options.onError ?? config.onError,
 		onMissing: config.onMissing,

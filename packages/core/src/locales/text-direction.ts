@@ -24,6 +24,8 @@ const rtlLanguages =
 function fromIntl(locale: string): string | undefined {
 	try {
 		const info: Intl.Locale & LocaleInfo = new Intl.Locale(locale);
+
+		// New engines have the function, and older ones the property. Both give { direction: "rtl" }.
 		return (info.getTextInfo?.() ?? info.textInfo)?.direction;
 	} catch {
 		// Not a locale, or a runtime without `Intl.Locale`.
@@ -49,12 +51,18 @@ function fromIntl(locale: string): string | undefined {
  * @returns The value for the `dir` attribute. It is `ltr` for an unknown locale
  */
 export function textDirection(locale: string): "ltr" | "rtl" {
+	// "rtl", "ltr", or undefined when `Intl` cannot tell.
 	const known = fromIntl(locale);
 	if (known === "rtl" || known === "ltr") return known;
+
+	// The script in the locale: "Arab" for "pa-Arab", and undefined for "ar".
 	const written = script.exec(locale)?.groups?.name;
+
+	// Without a script, the language decides. "ar" is in the list.
 	const isRtl =
 		written === undefined
 			? rtlLanguages.test(locale)
 			: rtlScripts.test(written);
+
 	return isRtl ? "rtl" : "ltr";
 }

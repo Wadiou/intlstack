@@ -1,3 +1,4 @@
+import { memoize } from "../utils/memoize.ts";
 import type { Behaviour } from "./config.types.ts";
 
 /**
@@ -12,40 +13,6 @@ import type { Behaviour } from "./config.types.ts";
  * ```
  */
 export type FormatSettings = Partial<Pick<Behaviour, "formats">>;
-
-/**
- * Makes something once for each time zone, and keeps it.
- *
- * Only give it checked names, so a request cannot fill it with wrong ones.
- *
- * **Example** (The same object for the same time zone)
- *
- * ```ts
- * const formatOf = perTimeZone(
- * 	(timeZone) => new Intl.DateTimeFormat("en", { timeZone }),
- * );
- *
- * formatOf("Asia/Tokyo") === formatOf("Asia/Tokyo"); // => true
- * formatOf("Asia/Tokyo") === formatOf("Europe/Paris"); // => false
- * ```
- *
- * @internal
- * @param create - Makes it for one time zone, or for that of the machine when there is none
- * @returns The function that finds it, or makes it the first time
- */
-export function perTimeZone<Made>(
-	create: (timeZone: string | undefined) => Made,
-): (timeZone: string | undefined) => Made {
-	const made = new Map<string | undefined, Made>();
-	return (timeZone) => {
-		let found = made.get(timeZone);
-		if (found === undefined) {
-			found = create(timeZone);
-			made.set(timeZone, found);
-		}
-		return found;
-	};
-}
 
 /**
  * Makes something once for each locale of a config, and keeps it.
@@ -72,18 +39,17 @@ export function perTimeZone<Made>(
 export function perLocale<Made>(
 	create: (config: FormatSettings, locale: string) => Made,
 ): (config: FormatSettings, locale: string) => Made {
-	const made = new WeakMap<FormatSettings, Map<string, Made>>();
+	// config => its own `memoize`, with a result for each locale. A `WeakMap`, so it is freed with the config.
+	const byConfig = new WeakMap<FormatSettings, (locale: string) => Made>();
+
 	return (config, locale) => {
-		let byLocale = made.get(config);
-		if (!byLocale) {
-			byLocale = new Map();
-			made.set(config, byLocale);
+		let ofConfig = byConfig.get(config);
+
+		if (!ofConfig) {
+			ofConfig = memoize((name) => create(config, name));
+			byConfig.set(config, ofConfig);
 		}
-		let found = byLocale.get(locale);
-		if (found === undefined) {
-			found = create(config, locale);
-			byLocale.set(locale, found);
-		}
-		return found;
+
+		return ofConfig(locale);
 	};
 }

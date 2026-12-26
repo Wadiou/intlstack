@@ -23,15 +23,22 @@ import type { Reader } from "./reader.ts";
  */
 export function readApostrophe(reader: Reader, syntax: string): string {
 	reader.expect("'");
+
+	// "''" is one apostrophe.
 	if (reader.skip("'")) return "'";
+
+	// Before an ordinary character, such as in "don't", it is only an apostrophe.
 	const start = reader.peek();
 	if (start === "" || !syntax.includes(start)) return "'";
 
+	// Before a "{", it starts plain text, up to the next apostrophe: "'{name}'" => "{name}"
 	let text = "";
+
 	while (!reader.done()) {
 		if (reader.skip("''")) text += "'";
 		else if (reader.skip("'")) break;
 		else text += reader.next();
 	}
+
 	return text;
 }

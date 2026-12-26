@@ -1,5 +1,5 @@
 import type { Config } from "intlstack";
-import { attempt } from "intlstack";
+import { attempt } from "intlstack/utils";
 
 import type { Persist, RoutingRequest } from "./locale.types.ts";
 
@@ -46,6 +46,7 @@ export async function saveServerLocale<Locale extends string>(
 		});
 		if (!isWritten) isSaved = false;
 	}
+
 	return { cookies, isSaved };
 }
 
@@ -57,7 +58,7 @@ export async function saveServerLocale<Locale extends string>(
  * ```ts
  * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
  *
- * await saveClientLocale(config, [localStorage()], "fr");
+ * await saveClientLocale(config, [localStorage()], "fr"); // => true
  * window.localStorage.getItem("LOCALE"); // => "fr"
  * ```
  *
@@ -65,16 +66,24 @@ export async function saveServerLocale<Locale extends string>(
  * @param config - Config of the app
  * @param persist - The places
  * @param locale - The language to save
+ * @returns Whether every place saved it
  */
 export async function saveClientLocale<Locale extends string>(
 	config: Config<Locale>,
 	persist: readonly Persist[],
 	locale: Locale,
-): Promise<void> {
+): Promise<boolean> {
+	let isSaved = true;
 	for (const { client } of persist) {
 		// Only on the server, such as a cookie that the page cannot read.
 		if (client === false) continue;
 		// When the place fails, `onError` is told, and the next places are still tried.
-		await attempt(config, "PERSIST_FAILED", () => client.write(locale));
+		const isWritten = await attempt(config, "PERSIST_FAILED", async () => {
+			await client.write(locale);
+			return true;
+		});
+		if (!isWritten) isSaved = false;
 	}
+
+	return isSaved;
 }

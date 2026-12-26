@@ -1,9 +1,27 @@
-/** The language of a locale: `zh` in `zh-HK`. */
+/**
+ * The language of a locale, which is its first part.
+ *
+ * **Example** (With and without a region)
+ *
+ * ```ts
+ * type Chinese = Language<"zh-HK">; // => "zh"
+ * type French = Language<"fr">; // => "fr"
+ * ```
+ */
 type Language<Locale extends string> = Locale extends `${infer First}-${string}`
 	? First
 	: Locale;
 
-/** The text when it has two or three characters, or never. */
+/**
+ * The text when it has two or three characters, or never.
+ *
+ * **Example** (Two that pass, and one that does not)
+ *
+ * ```ts
+ * type Good = TwoOrThree<"en" | "yue">; // => "en" | "yue"
+ * type Bad = TwoOrThree<"english">; // => never
+ * ```
+ */
 type TwoOrThree<Text extends string> =
 	Text extends `${infer _First}${infer _Second}${infer Rest}`
 		? Rest extends `${infer _Third}${infer Extra}`

@@ -14,7 +14,10 @@ import vitest from "ultracite/oxlint/vitest";
 export default defineConfig({
 	extends: [core, vitest],
 	// Oxlint keeps the name `jsdoc` for its own smaller built-in plugin.
-	jsPlugins: [{ name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" }],
+	jsPlugins: [
+		{ name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
+		{ name: "stylistic", specifier: "@stylistic/eslint-plugin" },
+	],
 	ignorePatterns: [
 		"**/.source/**",
 		"**/routeTree.gen.ts",
@@ -46,6 +49,8 @@ export default defineConfig({
 		"unicorn/no-document-cookie": "off",
 		// Off for good: some work has to wait for the step before it.
 		"no-await-in-loop": "off",
+		// Off for good: the `next` of a middleware gives a promise, it is not an old Node callback.
+		"node/callback-return": "off",
 		// Off for good: `type` aliases are used in place of `interface`.
 		"typescript/consistent-type-definitions": "off",
 	},
@@ -71,9 +76,44 @@ export default defineConfig({
 			},
 		},
 		{
-			files: ["packages/react/**/*.{ts,tsx}"],
+			// Steps are easier to see with a blank line between them.
+			files: ["packages/*/src/**/*.{ts,tsx}"],
+			rules: {
+				"stylistic/padding-line-between-statements": [
+					"error",
+					// After an `if`, `for` or `try` with braces.
+					{ blankLine: "always", prev: "block-like", next: "*" },
+					// Around each function.
+					{ blankLine: "always", prev: "function", next: "*" },
+					{ blankLine: "always", prev: "*", next: "function" },
+				],
+			},
+		},
+		{
+			files: ["packages/{react,tanstack-react}/**/*.{ts,tsx}"],
 			plugins: react.plugins,
 			rules: react.rules,
+		},
+		{
+			files: ["packages/*/src/**/*.{ts,tsx}"],
+			excludeFiles: ["**/*.spec.{ts,tsx}", "**/intlstack-error.ts"],
+			rules: {
+				// Each error of the library has a code, from the one list in the core.
+				"no-restricted-globals": [
+					"error",
+					...["Error", "TypeError", "RangeError"].map((name) => ({
+						name,
+						message: "Use IntlstackError, with a code of `error-texts.ts`.",
+					})),
+				],
+			},
+		},
+		{
+			files: ["packages/*/src/index.ts"],
+			rules: {
+				// Off for good: a package for a framework passes on our other packages, so an app installs only one.
+				"oxc/no-barrel-file": "off",
+			},
 		},
 		{
 			files: ["**/*.spec.{ts,tsx}"],

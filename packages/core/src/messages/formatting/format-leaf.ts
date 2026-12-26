@@ -35,22 +35,34 @@ export function formatLeaf(
 	count: number,
 ): string {
 	switch (node.type) {
+		// "Hi "
 		case "text": {
 			return node.value;
 		}
+
+		// "#", which shows the number of the plural.
 		case "count": {
 			return formats.number(count);
 		}
+
+		// "{name}". A date is written with its default style.
 		case "value": {
 			const value = readValue(values, node.name);
+
 			return value instanceof Date ? formats.date(value) : String(value);
 		}
+
+		// "{price, number, money}"
 		case "number": {
 			return formats.number(readNumber(values, node.name), node.style);
 		}
+
+		// "{day, date, long}"
 		case "date": {
 			return formats.date(readDate(values, node.name), node.style);
 		}
+
+		// "{day, time, short}"
 		case "time": {
 			return formats.time(readDate(values, node.name), node.style);
 		}

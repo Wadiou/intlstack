@@ -31,7 +31,7 @@ it("works in an app that imports the built library by its name", async () => {
 			list: "a and b",
 			relative: "3 days ago",
 		},
-		configError: "DUPLICATE_LOCALE: en",
+		configError: "DUPLICATE_LOCALE: en (it is in `locales` twice)",
 		brokenMessage: "broken",
 	});
 });

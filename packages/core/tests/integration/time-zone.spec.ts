@@ -62,7 +62,9 @@ describe("time zones", () => {
 
 		expect(format.date(moment, "short")).toBe("1/1/26");
 		expect(onError).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({ message: "INVALID_TIME_ZONE: Nope/Zone" }),
+			expect.objectContaining({
+				message: expect.stringContaining("INVALID_TIME_ZONE: Nope/Zone"),
+			}),
 			{ key: undefined, locale: "en" },
 		);
 	});

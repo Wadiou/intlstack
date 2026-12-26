@@ -1,3 +1,4 @@
+import { errorTexts } from "./error-texts.ts";
 import type { ErrorCode, ErrorDetails } from "./errors.types.ts";
 
 /**
@@ -5,7 +6,7 @@ import type { ErrorCode, ErrorDetails } from "./errors.types.ts";
  *
  * **Details**
  *
- * The message is the code, followed by the detail when there is one. Check `code` and not the message.
+ * The message is the code, the detail when there is one, and what is wrong. Check `code` and not the message.
  *
  * **Example** (Telling a wrong locale apart)
  *
@@ -13,7 +14,7 @@ import type { ErrorCode, ErrorDetails } from "./errors.types.ts";
  * const error = new IntlstackError("DUPLICATE_LOCALE", { detail: "fr" });
  *
  * error.code; // => "DUPLICATE_LOCALE"
- * error.message; // => "DUPLICATE_LOCALE: fr"
+ * error.message; // => "DUPLICATE_LOCALE: fr (it is in `locales` twice)"
  * ```
  */
 export class IntlstackError extends Error {
@@ -23,9 +24,14 @@ export class IntlstackError extends Error {
 	declare readonly cause?: unknown;
 
 	constructor(code: ErrorCode, { detail, cause }: ErrorDetails = {}) {
-		super(detail === undefined ? code : `${code}: ${detail}`);
+		const text = errorTexts[code];
+
+		// "DUPLICATE_LOCALE: fr (it is in `locales` twice)", or "NO_LOCALES: add a locale to `locales`".
+		super(`${code}: ${detail === undefined ? text : `${detail} (${text})`}`);
+
 		this.name = "IntlstackError";
 		this.code = code;
+
 		// Set by hand, because not every JavaScript engine reads the `cause` option of `Error`.
 		if (cause !== undefined) this.cause = cause;
 	}

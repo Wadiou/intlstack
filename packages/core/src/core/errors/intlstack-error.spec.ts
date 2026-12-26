@@ -12,14 +12,18 @@ describe(IntlstackError, () => {
 		expect(error.code).toBe("NO_LOCALES");
 	});
 
-	it("uses the code as its message", () => {
-		expect(new IntlstackError("NO_LOCALES").message).toBe("NO_LOCALES");
+	it("says how to fix it in its message", () => {
+		expect(new IntlstackError("NO_LOCALES").message).toBe(
+			"NO_LOCALES: add a locale to `locales`",
+		);
 	});
 
 	it("adds the detail to its message", () => {
 		const error = new IntlstackError("DUPLICATE_LOCALE", { detail: "fr" });
 
-		expect(error.message).toBe("DUPLICATE_LOCALE: fr");
+		expect(error.message).toBe(
+			"DUPLICATE_LOCALE: fr (it is in `locales` twice)",
+		);
 	});
 
 	it("keeps the error that caused it", () => {
