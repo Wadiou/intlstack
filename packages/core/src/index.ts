@@ -7,6 +7,11 @@ export { hasLocale } from "./locales/has-locale.ts";
 export { textDirection } from "./locales/text-direction.ts";
 
 // Messages
+export { createCatalog } from "./messages/catalogs/create-catalog.ts";
+export type {
+	MessageSource,
+	MessageSources,
+} from "./messages/catalogs/sources.types.ts";
 export type { Messages, SameKeys } from "./messages/catalogs/catalogs.types.ts";
 export type {
 	RenderTag,

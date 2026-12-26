@@ -6,22 +6,11 @@ import type {
 	Messages,
 	MessagesIn,
 } from "../messages/catalogs/catalogs.types.ts";
-import type { MessageSources } from "../messages/catalogs/sources.types.ts";
+import type {
+	MessageSources,
+	OnlyLocales,
+} from "../messages/catalogs/sources.types.ts";
 import type { Translate } from "../messages/translator/translator.types.ts";
-
-/**
- * Makes messages of a locale that is not in the config a type error.
- *
- * **Example** (`de` is not in the config)
- *
- * ```ts
- * type Refused = OnlyLocales<"en" | "fr", { en: Messages; de: Messages }>;
- * // => { readonly de: never }
- * ```
- */
-type OnlyLocales<Locale extends string, Sources> = Readonly<
-	Record<Exclude<keyof Sources, Locale>, never>
->;
 
 /**
  * What `createI18n` needs.
