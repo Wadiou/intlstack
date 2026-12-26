@@ -2,8 +2,6 @@
 
 Translations and languages in the URL for Next.js, with the App Router.
 
-**In progress.** Redirects on the server come next.
-
 Put your pages, and the root layout, in `app/[locale]`.
 
 `routing.ts`:
@@ -198,3 +196,19 @@ export function French() {
 	return <button onClick={() => setLocale("fr")}>Français</button>;
 }
 ```
+
+Next creates everything inside `[locale]` again for the new language, so the state of its components starts again. Keep
+what must stay, such as a cart, in a cookie, in the browser's storage or on your server.
+
+Next's own `useRouter` and `redirect` do not add the language. Add it yourself:
+
+```ts
+router.push(routing.localizeUrl("/about", locale)); // "/fr/about"
+```
+
+## Without a server: `output: "export"`
+
+`proxy.ts` needs a server, so a site of only files needs two changes:
+
+1. Give every language a prefix, because each has its own files: `defineRouting({ config, prefix: "always" })`.
+2. Add a page for `/` that opens the reader's language. See the demo in `examples/next-static`.
