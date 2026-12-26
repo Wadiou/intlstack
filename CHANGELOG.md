@@ -1,3 +1,33 @@
+## [0.2.0](https://github.com/Wadiou/intlstack/compare/v0.1.2...v0.2.0) (2026-12-26)
+
+### ⚠ BREAKING CHANGES
+
+* **core:** export attempt from intlstack/utils only
+
+### Features
+
+* **core:** say what is wrong in every error ([361bdbf](https://github.com/Wadiou/intlstack/commit/361bdbfc1bab96dcfaf440a3d427fa958b1a6b26))
+* **routing:** resolve the URL that a reader opens in a browser ([1b50cce](https://github.com/Wadiou/intlstack/commit/1b50cce160dcc3fdf485051d110e714c110c8e23))
+* **tanstack:** add the provider around the app ([03c01f3](https://github.com/Wadiou/intlstack/commit/03c01f3d0080c2e853890f67cf808e0171e47ae5))
+* **tanstack:** change the URL with the locale, and save it ([d9c9fb3](https://github.com/Wadiou/intlstack/commit/d9c9fb3ebd55baf47d2c8992fe97bcddbf3d1a7e))
+* **tanstack:** follow the saved locale on a page built in advance ([d3b1651](https://github.com/Wadiou/intlstack/commit/d3b16515743e640d8fc7e8cbe21eb2d26920cde9))
+* **tanstack:** keep the locale in the URL after the back button ([0c94dd5](https://github.com/Wadiou/intlstack/commit/0c94dd5a62724f80aeb9f5580d2b337e6d149ab9))
+* **tanstack:** put the language in every link ([5747275](https://github.com/Wadiou/intlstack/commit/57472759c0b48be7bf6c9ae949f2e065189dff99))
+* **tanstack:** redirect to the locale of the reader on a Start server ([0da7df6](https://github.com/Wadiou/intlstack/commit/0da7df6eea68a95848ec542bcd4e63af7e70a1bc))
+* **tanstack:** render in the locale of the reader on a Start server ([7d76f38](https://github.com/Wadiou/intlstack/commit/7d76f384ac08111e2defc03ddd402ef1342c90ed))
+* **tanstack:** save the language of the first URL ([27b7db7](https://github.com/Wadiou/intlstack/commit/27b7db7d9a03985071802aa7e1843ba2f6f0ea24))
+* **tanstack:** start in the language of the reader ([0d79341](https://github.com/Wadiou/intlstack/commit/0d79341f0068169cba5a246ab42b3176af5c3a58))
+
+### Bug Fixes
+
+* **core:** try a download again when its source throws at once ([f8b9437](https://github.com/Wadiou/intlstack/commit/f8b9437be5d43da5973dfe0ee9b1a848b3b13a2f))
+* **tanstack:** keep the locale in the URL when it cannot be saved ([7d39a79](https://github.com/Wadiou/intlstack/commit/7d39a795c5472cd96f08f229ecd917da6afdbb9f))
+* **tanstack:** support an app in a folder on a Start server ([2816fa3](https://github.com/Wadiou/intlstack/commit/2816fa3a31121b5cf0137b04411fd15997e7a87f))
+
+### Code Refactoring
+
+* **core:** export attempt from intlstack/utils only ([6b26896](https://github.com/Wadiou/intlstack/commit/6b26896bb5bcaf2fad2f0b8c3098df02699f53b0))
+
 ## [0.1.2](https://github.com/Wadiou/intlstack/compare/v0.1.1...v0.1.2) (2026-12-25)
 
 ### Features
