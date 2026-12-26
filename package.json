@@ -16,6 +16,7 @@
 		"docs:preview": "pnpm --dir apps/docs run build && pnpm --dir apps/docs run start",
 		"build": "pnpm -r --filter \"./packages/*\" run build",
 		"example:react": "pnpm build && pnpm --dir examples/react run dev",
+		"example:start": "pnpm build && pnpm --dir examples/tanstack-start run dev",
 		"examples:build": "pnpm -r --filter \"./examples/*\" run build",
 		"test": "pnpm -r --if-present run test",
 		"check": "ultracite check",
