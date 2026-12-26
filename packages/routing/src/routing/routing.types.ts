@@ -210,7 +210,7 @@ export type Routing<Locale extends string = string> = {
 		 *
 		 * ```ts
 		 * await routing.client.resolveUrl("/en/about");
-		 * // => { locale: "en", from: "url", suggested: undefined, path: "/about", redirect: "/about" }
+		 * // => { locale: "en", from: "url", suggested: undefined, path: "/about", isIgnored: false, redirect: "/about" }
 		 * ```
 		 */
 		readonly resolveUrl: (

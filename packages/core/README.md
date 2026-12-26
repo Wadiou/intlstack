@@ -83,6 +83,8 @@ requests.run(await catalog.forLocale("fr"), handleRequest);
 requests.getStore()?.t("cart", { count: 2 }); // "2 articles"
 ```
 
+`forLocale` also gives `messages`: those of the locale and its fallbacks, to send them from a server to the browser.
+
 ### Different messages for each customer
 
 Create one catalog for each customer. Everyone who uses a catalog gets the same

@@ -88,7 +88,22 @@ try {
 		.map((key) => (key === "." ? pkg.name : `${pkg.name}/${key.slice(2)}`));
 
 	// A framework can add globals of its own, so it is loaded before the globals are counted.
-	const frameworks = optionalPeers.map(([name]) => name);
+	// `import { NextResponse } from "next/server.js"` in our files loads "next/server.js".
+	const built = readdirSync(path.join(root, "dist"), { recursive: true })
+		.map(String)
+		.filter((file) => file.endsWith(".js"))
+		.map((file) => readFileSync(path.join(root, "dist", file), "utf-8"))
+		.join("\n");
+	const peers = Object.keys(pkg.peerDependencies ?? {});
+	const frameworks = [
+		...new Set(
+			[...built.matchAll(/from "(?<name>[^"]+)"/gu)].map(
+				({ groups }) => groups?.name,
+			),
+		),
+	].filter((name) =>
+		peers.some((peer) => name === peer || name?.startsWith(`${peer}/`)),
+	);
 	const probe = `
 		for (const framework of ${JSON.stringify(frameworks)}) await import(framework);
 		const before = new Set(Reflect.ownKeys(globalThis));

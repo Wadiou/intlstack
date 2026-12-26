@@ -139,4 +139,19 @@ describe("the tools of one locale", () => {
 		await catalog.forLocale("fr");
 		expect(catalog.forLocale("fr")).toBeInstanceOf(Promise);
 	});
+
+	it("gives the messages of the locale and its fallbacks, and no others", async () => {
+		const catalog = createCatalog({
+			config,
+			messages: {
+				en,
+				fr: async () => ({ default: fr }),
+				es: { title: "Tienda" },
+			},
+		});
+		const french = await catalog.forLocale("fr-CA");
+		expect(french.messages).toStrictEqual({ en, fr });
+		const english = await catalog.forLocale("en");
+		expect(english.messages).toStrictEqual({ en });
+	});
 });

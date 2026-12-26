@@ -1,0 +1,16 @@
+{
+	"index.ts": [
+		"@intlstack/react",
+		"@intlstack/routing",
+		"i18n-provider.ts",
+		"link.ts"
+	],
+	"proxy.ts": ["next/server.js", "@intlstack/routing"],
+	"i18n-provider.ts": [
+		"react",
+		"next/navigation.js",
+		"@intlstack/react",
+		"@intlstack/routing"
+	],
+	"link.ts": ["react", "next/link.js", "@intlstack/react", "i18n-provider.ts"]
+}

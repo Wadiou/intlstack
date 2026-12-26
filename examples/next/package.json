@@ -1,0 +1,25 @@
+{
+	"name": "@examples/next",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"dev": "next dev --port 5185",
+		"build": "next build && tsc --noEmit",
+		"preview": "next start --port 5185",
+		"clean": "rm -rf .next out next-env.d.ts node_modules"
+	},
+	"dependencies": {
+		"@intlstack/next": "workspace:^",
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"typescript": "catalog:"
+	}
+}
