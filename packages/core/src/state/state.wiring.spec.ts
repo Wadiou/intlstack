@@ -247,6 +247,22 @@ describe("a failed download", () => {
 		expect(i18n.locale).toBe("fr");
 	});
 
+	it("is tried again when the source throws at once", async () => {
+		const { config } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockImplementationOnce(() => {
+				throw new Error("No URL");
+			})
+			.mockResolvedValueOnce(fr);
+		const i18n = createI18n({ config, messages: { en, fr: source } });
+		await i18n.setLocale("fr");
+		expect(i18n.locale).toBe("en");
+
+		await i18n.setLocale("fr");
+		expect(i18n.locale).toBe("fr");
+	});
+
 	it("of a language it falls back to stops the change too", async () => {
 		const { config, onError } = setup();
 		const i18n = createI18n({

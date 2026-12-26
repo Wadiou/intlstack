@@ -115,8 +115,6 @@ export function createMessageStore<Locale extends string>(
 		} catch (error) {
 			// "fr" stays in `missing`, so the next call tries again.
 			throw new IntlstackError("LOAD_FAILED", { detail: locale, cause: error });
-		} finally {
-			downloads.delete(locale);
 		}
 	};
 
@@ -126,11 +124,18 @@ export function createMessageStore<Locale extends string>(
 		const source = missing.get(locale);
 		if (!source) return;
 
-		// Uses the download that is already running, or starts one.
-		const started = downloads.get(locale) ?? download(locale, source);
+		// Already being downloaded: waits for the same one.
+		const running = downloads.get(locale);
+		if (running) return running;
+
+		// Forgotten when it ends, so a failed one can be tried again. `finally` always runs after the `set` below, even when
+		// `source` throws at once.
+		const started = download(locale, source).finally(() => {
+			downloads.delete(locale);
+		});
 		downloads.set(locale, started);
 
-		await started;
+		return started;
 	};
 
 	return {
