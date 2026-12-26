@@ -166,6 +166,15 @@ describe("an app with its own URL settings", () => {
 		await vi.waitFor(() => expect(history.location.href).toBe(expected));
 	});
 
+	it("leaves a URL outside its basepath alone", async () => {
+		// "/shopping" starts with "/shop", but it is another app.
+		document.cookie = "LOCALE=fr; Path=/";
+		const history = await open({ basepath: "/shop", url: "/shopping" });
+		await vi.waitFor(() => expect(title()).toBe("Boutique"));
+		await act(async () => {});
+		expect(history.location.href).toBe("/shopping");
+	});
+
 	it("keeps its own rewrite", async () => {
 		// The app shows "/about" as "/about-us".
 		const rewrite: LocationRewrite = {
@@ -331,6 +340,15 @@ describe("changing the locale with a button", () => {
 		);
 	});
 
+	it("changes the links of a page whose URL has no locale", async () => {
+		const history = await open({ url: "/api/docs" });
+		click("Français");
+		await vi.waitFor(() =>
+			expect(hrefOf("About")).toBe("/fr/about?page=2#team"),
+		);
+		expect(history.location.href).toBe("/api/docs");
+	});
+
 	it("adds no history entry", async () => {
 		const history = await open({ url: "/about" });
 		const { length } = history;
@@ -365,5 +383,38 @@ describe("changing the locale with a button", () => {
 		await act(async () => messages.resolve(fr));
 		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
 		expect(title()).toBe("Boutique");
+	});
+});
+
+describe("the back button, after the locale changed", () => {
+	it("goes to the previous page, in the current locale", async () => {
+		const history = await open({ url: "/" });
+		click("Go");
+		await screen.findByText("About page");
+		click("Français");
+		await vi.waitFor(() => expect(history.location.href).toBe("/fr/about"));
+
+		history.back();
+		await screen.findByText("Home page");
+		await vi.waitFor(() => expect(history.location.href).toBe("/fr"));
+		expect(title()).toBe("Boutique");
+
+		// The next page is still there.
+		history.forward();
+		await screen.findByText("About page");
+		expect(history.location.href).toBe("/fr/about");
+	});
+
+	it("leaves a URL that is already in the current locale", async () => {
+		// Nothing was saved before, so "/en" stays: this browser may refuse cookies.
+		vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr"]);
+		const history = await open({ url: "/en" });
+		click("Go");
+		await screen.findByText("About page");
+
+		history.back();
+		await screen.findByText("Home page");
+		await act(async () => {});
+		expect(history.location.href).toBe("/en");
 	});
 });

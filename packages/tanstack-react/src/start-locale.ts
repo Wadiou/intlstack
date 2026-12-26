@@ -1,4 +1,4 @@
-import type { AnyRouter } from "@tanstack/react-router";
+import type { AnyRouter, RouterHistory } from "@tanstack/react-router";
 
 import type { I18nSetup } from "./setup-i18n.ts";
 
@@ -32,19 +32,27 @@ function getBasepath(router: AnyRouter): string {
  * ```ts
  * readUrl(router); // "/shop/fr/about?page=2" => "/fr/about?page=2"
  * readUrl(router); // "/shop" => "/"
+ * readUrl(router); // "/shopping" => undefined
  * ```
  *
  * @internal
  * @param router - The TanStack router
- * @returns The locale, path, query and hash
+ * @returns The locale, path, query and hash. Undefined for a URL outside the `basepath`
  */
-function readUrl(router: AnyRouter): string {
+function readUrl(router: AnyRouter): string | undefined {
 	// "/shop"
 	const basepath = getBasepath(router);
+
 	// "/shop/fr/about?page=2"
 	const { href } = router.history.location;
+	if (!href.startsWith(basepath)) return undefined;
+
 	// "/fr/about?page=2"
-	return href.startsWith(basepath) ? href.slice(basepath.length) || "/" : href;
+	const rest = href.slice(basepath.length);
+	if (rest.startsWith("/")) return rest;
+
+	// "/shop" => "/", and "/shop?page=2" => "/?page=2". But "/shopping" only starts with the same letters.
+	return /^(?:$|[?#])/u.test(rest) ? `/${rest}` : undefined;
 }
 
 /**
@@ -62,12 +70,44 @@ function readUrl(router: AnyRouter): string {
  */
 function replaceUrl(router: AnyRouter, url: string): void {
 	const { history } = router;
+
 	// "/shop" + "/fr/about" => "/shop/fr/about"
 	const href = getBasepath(router) + url;
+
 	// The state from `<Link state={{ from: "cart" }}>`. `replace` removes it unless it is passed again.
 	const { state } = history.location;
+
 	// Replaces "/shop/about" in the history, so the back button does not return to it.
 	history.replace(href, state);
+}
+
+/**
+ * Puts the current locale in the current URL, when it has another one.
+ *
+ * **Example** (The locale is `fr`)
+ *
+ * ```ts
+ * correctUrl({ router, i18n, routing }); // "/about?page=2" => "/fr/about?page=2"
+ * ```
+ *
+ * @internal
+ * @param setup - The router, i18n and routing
+ */
+function correctUrl(setup: I18nSetup): void {
+	const { i18n, router, routing } = setup;
+
+	const url = readUrl(router);
+	if (url === undefined) return;
+
+	// "/about?page=2" => { locale: undefined, path: "/about?page=2" }
+	const { locale, path } = routing.delocalizeUrl(url);
+
+	// "/en/about" already says "en". It is not always changed to "/about", because the locale could be lost.
+	if (locale === i18n.locale) return;
+
+	// "/fr/about?page=2"
+	const localized = routing.localizeUrl(path, i18n.locale);
+	if (localized !== url) replaceUrl(router, localized);
 }
 
 /**
@@ -100,16 +140,19 @@ export async function startLocale(setup: I18nSetup): Promise<void> {
 
 	// "/about?page=2"
 	const url = readUrl(router);
+
 	// { locale: "fr", redirect: "/fr/about?page=2" }. Also saves the locale when needed.
-	const { locale, redirect } = await routing.client.resolveUrl(url);
+	const { locale, redirect } = await routing.client.resolveUrl(url ?? "/");
+
 	// Loads the messages of "fr".
 	await i18n.setLocale(locale);
-	// Undefined when the URL is already correct.
-	if (redirect !== undefined) replaceUrl(router, redirect);
+
+	// `redirect` is undefined when the URL is already correct.
+	if (url !== undefined && redirect !== undefined) replaceUrl(router, redirect);
 }
 
 /**
- * Updates the URL and saves the locale each time `setLocale` changes it. Browser only.
+ * Keeps the URL in the current locale, and saves the locale each time `setLocale` changes it. Browser only.
  *
  * **Example** (Current URL is `/about?page=2`)
  *
@@ -127,19 +170,29 @@ export function followLocale(setup: I18nSetup): void {
 
 	i18n.subscribe(() => {
 		const { locale } = i18n;
+
 		// Also called when a download starts. The locale is still the old one then.
 		if (locale === current) return;
 		current = locale;
 
-		// "/about?page=2"
-		const url = readUrl(router);
-		// The same without its locale, if it has one: "/en/about?page=2" => "/about?page=2"
-		const { path } = routing.delocalizeUrl(url);
-		// TanStack caches the URL of each link, such as "/about". `update` clears that cache, so they become "/fr/about".
-		router.update(router.options);
-		// "/fr/about?page=2"
-		replaceUrl(router, routing.localizeUrl(path, locale));
+		// TanStack caches the URL of each link, such as "/about". A new `rewrite` object clears that cache, so they become
+		// "/fr/about".
+		const { options } = router;
+		router.update({ ...options, rewrite: { ...options.rewrite } });
+
+		// "/about?page=2" => "/fr/about?page=2"
+		correctUrl(setup);
+
 		// Saves "fr". Not awaited: a slow account must not delay the URL.
-		void routing.client.changeLocale(url, locale);
+		void routing.client.changeLocale(readUrl(router) ?? "/", locale);
+	});
+
+	const history: RouterHistory = router.history;
+	history.subscribe(({ action }) => {
+		// A new page gets its URL from a link, so it is already correct.
+		if (action.type === "PUSH" || action.type === "REPLACE") return;
+
+		// The back button can open "/about", from before the locale was "fr". It becomes "/fr/about".
+		correctUrl(setup);
 	});
 }
