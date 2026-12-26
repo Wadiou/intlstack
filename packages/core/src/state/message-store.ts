@@ -37,12 +37,12 @@ export type MessageStore<Locale extends string> = {
  * @internal
  * @param file - The messages, or a module with them as its default export
  * @returns The messages
- * @throws `TypeError` when it is not an object, such as the HTML of a 404 page
+ * @throws `NOT_MESSAGES` when it is not an object, such as the HTML of a 404 page
  */
 function readFile(file: Messages): Messages {
 	// Such as "<html>…", or null.
 	if (typeof file !== "object" || file === null) {
-		throw new TypeError("Not messages");
+		throw new IntlstackError("NOT_MESSAGES");
 	}
 
 	// `import("./fr.json")` gives { default: { title: "Boutique" } }, and `fetch` gives { title: "Boutique" }.

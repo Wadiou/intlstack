@@ -91,7 +91,7 @@ describe(safe, () => {
 		safe({ ...options, run });
 
 		expect(error.mock.calls[0]?.[0]).toMatchObject({
-			message: "FORMAT_FAILED: number",
+			message: expect.stringContaining("FORMAT_FAILED: number"),
 			cause,
 		});
 	});

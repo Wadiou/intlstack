@@ -49,7 +49,7 @@ export type SafeHooks<Result> = {
  * @internal
  */
 export type SafeOptions<Result> = {
-	/** What failed, for the error message: `number` gives "FORMAT_FAILED: number". */
+	/** What failed, for the error message: `number` gives "FORMAT_FAILED: number (…)". */
 	readonly name: string;
 	/** The locale of the reader. */
 	readonly locale: string;

@@ -57,7 +57,9 @@ describe(createTranslate, () => {
 
 		expect(translate("c")).toBe("[ca c MISSING_MESSAGE]");
 		expect(onError).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({ message: "MISSING_MESSAGE: c" }),
+			expect.objectContaining({
+				message: expect.stringContaining("MISSING_MESSAGE: c"),
+			}),
 			{ key: "c", locale: "ca" },
 		);
 	});
@@ -110,7 +112,9 @@ describe(createTranslate, () => {
 		expect(translate.has("a")).toBeFalsy();
 		expect(translate("x")).toBe("[ca group.x MISSING_MESSAGE]");
 		expect(onError).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({ message: "MISSING_MESSAGE: group.x" }),
+			expect.objectContaining({
+				message: expect.stringContaining("MISSING_MESSAGE: group.x"),
+			}),
 			{ key: "group.x", locale: "ca" },
 		);
 	});

@@ -227,7 +227,7 @@ describe("a failed download", () => {
 		expect(onError).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({
 				code: "LOAD_FAILED",
-				message: "LOAD_FAILED: fr",
+				message: expect.stringContaining("LOAD_FAILED: fr"),
 				cause,
 			}),
 			{ key: undefined, locale: "fr" },

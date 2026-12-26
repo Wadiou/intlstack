@@ -95,6 +95,20 @@ export default defineConfig({
 			rules: react.rules,
 		},
 		{
+			files: ["packages/*/src/**/*.{ts,tsx}"],
+			excludeFiles: ["**/*.spec.{ts,tsx}", "**/intlstack-error.ts"],
+			rules: {
+				// Each error of the library has a code, from the one list in the core.
+				"no-restricted-globals": [
+					"error",
+					...["Error", "TypeError", "RangeError"].map((name) => ({
+						name,
+						message: "Use IntlstackError, with a code of `error-texts.ts`.",
+					})),
+				],
+			},
+		},
+		{
 			files: ["packages/*/src/index.ts"],
 			rules: {
 				// Off for good: a package for a framework passes on our other packages, so an app installs only one.
