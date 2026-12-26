@@ -10,5 +10,6 @@
 	],
 	"create-rewrite.ts": ["@tanstack/react-router", "setup-i18n.ts"],
 	"client-locale.ts": ["@tanstack/react-router", "setup-i18n.ts"],
-	"create-wrap.ts": ["react", "@tanstack/react-router", "@intlstack/react"]
+	"create-wrap.ts": ["react", "@tanstack/react-router", "@intlstack/react"],
+	"start.ts": ["@tanstack/react-start", "@intlstack/routing"]
 }

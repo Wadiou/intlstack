@@ -5,7 +5,7 @@ export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	test: {
 		environment: "happy-dom",
-		include: ["src/**/*.spec.tsx"],
+		include: ["src/**/*.spec.{ts,tsx}"],
 		restoreMocks: true,
 		setupFiles: ["tests/setup.ts"],
 	},
