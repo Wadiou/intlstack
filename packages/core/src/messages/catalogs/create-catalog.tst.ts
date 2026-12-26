@@ -6,6 +6,7 @@ import {
 	type LocaleTools,
 	type Translate,
 } from "../../index.ts";
+import { createI18n } from "../../state/index.ts";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = { cart: { title: "Cart" } };
@@ -56,4 +57,13 @@ it("names the tools of a catalog, downloaded or not", () => {
 		Translate<"cart.title">
 	>();
 	expect<LocaleTools<typeof catalog>["locale"]>().type.toBe<"en" | "fr">();
+});
+
+it("types the messages, so `createI18n` has the same keys", async () => {
+	const { messages } = await catalog.forLocale("fr");
+	expect(messages.en).type.toBe<typeof en>();
+	expect(messages.fr).type.toBe<typeof fr | undefined>();
+	expect(createI18n({ config, messages }).t).type.toBe<
+		Translate<"cart.title">
+	>();
 });
