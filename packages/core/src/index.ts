@@ -1,4 +1,3 @@
-export { attempt } from "./utils/attempt.ts";
 export type { Config, Settings } from "./config/config.types.ts";
 export { defineConfig } from "./config/define-config.ts";
 export type { ErrorCode } from "./core/errors/errors.types.ts";

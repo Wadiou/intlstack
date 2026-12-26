@@ -1,5 +1,5 @@
 import type { Config } from "intlstack";
-import { attempt } from "intlstack";
+import { attempt } from "intlstack/utils";
 
 import type { Persist, RoutingRequest } from "./locale.types.ts";
 

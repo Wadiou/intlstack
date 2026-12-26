@@ -1,5 +1,6 @@
 import type { Config } from "intlstack";
-import { attempt, hasLocale } from "intlstack";
+import { hasLocale } from "intlstack";
+import { attempt } from "intlstack/utils";
 
 import type { FirstVisit, FoundLocale } from "./locale.types.ts";
 import type { Sources } from "./sources.ts";

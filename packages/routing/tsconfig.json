@@ -6,7 +6,8 @@
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
 		"paths": {
-			"intlstack": ["../core/src/index.ts"]
+			"intlstack": ["../core/src/index.ts"],
+			"intlstack/utils": ["../core/src/utils/index.ts"]
 		}
 	},
 	"include": ["src", "vitest.config.ts"]
