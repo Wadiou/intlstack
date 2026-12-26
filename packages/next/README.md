@@ -29,6 +29,8 @@ export const proxy = createI18nProxy(routing);
 export const config = { matcher: ["/((?!api|_next|.*\\..*).*)"] };
 ```
 
+A path in `ignore`, such as `defineRouting({ config, ignore: ["/admin"] })`, is left as it is: its page is in `app/admin`.
+
 | The reader opens | Saved locale | Result |
 | --- | --- | --- |
 | `/about` | `en` | shows `app/[locale]/about` in English |

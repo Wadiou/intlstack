@@ -47,7 +47,7 @@ export function createI18nProxy<Locale extends string>(
 		// 1. Finds the locale, the page, and the URL it should have.
 		// "/about", and "fr" is saved => { locale: "fr", path: "/about", redirect: "/fr/about", cookies: [] }
 		// "/fr/about", and nothing is saved => { locale: "fr", path: "/about", cookies: ["LOCALE=fr; Path=/; …"] }
-		const { cookies, locale, path, redirect } =
+		const { cookies, isIgnored, locale, path, redirect } =
 			await routing.server.resolveRequest({
 				headers,
 				method,
@@ -58,7 +58,9 @@ export function createI18nProxy<Locale extends string>(
 		// 2. Where to go: another URL, or the page in the folder `app/[locale]`: "/about" => "/en/about"
 		// Only the path changes. A copy of `nextUrl` keeps the query, and adds the `basePath` again.
 		const target = nextUrl.clone();
-		target.pathname = pathOf(redirect ?? `/${locale}${path}`);
+		// An ignored path, such as "/api/users", is not in that folder.
+		const page = isIgnored ? path : `/${locale}${path}`;
+		target.pathname = pathOf(redirect ?? page);
 
 		// 307 is temporary, so the browser asks again after the reader changes locale. A cache shared by all readers must
 		// not keep it, or everyone would go to French.

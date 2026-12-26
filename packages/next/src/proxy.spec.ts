@@ -88,6 +88,17 @@ describe(createI18nProxy, () => {
 		expect(getRewrittenUrl(response)).toBe(`${site}/fr/about`);
 	});
 
+	it("leaves an ignored path as it is, and still gives it the headers", async () => {
+		const response = await visit("/api/users", {
+			cookie: "fr",
+			headers: { "x-user": "42" },
+			routing: { ignore: ["/api"] },
+		});
+		expect(getRedirectUrl(response)).toBeNull();
+		expect(getRewrittenUrl(response)).toBeNull();
+		expect(response.headers.get("x-middleware-request-x-user")).toBe("42");
+	});
+
 	it("keeps the `basePath` of the app", async () => {
 		const basePath = "/shop";
 		const french = await visit("/shop/about", { basePath, cookie: "fr" });
