@@ -86,8 +86,8 @@ export function createMessageStore<Locale extends string>(
 	// The messages included in the app: { en: { title: "Shop" } }
 	const given: Partial<Record<Locale, Messages>> = {};
 
-	// A missing locale holds its loader or the promise all current readers are waiting for.
-	const missing = new Map<Locale, (() => Promise<Messages>) | Promise<void>>();
+	// The locales still to download, with their function: "fr" => () => import("./fr.json")
+	const missing = new Map<Locale, () => Promise<Messages>>();
 
 	// Puts each source in one of the two. A locale without a source is in neither: it uses its fallback.
 	for (const locale of locales) {
@@ -99,25 +99,45 @@ export function createMessageStore<Locale extends string>(
 	// Starts with the included messages, and grows with each download.
 	let loaded: LoadedMessages<Locale> = given;
 
-	// A new object lets existing translators keep the messages they started with.
-	const download = async (locale: Locale, source: () => Promise<Messages>) => {
-		const messages = readFile(await source());
-		loaded = { ...loaded, [locale]: messages };
-		missing.delete(locale);
+	// The downloads that have not ended yet: "fr" => its promise
+	const downloads = new Map<Locale, Promise<void>>();
+
+	// Downloads one locale, and keeps its messages.
+	const download = async (
+		locale: Locale,
+		source: () => Promise<Messages>,
+	): Promise<void> => {
+		try {
+			const messages = readFile(await source());
+
+			// A new object, so a `t` created before keeps the messages it had.
+			loaded = { ...loaded, [locale]: messages };
+
+			// `has(["fr"])` is true from now on.
+			missing.delete(locale);
+		} catch (error) {
+			// "fr" stays in `missing`, so the next call tries again.
+			throw new IntlstackError("LOAD_FAILED", { detail: locale, cause: error });
+		}
 	};
 
-	const load = (locale: Locale) => {
+	// Loads one locale, if needed.
+	const load = async (locale: Locale): Promise<void> => {
+		// Undefined when it is already loaded.
 		const source = missing.get(locale);
-		// Undefined for an available locale, or the in-flight promise for a shared download.
-		if (typeof source !== "function") return source;
+		if (!source) return;
 
-		// Restore the loader after the promise is stored, even if the source throws synchronously.
-		// oxlint-disable-next-line promise/prefer-await-to-callbacks -- store the shared promise before a synchronous failure restores the loader
-		const started = download(locale, source).catch((error: unknown) => {
-			missing.set(locale, source);
-			throw new IntlstackError("LOAD_FAILED", { detail: locale, cause: error });
+		// Already being downloaded: waits for the same one.
+		const running = downloads.get(locale);
+		if (running) return running;
+
+		// Forgotten when it ends, so a failed one can be tried again. `finally` always runs after the `set` below, even when
+		// `source` throws at once.
+		const started = download(locale, source).finally(() => {
+			downloads.delete(locale);
 		});
-		missing.set(locale, started);
+		downloads.set(locale, started);
+
 		return started;
 	};
 
@@ -128,7 +148,7 @@ export function createMessageStore<Locale extends string>(
 
 		// All at the same time: ["fr-CA", "fr", "en"]
 		load: async (wanted) => {
-			await Promise.all(wanted.map(load));
+			await Promise.all(wanted.map((locale) => load(locale)));
 		},
 	};
 }
