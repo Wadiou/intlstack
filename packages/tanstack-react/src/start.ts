@@ -2,7 +2,7 @@ import { IntlstackError, type RegisteredLocale } from "@intlstack/react";
 import type { Routing } from "@intlstack/routing";
 import { createMiddleware, getGlobalStartContext } from "@tanstack/react-start";
 
-import { syncLocale } from "./client-locale.ts";
+import { initLocale, syncLocale } from "./client-locale.ts";
 import { connectRouter, type SetupI18nOptions } from "./setup-i18n.ts";
 import { addCookies, getBasepath, removeBasepath } from "./utils.ts";
 
@@ -93,7 +93,7 @@ export function i18nMiddleware<Locale extends string>(
  * **Example** (A French page, in an app with its own data)
  *
  * ```ts
- * const data: HydrationData = { app: { cart: 1 }, locale: "fr" };
+ * const data: HydrationData = { app: { cart: 1 }, isStatic: false, locale: "fr" };
  * ```
  *
  * @internal
@@ -103,6 +103,8 @@ type HydrationData = {
 	readonly app: unknown;
 	/** The locale of the page. */
 	readonly locale: RegisteredLocale;
+	/** `true` for a file made by `vite build`, `false` for a page that a server rendered for this reader. */
+	readonly isStatic: boolean;
 };
 
 /**
@@ -180,9 +182,12 @@ export async function setupI18n(options: SetupI18nOptions): Promise<void> {
 			throw new IntlstackError("LOAD_FAILED", { detail: locale });
 		}
 
-		// 3. TanStack calls this when the page is rendered, and puts the result in the HTML: { app: …, locale: "fr" }
+		// 3. TanStack calls this when the page is rendered, and puts the result in the HTML:
+		// { app: …, isStatic: false, locale: "fr" }
 		router.options.dehydrate = async (): Promise<HydrationData> => ({
 			app: await dehydrate?.(),
+			// TanStack sets `isPrerendering` while `vite build` writes "about.html".
+			isStatic: router.options.isPrerendering === true,
 			locale: i18n.locale,
 		});
 
@@ -191,11 +196,27 @@ export async function setupI18n(options: SetupI18nOptions): Promise<void> {
 
 	// 4. In the browser: TanStack calls this with the same data, before the first render. So React starts with the
 	// texts that are already in the HTML.
-	router.options.hydrate = async ({ app, locale }: HydrationData) => {
+	router.options.hydrate = async ({ app, isStatic, locale }: HydrationData) => {
 		await i18n.setLocale(locale);
 		await hydrate?.(app);
 
-		// 5. After that, each `setLocale` updates the URL and saves the locale.
+		// 5. A static page: "about.html" is in "en" for everyone, and no middleware read the cookie "LOCALE=fr".
+		// So the browser reads it here.
+		if (isStatic) {
+			// TanStack emits "onRendered" when React has shown a page. Before that, the texts must stay in "en": React
+			// compares them with the HTML, and reports an error when they differ.
+			const unsubscribe = router.subscribe("onRendered", () => {
+				// Stops listening, so this runs once: "onRendered" is also emitted for each next page.
+				unsubscribe();
+
+				// Finds "fr", loads its messages, and changes "/about" to "/fr/about". Then follows each `setLocale`.
+				void initLocale(options).then(() => syncLocale(options));
+			});
+
+			return;
+		}
+
+		// 6. A page from a server is already in "fr". After that, each `setLocale` updates the URL and saves the locale.
 		syncLocale(options);
 	};
 }

@@ -182,6 +182,7 @@ describe("setupI18n on a server", () => {
 
 		await expect(router.options.dehydrate?.()).resolves.toStrictEqual({
 			app: { cart: 1 },
+			isStatic: false,
 			locale: "fr",
 		});
 	});

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { getRouter } from "../tests/get-router.ts";
 
@@ -24,5 +24,31 @@ describe("setupI18n in a browser", () => {
 
 		// When the app starts, TanStack replaces the open URL with this one.
 		expect(router.buildLocation({ to: "/" }).publicHref).toBe("/en");
+	});
+});
+
+describe("setupI18n in a browser, for a page built in advance", () => {
+	it("changes to the saved locale after the first render, then follows the next changes", async () => {
+		const { i18n, router, write } = await getRouter({
+			isServer: false,
+			saved: "fr",
+			url: "/about?page=2",
+		});
+		const data = { app: {}, isStatic: true, locale: "en" };
+		await router.options.hydrate?.(data as never);
+		// React needs the same texts as the HTML first.
+		expect(i18n.locale).toBe("en");
+
+		router.emit({ type: "onRendered" } as never);
+		await vi.waitFor(() =>
+			expect(router.history.location.href).toBe("/fr/about?page=2"),
+		);
+		expect(router.buildLocation({ to: "/" }).publicHref).toBe("/fr");
+		// It was already saved.
+		expect(write).not.toHaveBeenCalled();
+
+		await i18n.setLocale("en");
+		expect(router.history.location.href).toBe("/about?page=2");
+		expect(write).toHaveBeenCalledExactlyOnceWith("en");
 	});
 });

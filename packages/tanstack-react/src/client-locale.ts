@@ -68,6 +68,8 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
 
 	// Loads the messages of "fr".
 	await i18n.setLocale(locale);
+	// A page built in advance already has links, such as "/about".
+	refreshLinks(router);
 
 	// `redirect` is undefined when the URL is already correct.
 	if (url !== undefined && redirect !== undefined)

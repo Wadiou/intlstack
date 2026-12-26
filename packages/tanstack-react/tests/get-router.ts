@@ -14,13 +14,15 @@ type App = {
 	readonly isServer: boolean;
 	readonly french?: MessageSource | undefined;
 	readonly url?: string | undefined;
+	/** The locale that the reader saved before. */
+	readonly saved?: string;
 };
 
 /** What an app with Start writes in `getRouter`. It has its own data, and saves the locale with `write`. */
-export async function getRouter({ french, isServer, url = "/" }: App) {
+export async function getRouter({ french, isServer, saved, url = "/" }: App) {
 	const write = vi.fn<(locale: string) => void>();
 	const place = custom({
-		client: { read: vi.fn<() => undefined>(), write },
+		client: { read: () => saved, write },
 		server: false,
 	});
 	const i18n = createAppI18n(french);
