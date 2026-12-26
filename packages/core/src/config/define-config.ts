@@ -67,8 +67,12 @@ export function defineConfig<
 	Default,
 	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
 > {
+	// A wrong time zone throws here, when the app starts, and not on its first date.
 	if (settings.timeZone !== undefined) checkTimeZone(settings.timeZone);
+
+	// Frozen, so no code can change it later.
 	return Object.freeze({
+		// { locales, defaultLocale, fallback }
 		...checkLocales(settings),
 		formats: settings.formats ?? {},
 		timeZone: settings.timeZone,

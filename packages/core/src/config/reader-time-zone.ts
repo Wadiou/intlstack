@@ -44,17 +44,26 @@ export function readerTimeZone(
 	reader: Reader,
 ): string | undefined {
 	const { locale, timeZone } = reader;
+
+	// Unknown, or the same as the config.
 	if (timeZone === undefined || timeZone === config.timeZone) {
 		return config.timeZone;
 	}
+
+	// The names already checked for this config, such as "Asia/Tokyo". A check is slow, so it is done once.
 	const names = checked.get(config) ?? new Set();
 	checked.set(config, names);
+
 	if (names.has(timeZone)) return timeZone;
+
 	try {
+		// "asia/tokyo" => "Asia/Tokyo"
 		const name = checkTimeZone(timeZone);
 		names.add(name);
+
 		return name;
 	} catch (error) {
+		// A wrong name, such as "Nope/Zone": it is reported, and the time zone of the config is used.
 		config.onError(asIntlstackError(error, "timeZone"), {
 			key: undefined,
 			locale,

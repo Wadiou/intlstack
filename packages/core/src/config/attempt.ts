@@ -35,7 +35,9 @@ export async function attempt<Locale extends string, Answer>(
 	} catch (error) {
 		// The first error is kept as `cause`, so the app can see what really happened.
 		const problem = new IntlstackError(code, { cause: error });
+
 		config.onError(problem, { key: undefined, locale: config.defaultLocale });
+
 		return undefined;
 	}
 }

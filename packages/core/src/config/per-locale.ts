@@ -36,13 +36,18 @@ export type FormatSettings = Partial<Pick<Behaviour, "formats">>;
 export function perTimeZone<Made>(
 	create: (timeZone: string | undefined) => Made,
 ): (timeZone: string | undefined) => Made {
+	// "Asia/Tokyo" => what `create` made for it
 	const made = new Map<string | undefined, Made>();
+
 	return (timeZone) => {
 		let found = made.get(timeZone);
+
+		// The first time: makes it, and keeps it.
 		if (found === undefined) {
 			found = create(timeZone);
 			made.set(timeZone, found);
 		}
+
 		return found;
 	};
 }
@@ -72,18 +77,26 @@ export function perTimeZone<Made>(
 export function perLocale<Made>(
 	create: (config: FormatSettings, locale: string) => Made,
 ): (config: FormatSettings, locale: string) => Made {
+	// config => { "fr" => what `create` made for it }. A `WeakMap`, so it is freed with the config.
 	const made = new WeakMap<FormatSettings, Map<string, Made>>();
+
 	return (config, locale) => {
+		// What is kept for this config.
 		let byLocale = made.get(config);
 		if (!byLocale) {
 			byLocale = new Map();
 			made.set(config, byLocale);
 		}
+
+		// What is kept for this locale.
 		let found = byLocale.get(locale);
+
+		// The first time: makes it, and keeps it.
 		if (found === undefined) {
 			found = create(config, locale);
 			byLocale.set(locale, found);
 		}
+
 		return found;
 	};
 }
