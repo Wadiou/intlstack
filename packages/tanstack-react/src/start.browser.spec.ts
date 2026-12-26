@@ -17,4 +17,12 @@ describe("setupI18n in a browser", () => {
 		expect(router.history.location.href).toBe("/about");
 		expect(write).toHaveBeenCalledExactlyOnceWith("en");
 	});
+
+	it("keeps the locale in the URL when the server kept it", async () => {
+		const { router } = await getRouter({ isServer: false, url: "/en" });
+		await router.options.hydrate?.({ app: {}, locale: "en" } as never);
+
+		// When the app starts, TanStack replaces the open URL with this one.
+		expect(router.buildLocation({ to: "/" }).publicHref).toBe("/en");
+	});
 });

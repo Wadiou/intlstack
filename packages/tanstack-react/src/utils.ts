@@ -54,6 +54,24 @@ export function getCurrentUrl(router: AnyRouter): string | undefined {
 }
 
 /**
+ * Reads the path of the URL that is open, without the query and hash.
+ *
+ * **Example** (The browser shows `/en/about?page=2`)
+ *
+ * ```ts
+ * getCurrentPath(router); // => "/en/about"
+ * ```
+ *
+ * @internal
+ * @param router - The router
+ * @returns The path, or `/` when the URL is outside the basepath
+ */
+export function getCurrentPath(router: AnyRouter): string {
+	const [path = "/"] = (getCurrentUrl(router) ?? "/").split(/[?#]/u);
+	return path;
+}
+
+/**
  * Changes the current URL, without a reload or a new history entry. Adds the `basepath`.
  *
  * **Example** (`basepath` is `/shop`)
@@ -125,4 +143,43 @@ export function addCookies(
 	for (const cookie of cookies) copy.headers.append("set-cookie", cookie);
 
 	return copy;
+}
+
+/**
+ * Removes the slash at the end of a path.
+ *
+ * **Example** (A page and the home page)
+ *
+ * ```ts
+ * trimSlash("/about/"); // => "/about"
+ * trimSlash("/"); // => ""
+ * ```
+ *
+ * @internal
+ * @param path - The path
+ * @returns The path without it
+ */
+export function trimSlash(path: string): string {
+	return path.replace(/\/$/u, "");
+}
+
+/**
+ * Ends a path with a slash only when another path does.
+ *
+ * **Example** (TanStack writes pages without a slash, unless the app sets `trailingSlash`)
+ *
+ * ```ts
+ * copySlash("/en/about/", "/about"); // => "/en/about"
+ * copySlash("/en/about", "/about/"); // => "/en/about/"
+ * copySlash("/en", "/"); // => "/en"
+ * ```
+ *
+ * @internal
+ * @param path - The path to change
+ * @param from - The path to copy the slash from. `/` alone does not count
+ * @returns The path
+ */
+export function copySlash(path: string, from: string): string {
+	const hasSlash = from !== "/" && from.endsWith("/");
+	return trimSlash(path) + (hasSlash ? "/" : "");
 }

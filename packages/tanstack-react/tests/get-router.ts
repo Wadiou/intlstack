@@ -13,7 +13,7 @@ import { config, createAppI18n } from "./app.ts";
 type App = {
 	readonly isServer: boolean;
 	readonly french?: MessageSource | undefined;
-	readonly url?: string;
+	readonly url?: string | undefined;
 };
 
 /** What an app with Start writes in `getRouter`. It has its own data, and saves the locale with `write`. */

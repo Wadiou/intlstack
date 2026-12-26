@@ -135,9 +135,10 @@ const offline = () => Promise.reject(new Error("offline"));
 function getServerRouter(
 	context: { readonly locale?: string },
 	french?: MessageSource,
+	url?: string,
 ) {
 	vi.mocked(getGlobalStartContext).mockReturnValue(context as never);
-	return getRouter({ french, isServer: true });
+	return getRouter({ french, isServer: true, url });
 }
 
 describe("setupI18n on a server", () => {
@@ -155,6 +156,21 @@ describe("setupI18n on a server", () => {
 			app: { cart: 1 },
 			locale: "fr",
 		});
+	});
+
+	it.each([
+		// The middleware kept "/en", so TanStack must not redirect to "/about", which could be French.
+		["/en/about", "/en/about"],
+		["/en/about?page=2", "/en/about"],
+		// TanStack removes the last slash, and the locale stays.
+		["/en/about/", "/en/about"],
+		// Another page, so its URL is the usual one.
+		["/en/team", "/about"],
+		["/about", "/about"],
+	])("when %s is open, writes the page about as %s", async (url, expected) => {
+		const { router } = await getServerRouter({ locale: "en" }, undefined, url);
+
+		expect(router.buildLocation({ to: "/about" }).publicHref).toBe(expected);
 	});
 
 	it("fails when the messages do not load, and does not show another locale", async () => {
