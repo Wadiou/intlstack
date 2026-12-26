@@ -2,7 +2,7 @@
 
 Translations and languages in the URL for Next.js, with the App Router.
 
-**In progress.** Links that keep the language come next.
+**In progress.** Redirects on the server come next.
 
 Put your pages, and the root layout, in `app/[locale]`.
 
@@ -119,7 +119,7 @@ import { createI18n, I18nProvider } from "@intlstack/next";
 import { type ReactNode, useMemo } from "react";
 
 import type { AppTools } from "./i18n";
-import { config } from "./routing";
+import { config, routing } from "./routing";
 
 type Page = Pick<AppTools, "locale" | "messages">;
 
@@ -140,7 +140,11 @@ export function Providers(props: Page & { children: ReactNode }) {
 		() => createAppI18n({ locale, messages }),
 		[locale, messages],
 	);
-	return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
+	return (
+		<I18nProvider i18n={i18n} routing={routing}>
+			{children}
+		</I18nProvider>
+	);
 }
 ```
 
@@ -169,5 +173,28 @@ Then use the hooks in any Client Component:
 export function Cart() {
 	const t = useTranslations();
 	return <button>{t("title")}</button>;
+}
+```
+
+## Links and changing the language
+
+Import `Link` from here instead of `next/link`. It has the same props, and works in Server Components too:
+
+```tsx
+import { Link } from "@intlstack/next";
+
+<Link href="/about">About</Link>; // "/about", or "/fr/about" on a French page
+```
+
+`setLocale` saves the language, and opens the same page in it:
+
+```tsx
+"use client";
+
+import { useLocale } from "@intlstack/next";
+
+export function French() {
+	const { setLocale } = useLocale();
+	return <button onClick={() => setLocale("fr")}>Français</button>;
 }
 ```
