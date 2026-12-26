@@ -24,6 +24,8 @@ const pkg = JSON.parse(
 ) as {
 	name: string;
 	dependencies?: Record<string, string>;
+	peerDependencies?: Record<string, string>;
+	peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 	exports: Record<string, string | { types?: string; import?: string }>;
 };
 
@@ -52,9 +54,19 @@ try {
 		path.join(project, "package.json"),
 		'{"name":"scratch","type":"module","private":true}',
 	);
+	// npm adds the required peers by itself, but not the optional ones, which some exports need.
+	const optionalPeers = Object.entries(pkg.peerDependencies ?? {}).filter(
+		([name]) => pkg.peerDependenciesMeta?.[name]?.optional,
+	);
 	execFileSync(
 		"npm",
-		["install", "--silent", "--ignore-scripts", ...tarballs],
+		[
+			"install",
+			"--silent",
+			"--ignore-scripts",
+			...tarballs,
+			...optionalPeers.map(([name, range]) => `${name}@${range}`),
+		],
 		{ cwd: project, stdio: "inherit" },
 	);
 
@@ -62,7 +74,10 @@ try {
 		.filter((key) => key !== "./package.json")
 		.map((key) => (key === "." ? pkg.name : `${pkg.name}/${key.slice(2)}`));
 
+	// A framework can add globals of its own, so it is loaded before the globals are counted.
+	const frameworks = optionalPeers.map(([name]) => name);
 	const probe = `
+		for (const framework of ${JSON.stringify(frameworks)}) await import(framework);
 		const before = new Set(Reflect.ownKeys(globalThis));
 		for (const specifier of ${JSON.stringify(specifiers)}) await import(specifier);
 		const added = Reflect.ownKeys(globalThis).filter((key) => !before.has(key));

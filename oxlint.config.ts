@@ -49,6 +49,8 @@ export default defineConfig({
 		"unicorn/no-document-cookie": "off",
 		// Off for good: some work has to wait for the step before it.
 		"no-await-in-loop": "off",
+		// Off for good: the `next` of a middleware gives a promise, it is not an old Node callback.
+		"node/callback-return": "off",
 		// Off for good: `type` aliases are used in place of `interface`.
 		"typescript/consistent-type-definitions": "off",
 	},
