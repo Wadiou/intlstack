@@ -22,6 +22,8 @@ export type ResolvedUrl<Locale extends string = string> =
 	FoundLocale<Locale> & {
 		/** The page without its language, with its query. */
 		readonly path: string;
+		/** Whether `ignore` covers the path, so it has no page for each language: `true` for "/api/users". */
+		readonly isIgnored: boolean;
 		/**
 		 * Where to send the reader, or undefined to show the page.
 		 *
@@ -101,6 +103,8 @@ export async function resolveUrl<Locale extends string>(
 	const url = urls.delocalize(opened);
 	// "/about?page=2": the page, without its language.
 	const path = url.path + url.rest;
+	// `true` for "/api/users", when the app ignores "/api".
+	const isIgnored = !url.canHaveLocale;
 
 	// Gives the right URL of this page in a language, or undefined when the reader is already there.
 	// - redirectFor("en") is "/about?page=2", because English has no prefix.
@@ -119,7 +123,7 @@ export async function resolveUrl<Locale extends string>(
 	// Case 1: no language in the URL, such as "/about". Our reader has "en", so this is skipped.
 	// "/about" goes to "/fr/about". Nothing to save: the language comes from what is saved, or is only a guess.
 	if (found.from !== "url") {
-		return { ...found, path, redirect: redirectFor(locale) };
+		return { ...found, path, isIgnored, redirect: redirectFor(locale) };
 	}
 
 	// Case 2: a language in the URL. Which one would they get without it? { locale: "fr", from: "persist" }
@@ -147,6 +151,7 @@ export async function resolveUrl<Locale extends string>(
 		// "/ar/about" was opened in Arabic, so nothing is.
 		suggested: isKnown ? usual.suggested : undefined,
 		path,
+		isIgnored,
 		// Our reader goes to "/about?page=2". Without step 3, they stay on "/en/about", so they can read English.
 		redirect: losesLocale && !keepsLocale ? undefined : redirect,
 	};

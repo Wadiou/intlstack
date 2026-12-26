@@ -45,6 +45,7 @@ describe("opening a URL in a browser", () => {
 	it("saves the language of the URL, and gives the clean one", async () => {
 		const { inBrowser, write } = visitor("fr", "fr");
 		await expect(inBrowser("/en/about?page=2")).resolves.toStrictEqual({
+			isIgnored: false,
 			from: "url",
 			locale: "en",
 			path: "/about?page=2",

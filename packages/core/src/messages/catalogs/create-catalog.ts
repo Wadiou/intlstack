@@ -16,6 +16,7 @@ import {
 	type MessageStore,
 } from "./message-store.ts";
 import type {
+	MessagesFrom,
 	MessageSources,
 	OnlyLocales,
 	SourceFrom,
@@ -38,11 +39,37 @@ type FixedTools<
 	Locale extends string,
 	Key extends string,
 	AppFormats extends Formats,
+	Content,
 > = {
+	/** The messages of the locale and its fallbacks, to send them to the browser. */
+	readonly messages: Content;
 	readonly locale: Locale;
 	readonly timeZone: string | undefined;
 	readonly t: Translate<Key>;
 	readonly format: Formatter<AppFormats>;
+};
+
+/**
+ * The messages of a locale and its fallbacks. Only those of the default locale are always there.
+ *
+ * **Example** (`en` is the default locale, and `fr` is downloaded)
+ *
+ * ```ts
+ * type Content = ContentOf<
+ * 	{ en: { title: string }; fr: () => Promise<{ title: string }> },
+ * 	"en"
+ * >;
+ * // => { en: { title: string }; fr?: { title: string } }
+ * ```
+ */
+type ContentOf<Sources, Default extends string> = {
+	readonly [
+		Key in keyof Sources as Key extends Default ? Key : never
+	]: MessagesFrom<Sources[Key]>;
+} & {
+	readonly [
+		Key in keyof Sources as Key extends Default ? never : Key
+	]?: MessagesFrom<Sources[Key]>;
 };
 
 /**
@@ -86,7 +113,12 @@ export type Catalog<
 		options?: { readonly timeZone?: string | undefined },
 	) => NowOrLater<
 		Sources,
-		FixedTools<Locale, MessageKey<SourceFrom<Default, Sources>>, AppFormats>
+		FixedTools<
+			Locale,
+			MessageKey<SourceFrom<Default, Sources>>,
+			AppFormats,
+			ContentOf<Sources, Default>
+		>
 	>;
 };
 
@@ -154,8 +186,11 @@ export function createCatalog<
 	/** The keys of the app. */
 	type Key = MessageKey<SourceFrom<Default, Sources>>;
 
-	/** What a caller gets: `t` and `format`. */
-	type Tools = FixedTools<Locale, Key, AppFormats>;
+	/** The messages a caller gets. */
+	type Content = ContentOf<Sources, Default>;
+
+	/** What a caller gets: `messages`, `t` and `format`. */
+	type Tools = FixedTools<Locale, Key, AppFormats, Content>;
 
 	/** `forLocale`, with or without a promise. */
 	type ForLocale = Catalog<Locale, Default, Sources, AppFormats>["forLocale"];
@@ -171,11 +206,20 @@ export function createCatalog<
 		// Checked here once, so a wrong time zone is reported once, and `t` and `format` use the same one.
 		const timeZone = readerTimeZone(config, { locale, timeZone: wantedZone });
 		const reader = { config, locale, timeZone };
+		const loaded = store.loaded();
+
+		// Only what this locale needs: "fr" => { fr, en }, even when Spanish is loaded too.
+		const content = Object.fromEntries(
+			fallbackChain(config, locale).flatMap((key) =>
+				loaded[key] ? [[key, loaded[key]]] : [],
+			),
+		) as Content;
 
 		return Object.freeze({
 			locale,
 			timeZone,
-			t: translatorFor<Locale, Key>({ ...reader, messages: store.loaded() }),
+			messages: content,
+			t: translatorFor<Locale, Key>({ ...reader, messages: loaded }),
 			format: createFormatter(reader),
 		});
 	};

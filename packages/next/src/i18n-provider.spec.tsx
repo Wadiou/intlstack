@@ -1,0 +1,115 @@
+import { act, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createAppI18n, config } from "../tests/app.ts";
+import {
+	defineRouting,
+	I18nProvider,
+	Link,
+	type RoutingSettings,
+	useLocale,
+} from "./index.ts";
+
+/** Next's router, which only exists inside a real app. */
+const next = vi.hoisted(() => ({
+	pathname: "/about",
+	router: {
+		back: vi.fn<() => void>(),
+		bfcacheId: "",
+		forward: vi.fn<() => void>(),
+		prefetch: vi.fn<() => void>(),
+		push: vi.fn<() => void>(),
+		refresh: vi.fn<() => void>(),
+		replace: vi.fn<() => void>(),
+	},
+}));
+vi.mock(import("next/navigation.js"), () => ({
+	usePathname: () => next.pathname,
+	useRouter: () => next.router,
+}));
+
+/** Shows links and a language button, on a page in one locale. */
+function open(
+	locale: "en" | "fr",
+	url: string,
+	settings: Partial<RoutingSettings<"en" | "fr">> = {},
+) {
+	window.history.replaceState(null, "", url);
+	next.pathname = window.location.pathname;
+	const other = locale === "en" ? "fr" : "en";
+
+	function Page() {
+		const { setLocale } = useLocale();
+		return (
+			<>
+				<Link href="/cart?step=2">Cart</Link>
+				<Link href={{ pathname: "/cart", query: { step: 3 } }}>Step 3</Link>
+				<Link href="https://other.test/cart">Other site</Link>
+				<Link href="#top">Top</Link>
+				<button type="button" onClick={() => setLocale(other)}>
+					{other}
+				</button>
+			</>
+		);
+	}
+
+	render(
+		<I18nProvider
+			i18n={createAppI18n(locale)}
+			routing={defineRouting({ config, ...settings })}
+		>
+			<Page />
+		</I18nProvider>,
+	);
+	return async () => act(async () => screen.getByRole("button").click());
+}
+
+const href = (name: string) => screen.getByText(name).getAttribute("href");
+
+describe(Link, () => {
+	it("adds the locale of the page to the links of the app only", () => {
+		open("fr", "/fr/about");
+		expect(href("Cart")).toBe("/fr/cart?step=2");
+		expect(href("Step 3")).toBe("/fr/cart?step=3");
+		expect(href("Other site")).toBe("https://other.test/cart");
+		expect(href("Top")).toBe("#top");
+	});
+
+	it("adds nothing for the default locale", () => {
+		open("en", "/about");
+		expect(href("Cart")).toBe("/cart?step=2");
+	});
+});
+
+describe("setLocale in Next", () => {
+	beforeEach(() => {
+		next.router.refresh.mockClear();
+		next.router.replace.mockClear();
+	});
+
+	it("saves the locale, and opens the same page in it", async () => {
+		const click = open("en", "/about?page=2#prices");
+		await click();
+		expect(document.cookie).toContain("LOCALE=fr");
+		expect(next.router.replace).toHaveBeenCalledExactlyOnceWith(
+			"/fr/about?page=2#prices",
+			{ scroll: false },
+		);
+	});
+
+	it("removes the locale from the URL when it goes back to the default one", async () => {
+		const click = open("fr", "/fr/about");
+		await click();
+		expect(document.cookie).toContain("LOCALE=en");
+		expect(next.router.replace).toHaveBeenCalledExactlyOnceWith("/about", {
+			scroll: false,
+		});
+	});
+
+	it("loads the page again when its URL is the same in every locale", async () => {
+		const click = open("en", "/about", { prefix: "never" });
+		await click();
+		expect(next.router.replace).not.toHaveBeenCalled();
+		expect(next.router.refresh).toHaveBeenCalledOnce();
+	});
+});
