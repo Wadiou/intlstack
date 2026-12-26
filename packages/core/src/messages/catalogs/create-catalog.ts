@@ -1,12 +1,40 @@
 import type { Config } from "../../config/config.types.ts";
+import { readerTimeZone } from "../../config/reader-time-zone.ts";
 import type { Formats } from "../../formats/styles.types.ts";
+import type { Formatter } from "../../formatter/formatter.types.ts";
+import { createFormatter } from "../../formatter/formatter.wiring.ts";
 import { fallbackChain } from "../../locales/fallback-chain.ts";
+import { translatorFor } from "../messages.wiring.ts";
+import type {
+	LoadedMessages,
+	Translate,
+} from "../translator/translator.types.ts";
+import type { MessageKey } from "./catalogs.types.ts";
 import { createMessageStore } from "./message-store.ts";
 import type {
 	MessagesFrom,
 	MessageSources,
 	OnlyLocales,
+	SourceFrom,
 } from "./sources.types.ts";
+
+/** The settings for one request or job. */
+type Reader<Locale extends string> = {
+	readonly locale: Locale;
+	readonly timeZone?: string | undefined;
+};
+
+/** Translation and formatting for one reader, independent of later requests. */
+type Fixed<
+	Locale extends string,
+	Key extends string,
+	AppFormats extends Formats,
+> = {
+	readonly locale: Locale;
+	readonly timeZone: string | undefined;
+	readonly t: Translate<Key>;
+	readonly format: Formatter<AppFormats>;
+};
 
 /** A requested locale and its fallbacks. The default is always in the chain. */
 type Loaded<Sources, Default extends string> = {
@@ -30,8 +58,7 @@ type Loaded<Sources, Default extends string> = {
  *   config,
  *   messages: { en: { title: "Shop" }, fr: () => import("./fr.json") },
  * });
- * const messages = await catalog.load("fr");
- * const t = createTranslator({ config, messages, locale: "fr" });
+ * const { t, format } = await catalog.get({ locale: "fr" });
  * ```
  *
  * @param options - Shared settings and message sources
@@ -70,5 +97,46 @@ export function createCatalog<
 		) as Loaded<Sources, Default>;
 	}
 
-	return { config, load } as const;
+	/** Keys of the default messages, including those returned by a loader. */
+	type Key = MessageKey<SourceFrom<Default, Sources>>;
+
+	/**
+	 * Binds both tools to the same reader once the messages are available.
+	 *
+	 * @param reader - The locale and optional time zone
+	 * @returns Fixed tools for this reader
+	 */
+	function getSync(reader: Reader<Locale>): Fixed<Locale, Key, AppFormats> {
+		const { locale } = reader;
+		// Validate once so a bad zone triggers one report and both tools use the same fallback.
+		const timeZone = readerTimeZone(config, reader);
+		const resolved = { config, locale, timeZone };
+		return Object.freeze({
+			locale,
+			timeZone,
+			t: translatorFor<Locale, Key>({ ...resolved, messages: store.loaded() }),
+			format: createFormatter(resolved),
+		});
+	}
+
+	/**
+	 * Waits for the locale and all its fallbacks before binding the tools.
+	 *
+	 * @param reader - The locale and optional time zone
+	 * @returns A fixed translator and formatter
+	 */
+	async function get(reader: Reader<Locale>) {
+		const { locale, timeZone } = reader;
+		await store.load(fallbackChain(config, locale));
+		return getSync({ locale, timeZone });
+	}
+
+	// A lazy catalog keeps the same API even after every source has loaded.
+	const catalog = { config, load, get } as const;
+	return (
+		store.has(config.locales) ? { ...catalog, getSync } : catalog
+	) as typeof catalog &
+		(Sources extends LoadedMessages<Locale>
+			? { readonly getSync: typeof getSync }
+			: unknown);
 }

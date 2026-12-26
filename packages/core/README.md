@@ -36,12 +36,24 @@ const catalog = createCatalog({
 	},
 });
 
-const locale = "fr";
-const loaded = await catalog.load(locale);
-const translate = createTranslator({ config, locale, messages: loaded });
+const { t: translate, format } = await catalog.get({
+	locale: "fr",
+	timeZone: "Europe/Paris",
+});
+translate("cart", { count: 2 });
+format.date(new Date());
 ```
 
-`load` returns the requested messages and their fallbacks. Concurrent calls share downloads.
+`get` waits for the locale and its fallbacks. The returned translator and formatter stay fixed to
+that reader. If every source is a plain message object, you can also use `getSync` without awaiting.
+
+```ts
+const shop = createCatalog({ config, messages });
+const reader = shop.getSync({ locale: "en" });
+reader.t("cart", { count: 2 }); // "2 items"
+```
+
+Use `catalog.load("fr")` for the raw messages and fallbacks. Concurrent calls share downloads.
 Successful downloads stay in that catalog. If a loader fails, the call rejects with
 `LOAD_FAILED` and the next call retries the failed source. Loading a language leaves the
 active language of your app unchanged.

@@ -35,3 +35,27 @@ it("accepts only configured locales and valid sources", () => {
 		messages: { en: async () => 42 },
 	});
 });
+
+it("keeps lazy keys and limits synchronous access to static catalogs", async () => {
+	const reader = await catalog.get({ locale: "fr" });
+	expect(reader.t).type.toBe<Translate<"cart.title">>();
+	expect(catalog.get).type.not.toBeCallableWith({ locale: "de" });
+	expect<Extract<"getSync", keyof typeof catalog>>().type.toBe<never>();
+});
+
+it("infers static keys and named styles for both access methods", async () => {
+	const shop = createCatalog({
+		config: defineConfig({
+			locales: ["en"],
+			defaultLocale: "en",
+			formats: { number: { price: { style: "currency", currency: "EUR" } } },
+		}),
+		messages: { en },
+	});
+	const reader = shop.getSync({ locale: "en" });
+	expect(reader.t).type.toBe<Translate<"cart.title">>();
+	expect(reader.format.number).type.toBeCallableWith(1, "price");
+	expect(reader.format.number).type.not.toBeCallableWith(1, "cost");
+	expect(shop.getSync).type.not.toBeCallableWith({ locale: "fr" });
+	expect(await shop.get({ locale: "en" })).type.toBe<typeof reader>();
+});
