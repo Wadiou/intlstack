@@ -57,3 +57,24 @@ Use `catalog.load("fr")` for the raw messages and fallbacks. Concurrent calls sh
 Successful downloads stay in that catalog. If a loader fails, the call rejects with
 `LOAD_FAILED` and the next call retries the failed source. Loading a language leaves the
 active language of your app unchanged.
+
+## Switch languages with a shared catalog
+
+Pass the catalog to each instance that needs its own language. On a server, create an instance
+per request and share the catalog only between readers who use the same messages.
+
+```ts
+import { createI18n } from "intlstack/state";
+
+const first = createI18n({ catalog, locale: "en" });
+const second = createI18n({ catalog, locale: "en" });
+
+await first.setLocale("fr");
+first.locale; // "fr"
+second.locale; // "en"
+
+await second.setLocale("fr"); // Reuses the French messages.
+```
+
+Each instance tracks its own pending change and notifies its own subscribers. For a single
+instance, `createI18n({ config, messages })` still creates a private message store.

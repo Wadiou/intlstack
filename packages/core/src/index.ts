@@ -7,7 +7,11 @@ export { hasLocale } from "./locales/has-locale.ts";
 export { textDirection } from "./locales/text-direction.ts";
 
 // Messages
-export { createCatalog } from "./messages/catalogs/create-catalog.ts";
+export {
+	type Catalog,
+	createCatalog,
+	type StaticCatalog,
+} from "./messages/catalogs/create-catalog.ts";
 export type {
 	MessageSource,
 	MessageSources,

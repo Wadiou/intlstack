@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Behaviour } from "../config/config.types.ts";
 import { defineConfig } from "../config/define-config.ts";
 import type { Messages } from "../messages/catalogs/catalogs.types.ts";
+import { createCatalog } from "../messages/catalogs/create-catalog.ts";
 import { createI18n } from "./state.wiring.ts";
 
 const en = { hello: "Hello", onlyEnglish: "English" };
@@ -387,5 +388,68 @@ describe("snapshots, for adapters", () => {
 		void i18n.setLocale("fr");
 
 		expect(i18n.getSnapshot().t).toBe(t);
+	});
+});
+
+describe("sharing a catalog", () => {
+	it("keeps pending changes independent while sharing a download with a fixed reader", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const source = vi.fn<() => Promise<Messages>>(french.source);
+		const catalog = createCatalog({ config, messages: { en, fr: source, de } });
+		const first = createI18n({ catalog });
+		const second = createI18n({ catalog, locale: "de" });
+
+		const change = first.setLocale("fr");
+		expect(second.pending).toBeUndefined();
+		const other = second.setLocale("fr");
+		const reader = catalog.get({ locale: "ca" });
+		await first.setLocale("en");
+		expect(second.pending).toBe("fr");
+
+		french.finish();
+		await Promise.all([change, other]);
+		expect(source).toHaveBeenCalledOnce();
+		expect([first.t("hello"), second.t("hello")]).toStrictEqual([
+			"Hello",
+			"Bonjour",
+		]);
+		const fixed = await reader;
+		expect(fixed.t("hello")).toBe("Bonjour");
+	});
+
+	it("starts synchronously from a warm catalog and notifies only the instance that changes", async () => {
+		const { config } = setup();
+		const catalog = createCatalog({
+			config,
+			messages: { en, fr: async () => fr },
+		});
+		const first = createI18n({ catalog });
+		const listener = vi.fn<() => void>();
+		first.subscribe(listener);
+		await catalog.load("fr");
+		const second = createI18n({ catalog, locale: "fr-BE" });
+		expect(second.pending).toBeUndefined();
+		expect(second.t("hello")).toBe("Bonjour");
+		await second.setLocale("en");
+		expect(listener).not.toHaveBeenCalled();
+		await first.setLocale("fr");
+		expect(listener).toHaveBeenCalledOnce();
+	});
+
+	it("refreshes a failed initial snapshot when another reader retries", async () => {
+		const { config } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValue(fr);
+		const catalog = createCatalog({ config, messages: { en, fr: source } });
+		const first = createI18n({ catalog, locale: "fr" });
+		await first.setLocale("fr");
+		expect(first.t("hello")).toBe("Hello");
+		await catalog.load("fr");
+		await first.setLocale("fr");
+		expect(first.t("hello")).toBe("Bonjour");
+		expect(source).toHaveBeenCalledTimes(2);
 	});
 });

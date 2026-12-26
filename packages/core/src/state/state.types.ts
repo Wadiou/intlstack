@@ -6,6 +6,7 @@ import type {
 	Messages,
 	MessagesIn,
 } from "../messages/catalogs/catalogs.types.ts";
+import type { Catalog } from "../messages/catalogs/create-catalog.ts";
 import type {
 	MessageSources,
 	OnlyLocales,
@@ -37,11 +38,18 @@ export type I18nOptions<
 	Default extends Locale,
 	Sources extends MessageSources<Locale>,
 	AppFormats extends Formats = Formats,
-> = {
-	/** The config of the app. */
-	readonly config: Config<Locale, Default, AppFormats>;
-	/** The messages of each locale, or a function that downloads them. */
-	readonly messages: Sources & OnlyLocales<Locale, Sources>;
+> = (
+	| {
+			readonly catalog: Catalog<Locale, Default, Sources, AppFormats>;
+			readonly config?: never;
+			readonly messages?: never;
+	  }
+	| {
+			readonly catalog?: never;
+			readonly config: Config<Locale, Default, AppFormats>;
+			readonly messages: Sources & OnlyLocales<Locale, Sources>;
+	  }
+) & {
 	/** Language to start in. It can be any string, such as one from a request. The default one when it is left out. */
 	readonly locale?: string | undefined;
 };

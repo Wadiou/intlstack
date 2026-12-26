@@ -10,7 +10,11 @@ import type {
 	Translate,
 } from "../translator/translator.types.ts";
 import type { MessageKey } from "./catalogs.types.ts";
-import { createMessageStore } from "./message-store.ts";
+import {
+	catalogStore,
+	createMessageStore,
+	type MessageStore,
+} from "./message-store.ts";
 import type {
 	MessagesFrom,
 	MessageSources,
@@ -47,6 +51,54 @@ type Loaded<Sources, Default extends string> = {
 	]?: MessagesFrom<Sources[Key]>;
 };
 
+/** The tools a catalog prepares for one reader. */
+type Tools<
+	Locale extends string,
+	Default extends Locale,
+	Sources,
+	AppFormats extends Formats,
+> = Fixed<Locale, MessageKey<SourceFrom<Default, Sources>>, AppFormats>;
+
+/** One set of shared messages, independent of any current language. */
+export type Catalog<
+	Locale extends string,
+	Default extends Locale,
+	Sources extends MessageSources<Locale>,
+	AppFormats extends Formats = Formats,
+> = {
+	readonly config: Config<Locale, Default, AppFormats>;
+	readonly [catalogStore]: MessageStore<Locale>;
+	/** Load the requested messages and their fallbacks. */
+	readonly load: (locale: Locale) => Promise<Loaded<Sources, Default>>;
+	/** Prepare a translator and formatter after all required downloads finish. */
+	readonly get: (
+		reader: Reader<Locale>,
+	) => Promise<Tools<Locale, Default, Sources, AppFormats>>;
+};
+
+/** Synchronous access is safe only if every source was supplied as data. */
+export type StaticCatalog<
+	Locale extends string,
+	Default extends Locale,
+	Sources extends MessageSources<Locale>,
+	AppFormats extends Formats = Formats,
+> = Catalog<Locale, Default, Sources, AppFormats> & {
+	readonly getSync: (
+		reader: Reader<Locale>,
+	) => Tools<Locale, Default, Sources, AppFormats>;
+};
+
+/** Select the public surface from the kind of sources the caller supplied. */
+type CatalogFor<
+	Locale extends string,
+	Default extends Locale,
+	Sources extends MessageSources<Locale>,
+	AppFormats extends Formats,
+> =
+	Sources extends LoadedMessages<Locale>
+		? StaticCatalog<Locale, Default, Sources, AppFormats>
+		: Catalog<Locale, Default, Sources, AppFormats>;
+
 /**
  * Shares message downloads between readers without keeping a current locale.
  *
@@ -74,7 +126,7 @@ export function createCatalog<
 >(options: {
 	readonly config: Config<Locale, Default, AppFormats>;
 	readonly messages: Sources & OnlyLocales<Locale, Sources>;
-}) {
+}): CatalogFor<Locale, Default, Sources, AppFormats> {
 	const { config, messages } = options;
 	const store = createMessageStore<Locale>(config.locales, messages);
 
@@ -132,11 +184,8 @@ export function createCatalog<
 	}
 
 	// A lazy catalog keeps the same API even after every source has loaded.
-	const catalog = { config, load, get } as const;
+	const catalog = { config, load, get, [catalogStore]: store };
 	return (
 		store.has(config.locales) ? { ...catalog, getSync } : catalog
-	) as typeof catalog &
-		(Sources extends LoadedMessages<Locale>
-			? { readonly getSync: typeof getSync }
-			: unknown);
+	) as CatalogFor<Locale, Default, Sources, AppFormats>;
 }
