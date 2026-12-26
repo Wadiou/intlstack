@@ -1,4 +1,4 @@
-import { memoize } from "../core/memoize.ts";
+import { memoize } from "../utils/memoize.ts";
 import type { SelectPlural } from "./formats.types.ts";
 
 /**

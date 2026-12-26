@@ -1,9 +1,9 @@
 import { type FormatSettings, perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import { memoize } from "../core/memoize.ts";
 import { createPluralSelect } from "../formats/plural.ts";
 import { localeFormats } from "../formatter/formatter.wiring.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
+import { memoize } from "../utils/memoize.ts";
 import type {
 	MessageGroup,
 	MessageKey,

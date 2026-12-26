@@ -1,5 +1,5 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import { memoize } from "../core/memoize.ts";
+import { memoize } from "../utils/memoize.ts";
 import type { StyleContext } from "./styles.types.ts";
 
 /** Writes one value as text. */

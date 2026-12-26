@@ -1,6 +1,5 @@
 import { perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import { memoize } from "../core/memoize.ts";
 import {
 	createDateFormat,
 	createDateRangeFormat,
@@ -16,6 +15,7 @@ import {
 } from "../formats/relative-time.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
+import { memoize } from "../utils/memoize.ts";
 import { formatSafely } from "./format-safely.ts";
 import type {
 	ExtraFormats,

@@ -1,9 +1,10 @@
 {
 	"core": [],
+	"utils": ["core"],
 	"locales": ["core"],
-	"formats": ["core", "locales"],
-	"config": ["core", "locales", "formats"],
-	"formatter": ["core", "locales", "formats", "config"],
-	"messages": ["core", "locales", "formats", "config", "formatter"],
+	"formats": ["core", "utils", "locales"],
+	"config": ["core", "utils", "locales", "formats"],
+	"formatter": ["core", "utils", "locales", "formats", "config"],
+	"messages": ["core", "utils", "locales", "formats", "config", "formatter"],
 	"state": ["core", "locales", "formats", "config", "messages"]
 }
