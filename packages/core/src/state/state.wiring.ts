@@ -4,15 +4,13 @@ import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
-import { translatorFor } from "../messages/messages.wiring.ts";
-import { createMessageStore } from "./message-store.ts";
+import { createMessageStore } from "../messages/catalogs/message-store.ts";
 import type {
-	I18n,
-	I18nOptions,
 	MessageSources,
-	Snapshot,
 	SourceFrom,
-} from "./state.types.ts";
+} from "../messages/catalogs/sources.types.ts";
+import { translatorFor } from "../messages/messages.wiring.ts";
+import type { I18n, I18nOptions, Snapshot } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
 /**

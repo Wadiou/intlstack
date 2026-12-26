@@ -1,9 +1,11 @@
+export type {
+	MessageSource,
+	MessageSources,
+} from "../messages/catalogs/sources.types.ts";
 export { translateIn } from "../messages/translator/translate-in.ts";
 export type {
 	I18n,
 	I18nOptions,
-	MessageSource,
-	MessageSources,
 	Register,
 	RegisteredFormats,
 	RegisteredGroup,
