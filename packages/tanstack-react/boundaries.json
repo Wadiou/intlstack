@@ -1,9 +1,10 @@
 {
 	"index.ts": ["@intlstack/react", "@intlstack/routing"],
-	"setup": [
-		"react",
+	"setup-i18n.ts": [
 		"@tanstack/react-router",
 		"@intlstack/react",
-		"@intlstack/routing"
-	]
+		"@intlstack/routing",
+		"create-wrap.ts"
+	],
+	"create-wrap.ts": ["react", "@intlstack/react"]
 }

@@ -14,7 +14,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { config, createAppI18n, fr } from "../../tests/app.ts";
+import { config, createAppI18n, fr } from "../tests/app.ts";
 import {
 	custom,
 	defineRouting,
@@ -22,7 +22,7 @@ import {
 	type PrefixMode,
 	type RoutingSettings,
 	useTranslations,
-} from "../index.ts";
+} from "./index.ts";
 import { setupI18n } from "./setup-i18n.ts";
 
 type Visit = {
