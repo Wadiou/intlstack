@@ -25,6 +25,34 @@ export type SetupI18nOptions = {
 };
 
 /**
+ * Sets the two options of the router that i18n needs: `rewrite` and `Wrap`.
+ *
+ * **Example** (The app opens in `fr`)
+ *
+ * ```ts
+ * const ready = i18n.setLocale("fr");
+ *
+ * connectRouter({ router, i18n, routing }, ready); // renders nothing, then the router in "fr"
+ * ```
+ *
+ * @internal
+ * @param options - The router, i18n and routing
+ * @param ready - Nothing is rendered until it resolves. Undefined to render at once
+ */
+function connectRouter(
+	options: SetupI18nOptions,
+	ready: Promise<void> | undefined,
+): void {
+	const { i18n, router } = options;
+
+	// Adds the locale to links, and removes it before a route is matched: "/fr/about" opens the route "/about".
+	router.update({ ...router.options, rewrite: createRewrite(options) });
+
+	// Adds `I18nProvider`, which renders nothing until `ready` resolves.
+	router.options.Wrap = createWrap({ i18n, ready, router });
+}
+
+/**
  * Adds i18n to a TanStack router.
  *
  * **Details**
@@ -47,15 +75,13 @@ export type SetupI18nOptions = {
  * @param options - The router, i18n and routing
  */
 export function setupI18n(options: SetupI18nOptions): void {
-	const { i18n, router } = options;
-
-	// 1. Adds the locale to links, and removes it before a route is matched.
-	router.update({ ...router.options, rewrite: createRewrite(options) });
-	// 2. When the app opens in a browser: finds the locale, saves it if needed, loads its messages and corrects the URL.
+	// 1. When the app opens in a browser: finds the locale, saves it if needed, loads its messages and corrects the URL.
 	// `ready` resolves after that. It is undefined on a server, which does none of it.
-	const ready = router.isServer ? undefined : initLocale(options);
+	const ready = options.router.isServer ? undefined : initLocale(options);
+
+	// 2. Adds the locale to links, and `I18nProvider` around the router.
+	connectRouter(options, ready);
+
 	// 3. After that, each `setLocale` updates the URL and saves the locale.
 	void ready?.then(() => syncLocale(options));
-	// 4. Adds `I18nProvider`, which renders nothing until `ready` resolves.
-	router.options.Wrap = createWrap({ i18n, ready, router });
 }
