@@ -16,16 +16,24 @@ function copyLocales<Locale extends string>(
 	locales: readonly Locale[],
 ): readonly Locale[] {
 	if (locales.length === 0) throw new IntlstackError("NO_LOCALES");
+
 	const seen = new Set<Locale>();
+
 	for (const locale of locales) {
+		// "", or " en"
 		if (locale === "" || locale !== locale.trim()) {
 			throw new IntlstackError("INVALID_LOCALE", { detail: `"${locale}"` });
 		}
+
+		// ["en", "en"]
 		if (seen.has(locale)) {
 			throw new IntlstackError("DUPLICATE_LOCALE", { detail: locale });
 		}
+
 		seen.add(locale);
 	}
+
+	// A copy, so changing the input later has no effect.
 	return Object.freeze([...seen]);
 }
 
@@ -41,19 +49,24 @@ function copyFallback<Locale extends string>(
 	input: FallbackMap<Locale> | undefined,
 ): FallbackMap<Locale> {
 	const fallback: Partial<Record<Locale, readonly Locale[]>> = {};
+
+	// Each entry, such as "ca" with ["es"].
 	for (const [locale, chain] of Object.entries<readonly Locale[] | undefined>(
 		input ?? {},
 	)) {
+		// The first name that is not in `locales`, if any.
 		const unknown = [locale, ...(chain ?? [])].find(
 			(name) => !hasLocale(locales, name),
 		);
 		if (unknown !== undefined) {
 			throw new IntlstackError("UNKNOWN_FALLBACK_LOCALE", { detail: unknown });
 		}
+
 		if (chain && hasLocale(locales, locale)) {
 			fallback[locale] = Object.freeze([...chain]);
 		}
 	}
+
 	return Object.freeze(fallback);
 }
 
@@ -80,11 +93,14 @@ export function checkLocales<Locale extends string, Default extends Locale>(
 ): CheckedLocales<Locale, Default> {
 	const locales = copyLocales(settings.locales);
 	const { defaultLocale } = settings;
+
+	// "fr", when `locales` is ["en"]
 	if (!hasLocale(locales, defaultLocale)) {
 		throw new IntlstackError("UNKNOWN_DEFAULT_LOCALE", {
 			detail: defaultLocale,
 		});
 	}
+
 	return Object.freeze({
 		locales,
 		defaultLocale,

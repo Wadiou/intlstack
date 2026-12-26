@@ -8,7 +8,10 @@ import type { CheckedLocales } from "./locales.types.ts";
  * @returns The parent, here `zh-Hant`, or undefined when there is only one part
  */
 function parentOf(locale: string): string | undefined {
+	// The last dash: 7 in "zh-Hant-TW"
 	const end = locale.lastIndexOf("-");
+
+	// "zh-Hant-TW" => "zh-Hant", and "zh" => undefined
 	return end > 0 ? locale.slice(0, end) : undefined;
 }
 
@@ -42,15 +45,27 @@ export function fallbackChain<Locale extends string>(
 	config: CheckedLocales<Locale>,
 	requested: string,
 ): Locale[] {
+	// A `Set`, so each locale is there once.
 	const chain = new Set<Locale>();
+
+	// Starts with the requested locale, such as "zh-HK".
 	let locale: string | undefined = requested;
+
+	// Then goes from parent to parent: "zh-HK" => "zh" => undefined
 	while (locale !== undefined) {
+		// Only locales that the app has.
 		if (hasLocale(config.locales, locale)) {
 			chain.add(locale);
+
+			// Its `fallback`: ["zh-TW"]
 			for (const next of config.fallback[locale] ?? []) chain.add(next);
 		}
+
 		locale = parentOf(locale);
 	}
+
+	// "en" comes last, unless it is already there.
 	chain.add(config.defaultLocale);
+
 	return [...chain];
 }
