@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-router";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { config, createAppI18n, fr } from "../../tests/app.ts";
 import {
@@ -188,10 +188,6 @@ describe("the provider", () => {
 const title = () => screen.getByRole("heading").textContent;
 
 describe("the first language", () => {
-	afterEach(() => {
-		document.cookie = "LOCALE=; Path=/; Max-Age=0";
-	});
-
 	it("is the one of the URL, before the saved one", async () => {
 		document.cookie = "LOCALE=en; Path=/";
 		const history = await open({ url: "/fr/about" });
@@ -250,5 +246,40 @@ describe("the first language", () => {
 
 		messages.resolve(fr);
 		await expect(screen.findByText("Boutique")).resolves.toBeDefined();
+	});
+});
+
+/** A place that already has a language, such as an account. */
+const accountWith = (saved: Promise<string> | string) => {
+	const write = vi.fn<(locale: string) => void>();
+	const place = custom({
+		client: { read: () => saved, write },
+		server: false,
+	});
+	return { persist: [place], write };
+};
+
+describe("the language of the first URL", () => {
+	it("is saved when the reader had another one", async () => {
+		const { persist, write } = accountWith("fr");
+		await open({ persist, url: "/en/about" });
+		await vi.waitFor(() => expect(write).toHaveBeenCalledWith("en"));
+	});
+
+	it("is not saved again when the reader already has it", async () => {
+		const { persist, write } = accountWith("fr");
+		await open({ persist, url: "/fr/about" });
+		await act(async () => screen.findByText("About page"));
+		expect(write).not.toHaveBeenCalled();
+	});
+
+	it("is shown at once, even when the saved one is slow", async () => {
+		const account = Promise.withResolvers<string>();
+		const { persist, write } = accountWith(account.promise);
+		await open({ persist, url: "/fr/about" });
+		expect(title()).toBe("Boutique");
+
+		account.resolve("en");
+		await vi.waitFor(() => expect(write).toHaveBeenCalledWith("fr"));
 	});
 });

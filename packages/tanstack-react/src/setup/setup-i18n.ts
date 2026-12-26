@@ -115,13 +115,28 @@ export function setupI18n(setup: I18nSetup): void {
 			withPath(url, routing.localizeUrl(url.pathname, i18n.locale)),
 	};
 
+	// Keeps the language of the first URL, such as "/fr/about", so it is still there after a reload of "/about".
+	const saveUrlLocale = async (url: URL): Promise<void> => {
+		// What the reader would get without it: "/about" gives the saved language, or the one of the browser.
+		const { path } = routing.delocalizeUrl(url);
+		const usual = await routing.client.findLocale(path);
+		// Read now and not before, because the reader may have changed it while a slow place answered.
+		const { locale } = i18n;
+		if (usual.locale !== locale) await routing.client.changeLocale(url, locale);
+	};
+
 	// Finds the language of the reader, and downloads its messages.
 	const startLocale = async (): Promise<void> => {
 		// "/fr/about" is French. For "/about", the saved language and the browser are asked.
 		const { from, locale } = await routing.client.findLocale(opened ?? "/");
 		await i18n.setLocale(locale);
-		// The URL had no language, so it gets the one that was found: "/about" becomes "/fr/about".
-		if (from !== "url") replaceUrl(router);
+		if (from !== "url") {
+			// The URL had no language, so it gets the one that was found: "/about" becomes "/fr/about".
+			replaceUrl(router);
+		} else if (opened) {
+			// Not waited for: the page is shown at once.
+			void saveUrlLocale(opened);
+		}
 	};
 
 	// TanStack reads the first URL again here, with our rewrite, so `opened` is known after this.
