@@ -71,3 +71,28 @@ Child loaders and actions can read `const { t, format } = context.get(i18n)`. In
 components, use `useTranslations()`, `useFormatter()` and `useLocale()`. Calling
 `setLocale("fr")` saves French and replaces the current URL with the French URL.
 When the URL stays the same, React Router revalidates the loaders instead.
+
+## Keep the current locale when navigating
+
+Import `Link`, `NavLink` and `useNavigate` from the adapter. Write paths without a
+locale or basename. On a French page, `/cart` becomes `/fr/cart`. React Router
+continues to resolve relative destinations such as `..` and `?page=2`.
+
+```tsx
+import { Link, NavLink, useNavigate } from "@intlstack/react-router";
+
+function Menu() {
+	const navigate = useNavigate();
+
+	return (
+		<nav>
+			<NavLink to="/">Home</NavLink>
+			<Link to="/cart">Cart</Link>
+			<button type="button" onClick={() => navigate("/checkout")}>Checkout</button>
+		</nav>
+	);
+}
+```
+
+Use `setLocale` from `useLocale()` to change languages. A localized link keeps
+the current language even when its destination already has a locale prefix.
