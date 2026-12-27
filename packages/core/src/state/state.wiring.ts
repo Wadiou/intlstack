@@ -1,4 +1,5 @@
 import type { Behaviour } from "../config/config.types.ts";
+import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
@@ -77,11 +78,16 @@ export function createI18n<
 	// False when a locale of the chain still has to be downloaded.
 	const isLoaded = (locale: Locale) => messages.has(chainOf(locale));
 
-	// Creates `t` for a locale, with the messages loaded so far.
-	const translate = (locale: Locale, onError?: Behaviour["onError"]) =>
+	// Creates `t` for a locale and a time zone, with the messages loaded so far.
+	const translate = (
+		locale: Locale,
+		timeZone: string | undefined,
+		onError?: Behaviour["onError"],
+	) =>
 		translatorFor<Locale, Key>({
 			config,
 			locale,
+			timeZone,
 			messages: messages.loaded(),
 			onError,
 		});
@@ -96,13 +102,19 @@ export function createI18n<
 	// "en", or the one given in the options.
 	const first = closest(options.locale ?? config.defaultLocale);
 
-	// The current state: { locale: "en", pending: undefined, t }
+	// "asia/tokyo" => "Asia/Tokyo". Without one, or with a wrong one, the one of the config.
+	const zoneOf = (locale: Locale, timeZone: string | undefined) =>
+		readerTimeZone(config, { locale, timeZone });
+	const firstZone = zoneOf(first, options.timeZone);
+
+	// The current state: { locale: "en", pending: undefined, timeZone: "Asia/Tokyo", t }
 	let ready = isLoaded(first);
 	const state = createStore<Snapshot<Locale, Key>>(
 		Object.freeze({
 			locale: first,
 			pending: undefined,
-			t: translate(first, ready ? undefined : ignoreMissing),
+			timeZone: firstZone,
+			t: translate(first, firstZone, ready ? undefined : ignoreMissing),
 		}),
 	);
 
@@ -120,8 +132,14 @@ export function createI18n<
 		ready = isLoaded(locale);
 		changes += 1;
 
+		const { timeZone } = state.get();
 		state.set(
-			Object.freeze({ locale, pending: undefined, t: translate(locale) }),
+			Object.freeze({
+				locale,
+				pending: undefined,
+				timeZone,
+				t: translate(locale, timeZone),
+			}),
 		);
 	};
 
@@ -181,6 +199,9 @@ export function createI18n<
 		get pending() {
 			return state.get().pending;
 		},
+		get timeZone() {
+			return state.get().timeZone;
+		},
 
 		// For adapters, such as React.
 		getSnapshot: state.get,
@@ -199,6 +220,22 @@ export function createI18n<
 
 			// Loaded: shows it. When it is the current one, this only cancels the download of another.
 			if (!ready || locale !== current || pending !== undefined) show(locale);
+		},
+
+		setTimeZone: (requested) => {
+			const current = state.get();
+			const timeZone = zoneOf(current.locale, requested);
+			if (timeZone === current.timeZone) return;
+
+			// The same locale, with `t` for the new zone. A download on its way goes on.
+			const onError = ready ? undefined : ignoreMissing;
+			state.set(
+				Object.freeze({
+					...current,
+					timeZone,
+					t: translate(current.locale, timeZone, onError),
+				}),
+			);
 		},
 	};
 }

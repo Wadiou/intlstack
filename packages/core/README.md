@@ -108,6 +108,20 @@ catalog, so the messages are downloaded once:
 const i18n = createI18n({ catalog, locale: "fr" });
 ```
 
+### The time zone of the reader
+
+Give it at the start, or change it later. `t` and dates follow it. Without one, the `timeZone` of the config is used.
+
+```ts
+const i18n = createI18n({ config, messages, timeZone: "Africa/Algiers" });
+
+i18n.setTimeZone("Asia/Tokyo");
+i18n.timeZone; // "Asia/Tokyo"
+```
+
+On a server, the machine's time zone is not the reader's. Pass the one you know, such as from their account, or set
+`timeZone` in the config, so the server and the browser write the same dates.
+
 ## Advanced: one tool at a time
 
 `createTranslator` gives only `t`, and `createFormatter` gives only `format`. Use them when you need just one of the two.
