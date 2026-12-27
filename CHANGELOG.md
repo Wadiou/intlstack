@@ -1,3 +1,10 @@
+## [0.2.5](https://github.com/Wadiou/intlstack/compare/v0.2.4...v0.2.5) (2026-12-27)
+
+### Features
+
+* **core:** keep the time zone of the reader in the state ([db83b8c](https://github.com/Wadiou/intlstack/commit/db83b8c1771551bd37e98b8ce29bba67bbfa4402))
+* **react:** read and change the time zone with useTimeZone ([ad289af](https://github.com/Wadiou/intlstack/commit/ad289afc6fc7af832cff7addd052dcb9e71396c8))
+
 ## [0.2.4](https://github.com/Wadiou/intlstack/compare/v0.2.3...v0.2.4) (2026-12-27)
 
 ### Features
