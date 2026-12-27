@@ -104,3 +104,25 @@ From the workspace root, run `pnpm example:react-router` and open
 The cart keeps its count while the page changes language and direction.
 The [example](../../examples/react-router) uses a root loader for hydration and a
 child loader for the translated opening date.
+
+## Deploy without a server
+
+| Mode | Run from the workspace root | What to deploy |
+| --- | --- | --- |
+| SPA | `pnpm example:react-router-spa` | `examples/react-router-spa/build/client` |
+| Prerendered | `pnpm example:react-router-static` | `examples/react-router/build/static/client` |
+
+The [SPA](../../examples/react-router-spa) uses a root `clientLoader` to resolve the
+URL and saved language in the browser. It waits for lazy translations before
+rendering the page. Configure the SPA host to serve
+`index.html` for page URLs such as `/fr/about`.
+
+The prerendered site runs the existing server loaders at build time for each
+language. The example's root `shouldRevalidate` reloads the locale and messages
+when the path changes, so shared components switch languages with the child route.
+Serve `/fr/about/index.html` at `/fr/about` and keep the generated
+`.data` files for client navigation. A direct visit to `/about` always serves
+the English page because the HTML was generated before the visit.
+
+To build both examples for deployment, run `pnpm build` followed by
+`pnpm --filter '@examples/react-router*' run build`.

@@ -1,0 +1,14 @@
+{
+	"home": {
+		"title": "Corner Shop",
+		"text": "Fresh bread and coffee, every morning."
+	},
+	"about": {
+		"title": "About us",
+		"text": "Open since {opened}."
+	},
+	"cart": {
+		"count": "{count, plural, =0 {Your cart is empty} one {# item} other {# items}}",
+		"add": "Add one"
+	}
+}

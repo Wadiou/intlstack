@@ -7,7 +7,13 @@ import {
 	useTranslations,
 } from "@intlstack/react-router";
 import { useMemo } from "react";
-import { Links, Outlet, Scripts, ScrollRestoration } from "react-router";
+import {
+	Links,
+	Outlet,
+	Scripts,
+	ScrollRestoration,
+	type ShouldRevalidateFunction,
+} from "react-router";
 
 import type { Route } from "./+types/root";
 import { Cart } from "./cart.tsx";
@@ -18,6 +24,14 @@ import { config, routing } from "./routing.ts";
 import "./styles.css";
 
 export const middleware = [localize];
+
+// In a static build the root route stays matched even when the locale changes.
+// Read the new page's prerendered root data alongside the child loader data.
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+	currentUrl,
+	nextUrl,
+	defaultShouldRevalidate,
+}) => currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate;
 
 export function loader({ context, params }: Route.LoaderArgs) {
 	if (params.locale && !hasLocale(config.locales, params.locale)) {

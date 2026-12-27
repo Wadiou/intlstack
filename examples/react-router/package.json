@@ -6,9 +6,11 @@
 	"type": "module",
 	"scripts": {
 		"dev": "react-router dev --port 5187",
-		"build": "react-router typegen && react-router build && tsc --noEmit && node check-server.mjs",
+		"build": "react-router typegen && react-router build && tsc --noEmit && node check-server.mjs && pnpm build:static",
 		"preview": "react-router-serve ./build/server/index.js",
-		"clean": "rm -rf build .react-router node_modules"
+		"clean": "rm -rf build .react-router node_modules",
+		"build:static": "PRERENDER=true react-router build && node check-static.mjs",
+		"preview:static": "sirv build/static/client --port 5188"
 	},
 	"dependencies": {
 		"@intlstack/react-router": "workspace:^",
@@ -25,6 +27,7 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@workspace/typescript-config": "workspace:^",
+		"sirv-cli": "^3.0.0",
 		"typescript": "^6.0.0",
 		"vite": "catalog:"
 	}
