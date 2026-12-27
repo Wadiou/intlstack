@@ -1,0 +1,30 @@
+{
+	"name": "@examples/react-router-spa",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"dev": "react-router dev --port 5189",
+		"build": "react-router typegen && react-router build && tsc --noEmit",
+		"preview": "vite preview build --outDir client --port 5189",
+		"clean": "rm -rf build .react-router node_modules"
+	},
+	"dependencies": {
+		"@intlstack/react-router": "workspace:^",
+		"@react-router/node": "catalog:",
+		"isbot": "^5.1.0",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-router": "catalog:"
+	},
+	"devDependencies": {
+		"@react-router/dev": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@workspace/typescript-config": "workspace:^",
+		"typescript": "^6.0.0",
+		"vite": "catalog:"
+	}
+}

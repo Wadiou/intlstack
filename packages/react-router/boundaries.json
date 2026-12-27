@@ -1,0 +1,22 @@
+{
+	"index.ts": [
+		"@intlstack/react",
+		"@intlstack/routing",
+		"middleware.ts",
+		"i18n-provider.ts",
+		"navigation.ts"
+	],
+	"i18n-provider.ts": [
+		"@intlstack/react",
+		"@intlstack/routing",
+		"react",
+		"react-router"
+	],
+	"navigation.ts": [
+		"@intlstack/react",
+		"react",
+		"react-router",
+		"i18n-provider.ts"
+	],
+	"middleware.ts": ["@intlstack/routing", "react-router"]
+}
