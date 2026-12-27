@@ -40,4 +40,19 @@ export const App = () => (
 );
 ```
 
+## Time zone
+
+`createI18n` takes a `timeZone`, and `useTimeZone` reads and changes it. `useTranslations` and `useFormatter` follow it.
+
+```tsx
+import { useTimeZone } from "@intlstack/react";
+
+function UseMyZone() {
+	const { setTimeZone } = useTimeZone();
+	const mine = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+	return <button onClick={() => setTimeZone(mine())}>Use my time zone</button>;
+}
+```
+
 **Early version.** The API still changes between `0.x` versions.

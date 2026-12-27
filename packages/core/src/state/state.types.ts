@@ -52,6 +52,8 @@ export type I18nOptions<
 ) & {
 	/** Language to start in. It can be any string, such as one from a request. The default one when it is left out. */
 	readonly locale?: string | undefined;
+	/** Time zone of the reader, such as `Africa/Algiers`. The one of the config when it is left out. */
+	readonly timeZone?: string | undefined;
 };
 
 /**
@@ -76,6 +78,8 @@ export type Snapshot<
 	readonly locale: Locale;
 	/** The locale that is being downloaded, or undefined. */
 	readonly pending: Locale | undefined;
+	/** The time zone of the reader, or the one of the config. */
+	readonly timeZone: string | undefined;
 	/** Gives the texts in the current locale. */
 	readonly t: Translate<Key>;
 };
@@ -130,6 +134,10 @@ export type I18n<
 	 * The promise ends when the download does. It never fails: a problem goes to `onError`, and the locale stays.
 	 */
 	readonly setLocale: (locale: Locale) => Promise<void>;
+	/** The time zone of the reader, or the one of the config. Without both, dates use the one of the machine. */
+	readonly timeZone: string | undefined;
+	/** Changes the time zone. A wrong name goes to `onError`, and the one of the config is used. */
+	readonly setTimeZone: (timeZone: string | undefined) => void;
 	/** For adapters: calls a listener after each change. Gives the function that stops it. */
 	readonly subscribe: (listener: () => void) => () => void;
 	/** For adapters: the locale now, as the same object until something changes. */

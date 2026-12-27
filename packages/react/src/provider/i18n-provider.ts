@@ -49,15 +49,18 @@ export type I18nProviderProps = {
  */
 export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const { children, i18n } = props;
-	const { config, getSnapshot, setLocale, subscribe } = i18n;
-	const { locale, pending, t } = useSyncExternalStore(
+	const { config, getSnapshot, setLocale, setTimeZone, subscribe } = i18n;
+	const { locale, pending, timeZone, t } = useSyncExternalStore(
 		subscribe,
 		getSnapshot,
 		getSnapshot,
 	);
 
 	// Pending changes keep the tools of the active locale.
-	const tools = useMemo(() => ({ t, config, locale }), [t, config, locale]);
+	const tools = useMemo(
+		() => ({ t, config, locale, timeZone, setTimeZone }),
+		[t, config, locale, timeZone, setTimeZone],
+	);
 	const controls = useMemo(
 		() => ({ locale, pending, setLocale }),
 		[locale, pending, setLocale],

@@ -453,3 +453,56 @@ describe("sharing a catalog", () => {
 		expect(source).toHaveBeenCalledTimes(2);
 	});
 });
+
+describe("the time zone of the reader", () => {
+	const at = new Date("2026-03-01T23:30:00Z");
+	const messages = { en: { day: "{at, date, long}" } };
+
+	function start(timeZone?: string) {
+		const { config, onError } = setup();
+		const i18n = createI18n({ config, messages, timeZone });
+		return { i18n, onError };
+	}
+
+	it("is used by the texts", () => {
+		const { i18n } = start("Asia/Tokyo");
+
+		expect(i18n.timeZone).toBe("Asia/Tokyo");
+		expect(i18n.t("day", { at })).toBe("March 2, 2026");
+	});
+
+	it("can be changed, and listeners are told", () => {
+		const { i18n } = start("Asia/Tokyo");
+		const listener = vi.fn<() => void>();
+		i18n.subscribe(listener);
+
+		i18n.setTimeZone("America/New_York");
+
+		expect(i18n.timeZone).toBe("America/New_York");
+		expect(i18n.t("day", { at })).toBe("March 1, 2026");
+		expect(listener).toHaveBeenCalledOnce();
+
+		i18n.setTimeZone("America/New_York");
+
+		expect(listener).toHaveBeenCalledOnce();
+	});
+
+	it("stays when the language changes", async () => {
+		const { config } = setup();
+		const i18n = createI18n({ config, messages: { en, fr } });
+		i18n.setTimeZone("Asia/Tokyo");
+
+		await i18n.setLocale("fr");
+
+		expect(i18n.timeZone).toBe("Asia/Tokyo");
+	});
+
+	it("is the one of the config when it is wrong, which is reported", () => {
+		const { i18n, onError } = start();
+
+		i18n.setTimeZone("Nope/Zone");
+
+		expect(i18n.timeZone).toBeUndefined();
+		expect(onError).toHaveBeenCalledOnce();
+	});
+});

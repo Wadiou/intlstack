@@ -5,7 +5,10 @@ import type { RegisteredI18n } from "intlstack/state";
 import { type Context, createContext, useContext } from "react";
 
 /** The active language tools stay together while a new language is pending. */
-type Tools = Pick<RegisteredI18n, "config" | "locale" | "t">;
+type Tools = Pick<
+	RegisteredI18n,
+	"config" | "locale" | "t" | "timeZone" | "setTimeZone"
+>;
 
 /** Only components that read the locale need pending updates. */
 type Controls = Pick<RegisteredI18n, "locale" | "pending" | "setLocale">;
