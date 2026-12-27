@@ -1,3 +1,18 @@
+## [0.2.4](https://github.com/Wadiou/intlstack/compare/v0.2.3...v0.2.4) (2026-12-27)
+
+### Features
+
+* **examples:** demonstrate React Router server rendering and hydration ([e08129d](https://github.com/Wadiou/intlstack/commit/e08129ded9aa20453769eda19ee37fbe8be9b761))
+* **examples:** run React Router as an SPA or a prerendered site ([c033102](https://github.com/Wadiou/intlstack/commit/c03310240d3e53880b885f4d2f43859be7d3ae57))
+* **react-router:** hydrate the provider from root loader data ([ea4b241](https://github.com/Wadiou/intlstack/commit/ea4b241359a419c0928365f3b987a30ae67b1713))
+* **react-router:** include the adapter in npm releases ([e69afc1](https://github.com/Wadiou/intlstack/commit/e69afc1087ee1a680386944eb67b4a09f04001bb))
+* **react-router:** localize links and programmatic navigation ([2b11291](https://github.com/Wadiou/intlstack/commit/2b112913193b5f0b9ff11bc7dc347dd1222a68b0))
+* **react-router:** share request translations across loaders and actions ([885d545](https://github.com/Wadiou/intlstack/commit/885d545fa97d4abd8870671302911207e0787138))
+
+### Bug Fixes
+
+* **react-router:** resolve locales and redirects under a basename ([3903cb5](https://github.com/Wadiou/intlstack/commit/3903cb5b0baa9c9939e5765d72bb5a367c94c509))
+
 ## [0.2.3](https://github.com/Wadiou/intlstack/compare/v0.2.2...v0.2.3) (2026-12-26)
 
 ### Features

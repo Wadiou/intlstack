@@ -1,6 +1,6 @@
 {
 	"name": "@intlstack/react-router",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"description": "Translations and localized URLs for React Router.",
 	"license": "MIT",
 	"repository": {
