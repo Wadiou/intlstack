@@ -167,6 +167,9 @@ catalogs:
     oxlint-tsgolint:
       specifier: 7.0.2007
       version: 7.0.2007
+    react-router:
+      specifier: 7.18.7
+      version: 7.18.7
     tailwindcss:
       specifier: 4.3.3
       version: 4.3.3
@@ -749,6 +752,40 @@ importers:
       tstyche:
         specifier: 'catalog:'
         version: 8.0.0(typescript@7.1.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.2)(happy-dom@21.0.4)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/react-router:
+    dependencies:
+      '@intlstack/react':
+        specifier: workspace:*
+        version: link:../react
+      '@intlstack/routing':
+        specifier: workspace:*
+        version: link:../routing
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.3)
+      '@workspace/typescript-config':
+        specifier: workspace:^
+        version: link:../../tooling/typescript-config
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+      react-router:
+        specifier: 'catalog:'
+        version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -9455,8 +9492,7 @@ snapshots:
 
   cookie-es@3.1.1: {}
 
-  cookie@1.1.1:
-    optional: true
+  cookie@1.1.1: {}
 
   core-util-is@1.0.3: {}
 
@@ -11825,7 +11861,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
       react-dom: 19.3.1(react@19.3.1)
-    optional: true
 
   react-style-singleton@2.2.3(@types/react@19.3.3)(react@19.3.1):
     dependencies:
@@ -12100,8 +12135,7 @@ snapshots:
 
   seroval@1.8.3: {}
 
-  set-cookie-parser@2.7.3:
-    optional: true
+  set-cookie-parser@2.7.3: {}
 
   sharp@0.35.6(@types/node@24.19.2):
     dependencies:

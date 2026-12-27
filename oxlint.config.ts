@@ -90,7 +90,9 @@ export default defineConfig({
 			},
 		},
 		{
-			files: ["packages/{react,tanstack-react,next}/**/*.{ts,tsx}"],
+			files: [
+				"packages/{react,tanstack-react,next,react-router}/**/*.{ts,tsx}",
+			],
 			plugins: react.plugins,
 			rules: react.rules,
 		},
