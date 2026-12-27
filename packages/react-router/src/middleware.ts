@@ -12,6 +12,8 @@ type ServerMiddleware = (
 
 /** Routing selects a locale that the shared catalog can serve. */
 type Options<Locale extends string, Tools> = {
+	/** The same path as React Router's basename, for example "/shop". */
+	readonly basename?: string;
 	readonly routing: Routing<Locale>;
 	readonly catalog: { readonly forLocale: (locale: NoInfer<Locale>) => Tools };
 };
@@ -42,14 +44,25 @@ export function createI18nMiddleware<Locale extends string, Tools>(
 	readonly i18n: RouterContext<Awaited<Tools>>;
 } {
 	const { routing, catalog } = options;
+	const basename = (options.basename ?? "").replace(/\/$/u, "");
 	const i18n = createContext<Awaited<Tools>>();
 
-	const middleware: ServerMiddleware = async ({ request, context }, next) => {
-		const { locale, redirect, cookies } =
-			await routing.server.resolveRequest(request);
+	const middleware: ServerMiddleware = async (
+		{ request, url, context },
+		next,
+	) => {
+		// React Router has already matched the basename. Its normalized URL also
+		// removes the .data suffix from loader requests in Framework Mode.
+		const page = new URL(url);
+		page.pathname = page.pathname.slice(basename.length) || "/";
+		const { locale, redirect, cookies } = await routing.server.resolveRequest({
+			url: page.href,
+			method: request.method,
+			headers: request.headers,
+		});
 		if (redirect) {
 			const headers = new Headers({
-				location: redirect.replace(/^\/+/u, "/"),
+				location: basename + redirect.replace(/^\/+/u, "/"),
 				"cache-control": "no-store",
 			});
 			for (const cookie of cookies) headers.append("set-cookie", cookie);

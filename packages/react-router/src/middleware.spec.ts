@@ -12,7 +12,7 @@ import {
 	defineRouting,
 } from "./index.ts";
 
-function app() {
+function app(basename = "/") {
 	const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 	const french = vi.fn<() => Promise<{ title: string }>>(async () => ({
 		title: "Boutique",
@@ -22,7 +22,11 @@ function app() {
 		messages: { en: { title: "Shop" }, fr: french },
 	});
 	const routing = defineRouting({ config, ignore: ["/api"] });
-	const { middleware, i18n } = createI18nMiddleware({ catalog, routing });
+	const { middleware, i18n } = createI18nMiddleware({
+		catalog,
+		routing,
+		basename,
+	});
 
 	const loader = vi.fn<
 		(args: LoaderFunctionArgs<RouterContextProvider>) => Promise<Response>
@@ -34,18 +38,23 @@ function app() {
 		});
 	});
 
-	const handler = createStaticHandler([
-		{
-			path: "*",
-			middleware: [middleware],
-			loader,
-			action: async ({
-				request,
-				context,
-			}: LoaderFunctionArgs<RouterContextProvider>) =>
-				new Response(`${context.get(i18n).t("title")}${await request.text()}`),
-		},
-	]);
+	const handler = createStaticHandler(
+		[
+			{
+				path: "*",
+				middleware: [middleware],
+				loader,
+				action: async ({
+					request,
+					context,
+				}: LoaderFunctionArgs<RouterContextProvider>) =>
+					new Response(
+						`${context.get(i18n).t("title")}${await request.text()}`,
+					),
+			},
+		],
+		{ basename },
+	);
 
 	async function visit(path: string, init?: RequestInit): Promise<Response> {
 		const request = new Request(`https://shop.test${path}`, init);
@@ -82,6 +91,26 @@ describe(createI18nMiddleware, () => {
 		expect(response.headers.get("cache-control")).toBe("no-store");
 		expect(loader).not.toHaveBeenCalled();
 		expect(french).not.toHaveBeenCalled();
+	});
+
+	it("reads a locale after the router basename", async () => {
+		const { visit } = app("/shop");
+		const response = await visit("/shop/fr/about");
+		await expect(response.text()).resolves.toBe("Boutique");
+	});
+
+	it("keeps the basename before the locale on redirects", async () => {
+		const { visit } = app("/shop/");
+		const response = await visit("/shop/about?page=2", {
+			headers: { cookie: "LOCALE=fr" },
+		});
+		expect(response.headers.get("location")).toBe("/shop/fr/about?page=2");
+	});
+
+	it("treats the bare basename as the home page", async () => {
+		const { visit } = app("/shop");
+		const response = await visit("/shop", { headers: { cookie: "LOCALE=fr" } });
+		expect(response.headers.get("location")).toBe("/shop/fr");
 	});
 
 	it("adds a locale cookie without replacing the loader's cookie", async () => {
