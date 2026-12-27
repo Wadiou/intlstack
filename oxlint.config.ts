@@ -20,6 +20,7 @@ export default defineConfig({
 	],
 	ignorePatterns: [
 		"**/.source/**",
+		"**/.react-router/**",
 		"**/routeTree.gen.ts",
 		"**/dist/**",
 		"**/.output/**",

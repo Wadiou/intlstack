@@ -12,6 +12,7 @@
 **/.output/
 **/.vercel/
 **/.next/
+**/.react-router/
 **/*.tsbuildinfo
 
 # Testing

@@ -96,3 +96,11 @@ function Menu() {
 
 Use `setLocale` from `useLocale()` to change languages. A localized link keeps
 the current language even when its destination already has a locale prefix.
+
+## Run the example
+
+From the workspace root, run `pnpm example:react-router` and open
+[the shop](http://localhost:5187/fr/about). Add an item, then switch to Arabic.
+The cart keeps its count while the page changes language and direction.
+The [example](../../examples/react-router) uses a root loader for hydration and a
+child loader for the translated opening date.
