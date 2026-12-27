@@ -1,21 +1,25 @@
 # @intlstack/react-router
 
-Server middleware for React Router 7 Framework Mode. Enable `future.v8_middleware` in
+Translations for React Router 7 Framework Mode. Enable `future.v8_middleware` in
 `react-router.config.ts`. Register routes for both the unprefixed and localized paths
 you serve, such as `/about` and `/fr/about`. React Router matches routes before middleware runs.
 
-In `app/i18n.server.ts`, share a catalog and create the context key once.
+In `app/routing.ts`, share the configuration between the server and the browser.
 
 ```ts
-import {
-	createCatalog,
-	createI18nMiddleware,
-	defineConfig,
-	defineRouting,
-} from "@intlstack/react-router";
+import { defineConfig, defineRouting } from "@intlstack/react-router";
 
-const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
-const routing = defineRouting({ config });
+export const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
+export const routing = defineRouting({ config });
+```
+
+In `app/i18n.server.ts`, create the catalog and the context key once. Requests share
+message downloads. Each request gets its own translator and formatter.
+
+```ts
+import { createCatalog, createI18nMiddleware } from "@intlstack/react-router";
+import { config, routing } from "./routing";
+
 const catalog = createCatalog({
 	config,
 	messages: { en: { title: "Shop" }, fr: { title: "Boutique" } },
@@ -24,21 +28,46 @@ const catalog = createCatalog({
 export const { middleware: localize, i18n } = createI18nMiddleware({ routing, catalog });
 ```
 
-In `app/root.tsx`, register the middleware. Loaders and actions in child routes can
-import the same `i18n` key and call `context.get(i18n)`.
+In `app/root.tsx`, send the locale and its messages to the browser. Both the initial
+HTML and the hydrated page use the same loader data. Keep the root loader enabled
+when navigating between languages.
 
-```ts
+```tsx
+import { createI18n, I18nProvider } from "@intlstack/react-router";
+import { useMemo } from "react";
+import { Outlet } from "react-router";
 import type { Route } from "./+types/root";
 import { i18n, localize } from "./i18n.server";
+import { config, routing } from "./routing";
 
 export const middleware = [localize];
 
 export function loader({ context }: Route.LoaderArgs) {
-	const { locale, t } = context.get(i18n);
-	return { locale, title: t("title") };
+	const { locale, messages } = context.get(i18n);
+	return { locale, messages };
+}
+
+function createPage(data: ReturnType<typeof loader>) {
+	return createI18n({ config, ...data });
+}
+
+declare module "@intlstack/react-router" {
+	interface Register {
+		i18n: ReturnType<typeof createPage>;
+	}
+}
+
+export default function App({ loaderData }: Route.ComponentProps) {
+	const page = useMemo(() => createPage(loaderData), [loaderData]);
+	return (
+		<I18nProvider routing={routing} i18n={page}>
+			<Outlet />
+		</I18nProvider>
+	);
 }
 ```
 
-Each request gets its own locale, translator and formatter. Lazy message downloads
-are shared across requests. Return serializable data from loaders and keep functions
-such as `t` on the server.
+Child loaders and actions can read `const { t, format } = context.get(i18n)`. In
+components, use `useTranslations()`, `useFormatter()` and `useLocale()`. Calling
+`setLocale("fr")` saves French and replaces the current URL with the French URL.
+When the URL stays the same, React Router revalidates the loaders instead.

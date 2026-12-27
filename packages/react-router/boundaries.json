@@ -1,4 +1,15 @@
 {
-	"index.ts": ["@intlstack/react", "@intlstack/routing", "middleware.ts"],
+	"index.ts": [
+		"@intlstack/react",
+		"@intlstack/routing",
+		"middleware.ts",
+		"i18n-provider.ts"
+	],
+	"i18n-provider.ts": [
+		"@intlstack/react",
+		"@intlstack/routing",
+		"react",
+		"react-router"
+	],
 	"middleware.ts": ["@intlstack/routing", "react-router"]
 }
