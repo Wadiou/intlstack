@@ -55,6 +55,28 @@ const { t } = await catalog.forLocale("fr");
 Each locale is downloaded once and kept. If a download fails, `forLocale` rejects with `LOAD_FAILED`, and the next call
 tries again.
 
+### Type-check translation arguments
+
+Use `as const` on the default messages so TypeScript can read the placeholders. Inline messages also keep their
+literal text. The same checks apply to `createTranslator`, `createI18n` and registered React hooks.
+
+```ts
+const en = {
+	greeting: "Hello {name}",
+	cart: { items: "{count, plural, one {# item} other {# items}}" },
+} as const;
+
+const { t } = createCatalog({ config, messages: { en } }).forLocale("en");
+t("greeting", { name: "Sam" });
+t("cart.items", { count: 2 });
+```
+
+Omitting `name` or passing a boolean for `count` produces a type error. Provide the values used across all
+branches of a plural or select. With `t.rich`, each tag also needs a renderer. Plain `t` treats tags as text.
+
+When a key can refer to several messages, or a message has the type `string` (common with imported JSON),
+the values stay optional. For the most precise rich text checks, let TypeScript infer the key and result.
+
 ### Format values and display names
 
 Pass options directly for a value that changes from one call to the next. For a repeated format, use a named

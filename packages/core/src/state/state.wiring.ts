@@ -109,7 +109,9 @@ export function createI18n<
 
 	// The current state: { locale: "en", pending: undefined, timeZone: "Asia/Tokyo", t }
 	let ready = isLoaded(first);
-	const state = createStore<Snapshot<Locale, Key>>(
+	const state = createStore<
+		Snapshot<Locale, Key, SourceFrom<Default, Sources>>
+	>(
 		Object.freeze({
 			locale: first,
 			pending: undefined,

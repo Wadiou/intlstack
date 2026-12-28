@@ -9,7 +9,7 @@ const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = { title: "", cart: { items: "" } };
 
 it("types the keys by the default language, loaded or not", () => {
-	type Expected = Translate<"title" | "cart.items">;
+	type Expected = Translate<"title" | "cart.items", typeof en>;
 
 	expect(createI18n({ config, messages: { en } }).t).type.toBe<Expected>();
 	expect(
@@ -45,7 +45,7 @@ it("infers keys, locales and formats from a shared catalog", () => {
 		messages: { en: async () => ({ default: en }) },
 	});
 	const app = createI18n({ catalog });
-	expect(app.t).type.toBe<Translate<"title" | "cart.items">>();
+	expect(app.t).type.toBe<Translate<"title" | "cart.items", typeof en>>();
 	expect(app.locale).type.toBe<"en" | "fr">();
 	expect(app.config.formats).type.toBe<typeof settings.formats>();
 	expect(createI18n).type.not.toBeCallableWith({
@@ -58,6 +58,6 @@ it("infers keys, locales and formats from a shared catalog", () => {
 it("keeps static catalog keys", () => {
 	const catalog = createCatalog({ config, messages: { en } });
 	expect(createI18n({ catalog }).t).type.toBe<
-		Translate<"title" | "cart.items">
+		Translate<"title" | "cart.items", typeof en>
 	>();
 });

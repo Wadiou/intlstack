@@ -1,6 +1,11 @@
 import type { Behaviour, Config } from "../../config/config.types.ts";
 import type { MessageGroup, Messages } from "../catalogs/catalogs.types.ts";
-import type { RichValues, Values } from "../formatting/formatting.types.ts";
+import type {
+	RenderTag,
+	RichValues,
+	Values,
+} from "../formatting/formatting.types.ts";
+import type { ArgumentsFor } from "./arguments.types.ts";
 
 /**
  * Gives the texts of an app in one language. `createTranslator` makes it.
@@ -14,10 +19,16 @@ import type { RichValues, Values } from "../formatting/formatting.types.ts";
  * ```
  *
  * @template Key - Keys it can be asked for. Any string by default
+ * @template Source - Default messages that supply the arguments for each key
+ * @template Node - Rendered type for adapters that join rich parts into a node
  */
-export type Translate<Key extends string = string> = {
+export type Translate<
+	Key extends string = string,
+	Source = unknown,
+	Node = never,
+> = {
 	/** The text of a key. `values` fills in the message. */
-	(key: Key, values?: Values): string;
+	<K extends Key>(key: K, ...values: ArgumentsFor<Source, K, Values>): string;
 	/** Whether a key has a text, in this language or one it falls back to. */
 	readonly has: (key: string) => key is Key;
 	/**
@@ -26,10 +37,20 @@ export type Translate<Key extends string = string> = {
 	 * `values` has a function for each tag, which gets what is inside it and gives what the app wants, such as
 	 * an element. On a problem, there is one part: the text of `onMissing`.
 	 */
-	readonly rich: <T = never>(
-		key: Key,
-		values?: RichValues<T>,
-	) => readonly (string | T)[];
+	readonly rich: [Node] extends [never]
+		? <T = never, K extends Key = Key>(
+				key: K,
+				...values: ArgumentsFor<Source, K, RichValues<T>, RenderTag<T>>
+			) => readonly (string | T)[]
+		: <K extends Key>(
+				key: K,
+				...values: ArgumentsFor<
+					Source,
+					K,
+					Readonly<Record<string, Values[string] | ((children: Node) => Node)>>,
+					(children: Node) => Node
+				>
+			) => Node;
 };
 
 /**

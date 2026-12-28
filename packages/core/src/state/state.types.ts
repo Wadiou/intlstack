@@ -69,10 +69,12 @@ export type I18nOptions<
  *
  * @template Locale - Locales of the app
  * @template Key - Keys of its messages
+ * @template Source - Default messages used to infer values
  */
 export type Snapshot<
 	Locale extends string = string,
 	Key extends string = string,
+	Source = unknown,
 > = {
 	/** The current locale. */
 	readonly locale: Locale;
@@ -81,7 +83,7 @@ export type Snapshot<
 	/** The time zone of the reader, or the one of the config. */
 	readonly timeZone: string | undefined;
 	/** Gives the texts in the current locale. */
-	readonly t: Translate<Key>;
+	readonly t: Translate<Key, Source>;
 };
 
 /**
@@ -123,7 +125,7 @@ export type I18n<
 	 *
 	 * Call it as `i18n.t(...)`. A `t` that was taken out of `i18n` keeps the locale of that moment.
 	 */
-	readonly t: Translate<MessageKey<Source>>;
+	readonly t: Translate<MessageKey<Source>, Source>;
 	/** The current locale. */
 	readonly locale: Locale;
 	/** The locale that is being downloaded, or undefined. */
@@ -141,7 +143,7 @@ export type I18n<
 	/** For adapters: calls a listener after each change. Gives the function that stops it. */
 	readonly subscribe: (listener: () => void) => () => void;
 	/** For adapters: the locale now, as the same object until something changes. */
-	readonly getSnapshot: () => Snapshot<Locale, MessageKey<Source>>;
+	readonly getSnapshot: () => Snapshot<Locale, MessageKey<Source>, Source>;
 };
 
 /**
@@ -194,7 +196,7 @@ export type RegisteredLocale =
 		: never;
 
 /** The messages of the registered app. */
-type RegisteredMessages =
+type AppMessages =
 	RegisteredI18n extends I18n<infer _Locale, infer Source, infer _Formats>
 		? Source
 		: never;
@@ -222,7 +224,13 @@ export type RegisteredFormats =
  * type Group = RegisteredGroup; // "cart"
  * ```
  */
-export type RegisteredGroup = MessageGroup<RegisteredMessages>;
+export type RegisteredGroup = MessageGroup<AppMessages>;
+
+/** Messages inside the registered app's selected namespace. */
+export type RegisteredMessages<Group extends string = never> = MessagesIn<
+	AppMessages,
+	Group
+>;
 
 /**
  * The keys of the registered app, inside a group. For adapters.
@@ -236,5 +244,5 @@ export type RegisteredGroup = MessageGroup<RegisteredMessages>;
  * @template Group - Name of the group, or `never` for none
  */
 export type RegisteredKey<Group extends string = never> = MessageKey<
-	MessagesIn<RegisteredMessages, Group>
+	RegisteredMessages<Group>
 >;

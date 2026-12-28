@@ -37,7 +37,7 @@ import type {
  */
 type FixedTools<
 	Locale extends string,
-	Key extends string,
+	Source,
 	AppFormats extends Formats,
 	Content,
 > = {
@@ -45,7 +45,7 @@ type FixedTools<
 	readonly messages: Content;
 	readonly locale: Locale;
 	readonly timeZone: string | undefined;
-	readonly t: Translate<Key>;
+	readonly t: Translate<MessageKey<Source>, Source>;
 	readonly format: Formatter<AppFormats>;
 };
 
@@ -115,7 +115,7 @@ export type Catalog<
 		Sources,
 		FixedTools<
 			Locale,
-			MessageKey<SourceFrom<Default, Sources>>,
+			SourceFrom<Default, Sources>,
 			AppFormats,
 			ContentOf<Sources, Default>
 		>
@@ -190,7 +190,12 @@ export function createCatalog<
 	type Content = ContentOf<Sources, Default>;
 
 	/** What a caller gets: `messages`, `t` and `format`. */
-	type Tools = FixedTools<Locale, Key, AppFormats, Content>;
+	type Tools = FixedTools<
+		Locale,
+		SourceFrom<Default, Sources>,
+		AppFormats,
+		Content
+	>;
 
 	/** `forLocale`, with or without a promise. */
 	type ForLocale = Catalog<Locale, Default, Sources, AppFormats>["forLocale"];

@@ -21,3 +21,20 @@ describe("the registered app", () => {
 		expect(useFormatter().number).type.not.toBeCallableWith(5, "mony");
 	});
 });
+
+it("uses the registered literal messages in hooks and namespaces", () => {
+	const cart = useTranslations("cart");
+	expect(cart).type.toBeCallableWith("items", { count: 2 });
+	expect(cart).type.not.toBeCallableWith("items");
+	expect(useTranslations()).type.not.toBeCallableWith("cart.items", {
+		count: false,
+	});
+	expect(useTranslations().rich).type.not.toBeCallableWith("terms", {
+		name: "Sam",
+	});
+	expect(useTranslations().rich).type.toBeCallableWith("terms", {
+		name: "Sam",
+		link: () => null,
+		b: () => null,
+	});
+});

@@ -12,7 +12,7 @@ export const en = {
 		total: { label: "Total" },
 	},
 	terms: "Read <link>the <b>terms</b></link>, {name}",
-};
+} as const;
 export const fr = {
 	title: "Boutique",
 	cart: {

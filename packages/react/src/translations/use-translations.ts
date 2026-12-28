@@ -3,6 +3,7 @@
 import {
 	type RegisteredGroup,
 	type RegisteredKey,
+	type RegisteredMessages,
 	translateIn,
 } from "intlstack/state";
 import { useMemo } from "react";
@@ -33,7 +34,7 @@ import type { ReactTranslate } from "./translations.types.ts";
  */
 export function useTranslations<const Group extends RegisteredGroup = never>(
 	namespace?: Group,
-): ReactTranslate<RegisteredKey<Group>> {
+): ReactTranslate<RegisteredKey<Group>, RegisteredMessages<Group>> {
 	const { t } = useI18n(ToolsContext);
 	return useMemo(
 		() => reactTranslate(translateIn<RegisteredKey<Group>>(t, namespace)),

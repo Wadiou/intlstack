@@ -153,10 +153,13 @@ export function translatorFor<Locale extends string, Key extends string>(
 export function createTranslator<
 	Locale extends string,
 	Default extends Locale,
-	Loaded extends LoadedMessages<Locale>,
+	const Loaded extends LoadedMessages<Locale>,
 	const Group extends MessageGroup<DefaultMessages<Default, Loaded>> = never,
 >(
 	options: TranslatorOptions<Locale, Default, Loaded, Group>,
-): Translate<MessageKey<MessagesIn<DefaultMessages<Default, Loaded>, Group>>> {
+): Translate<
+	MessageKey<MessagesIn<DefaultMessages<Default, Loaded>, Group>>,
+	MessagesIn<DefaultMessages<Default, Loaded>, Group>
+> {
 	return translatorFor(options);
 }
