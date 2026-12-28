@@ -1,7 +1,14 @@
 import type { RelativeTime } from "./styles.types.ts";
 
+/** Internal call shape shared by Intl-based formats. */
+export type StyledFormat<Value, Options> = (
+	value: Value,
+	style?: string | Options,
+	overrides?: Partial<Options>,
+) => string;
+
 /**
- * Writes a number in one locale. `style` is the name of a style.
+ * Writes a number in one locale. `style` accepts a preset name or inline options.
  *
  * **Example** (German numbers)
  *
@@ -12,10 +19,13 @@ import type { RelativeTime } from "./styles.types.ts";
  * format(0.5, "percent"); // => "50 %"
  * ```
  */
-export type FormatNumber = (value: number | bigint, style?: string) => string;
+export type FormatNumber = StyledFormat<
+	number | bigint,
+	Intl.NumberFormatOptions
+>;
 
 /**
- * Writes a date or time in one locale. A number is milliseconds, and `style` is the name of a style.
+ * Writes a date or time in one locale. A number is milliseconds, and `style` accepts a preset name or inline options.
  *
  * **Example** (A long date)
  *
@@ -25,7 +35,10 @@ export type FormatNumber = (value: number | bigint, style?: string) => string;
  * format(Date.UTC(2026, 0, 5), "long"); // => "January 5, 2026"
  * ```
  */
-export type FormatDate = (value: Date | number, style?: string) => string;
+export type FormatDate = StyledFormat<
+	Date | number,
+	Intl.DateTimeFormatOptions
+>;
 
 /**
  * The first and last date of a range. A number is milliseconds.
@@ -51,10 +64,13 @@ export type DateRange = readonly [start: Date | number, end: Date | number];
  * format([Date.UTC(2026, 0, 5), Date.UTC(2026, 0, 8)], "long"); // => "5.–8. Januar 2026"
  * ```
  */
-export type FormatDateRange = (range: DateRange, style?: string) => string;
+export type FormatDateRange = StyledFormat<
+	DateRange,
+	Intl.DateTimeFormatOptions
+>;
 
 /**
- * Writes a list in one locale. `style` is the name of a style.
+ * Writes a list in one locale. `style` accepts a preset name or inline options.
  *
  * **Example** (A French list)
  *
@@ -65,10 +81,13 @@ export type FormatDateRange = (range: DateRange, style?: string) => string;
  * format(["a", "b"], "disjunction"); // => "a ou b"
  * ```
  */
-export type FormatList = (items: readonly string[], style?: string) => string;
+export type FormatList = StyledFormat<
+	readonly string[],
+	Intl.ListFormatOptions
+>;
 
 /**
- * Writes a relative time in one locale. `style` is the name of a style.
+ * Writes a relative time in one locale. `style` accepts a preset name or inline options.
  *
  * **Example** (Three days ago, in French)
  *
@@ -78,7 +97,10 @@ export type FormatList = (items: readonly string[], style?: string) => string;
  * format({ count: -3, unit: "day" }); // => "il y a 3 jours"
  * ```
  */
-export type FormatRelativeTime = (time: RelativeTime, style?: string) => string;
+export type FormatRelativeTime = StyledFormat<
+	RelativeTime,
+	Intl.RelativeTimeFormatOptions
+>;
 
 /**
  * Gives the plural case of a number, such as `one` or `few`. `ordinal` is for places: 1st, 2nd.
@@ -93,3 +115,6 @@ export type FormatRelativeTime = (time: RelativeTime, style?: string) => string;
  * ```
  */
 export type SelectPlural = (value: number, ordinal: boolean) => string;
+
+/** Localizes a language, region, script or currency code. */
+export type FormatDisplayName = StyledFormat<string, Intl.DisplayNamesOptions>;

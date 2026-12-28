@@ -56,6 +56,7 @@ function createFormat(
 ): FormatDate {
 	return createStyledFormat<Intl.DateTimeFormatOptions, Date | number>({
 		locale,
+		timeZone: options.timeZone,
 		styles: { ...builtIn, ...options.styles },
 		unnamed: "medium",
 		build: (style) => {
@@ -207,6 +208,7 @@ export function createDateRangeFormat(
 
 	return createStyledFormat<Intl.DateTimeFormatOptions, DateRange>({
 		locale,
+		timeZone: options.timeZone,
 		styles: { ...dateStyles, ...Object.fromEntries(styles) },
 		unnamed: "medium",
 		build: (style) => {

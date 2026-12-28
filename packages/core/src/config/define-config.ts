@@ -56,16 +56,31 @@ export function defineConfig<
 	TimeName extends string = never,
 	ListName extends string = never,
 	RelativeTimeName extends string = never,
+	DisplayNameStyle extends string = never,
 >(
 	settings: Settings<
 		Locale,
 		Default,
-		Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
+		Formats<
+			NumberName,
+			DateName,
+			TimeName,
+			ListName,
+			RelativeTimeName,
+			DisplayNameStyle
+		>
 	> & { readonly locales: readonly LocaleTag<Locale>[] },
 ): Config<
 	Locale,
 	Default,
-	Formats<NumberName, DateName, TimeName, ListName, RelativeTimeName>
+	Formats<
+		NumberName,
+		DateName,
+		TimeName,
+		ListName,
+		RelativeTimeName,
+		DisplayNameStyle
+	>
 > {
 	// A wrong time zone throws here, when the app starts, and not on its first date.
 	if (settings.timeZone !== undefined) checkTimeZone(settings.timeZone);

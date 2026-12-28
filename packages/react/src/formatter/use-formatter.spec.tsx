@@ -15,8 +15,16 @@ describe(useFormatter, () => {
 
 		expect(result.current.number(5, "money")).toBe("€5.00");
 
+		expect(result.current.displayName("fr", "language")).toBe("French");
+		expect(result.current.number(5, "money", { currency: "USD" })).toBe(
+			"$5.00",
+		);
+
 		await act(async () => i18n.setLocale("fr"));
 
+		expect(result.current.displayName("fr", { type: "language" })).toBe(
+			"français",
+		);
 		expect(result.current.number(5, "money")).toMatch(/^5,00\s€$/u);
 	});
 });

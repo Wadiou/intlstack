@@ -1,7 +1,13 @@
 import type { Config } from "../config/config.types.ts";
+import type {
+	DateOptions,
+	NumberOptions,
+} from "../core/intl/intl-options.types.ts";
 import type { DateStyleName } from "../formats/date.ts";
+import type { DisplayNameStyleName } from "../formats/display-name.ts";
 import type {
 	FormatDate,
+	FormatDisplayName,
 	FormatDateRange,
 	FormatList,
 	FormatNumber,
@@ -15,12 +21,17 @@ import type { Formats } from "../formats/styles.types.ts";
 /** The names of the styles an app has of one kind. */
 type StyleName<Styles> = keyof NonNullable<Styles> & string;
 
+/** Use options directly or override an option-based preset for one call. */
+type StyleArgs<Name extends string, Options> =
+	| [style?: Name | Options]
+	| [style: Name, overrides?: Partial<Options>];
+
 /**
  * Writes values in one language, outside a message. `createFormatter` makes it.
  *
  * **Details**
  *
- * The last parameter of each function is the name of a style: a built-in one, or one the app has of that kind.
+ * Pass a built-in or configured style name, inline options, or a name followed by overrides.
  *
  * **Example** (A price in a table)
  *
@@ -33,15 +44,29 @@ type StyleName<Styles> = keyof NonNullable<Styles> & string;
  * @template AppFormats - Styles of the app. Any name is allowed by default
  */
 export type Formatter<AppFormats extends Formats = Formats> = {
+	/** Localizes a code. The default style is language. */
+	readonly displayName: (
+		code: string,
+		...style: StyleArgs<
+			DisplayNameStyleName | StyleName<AppFormats["displayName"]>,
+			Intl.DisplayNamesOptions
+		>
+	) => string;
 	/** Writes a number. Without a style, it is a plain number. */
 	readonly number: (
 		value: number | bigint,
-		style?: NumberStyleName | StyleName<AppFormats["number"]>,
+		...style: StyleArgs<
+			NumberStyleName | StyleName<AppFormats["number"]>,
+			NumberOptions
+		>
 	) => string;
 	/** Writes a date. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly date: (
 		value: Date | number,
-		style?: DateStyleName | StyleName<AppFormats["date"]>,
+		...style: StyleArgs<
+			DateStyleName | StyleName<AppFormats["date"]>,
+			DateOptions
+		>
 	) => string;
 	/**
 	 * Writes two dates, such as "Jan 5 – 8, 2026". What they share is written once.
@@ -51,17 +76,26 @@ export type Formatter<AppFormats extends Formats = Formats> = {
 	readonly dateRange: (
 		start: Date | number,
 		end: Date | number,
-		style?: DateStyleName | StyleName<AppFormats["date"]>,
+		...style: StyleArgs<
+			DateStyleName | StyleName<AppFormats["date"]>,
+			DateOptions
+		>
 	) => string;
 	/** Writes a time. A number is milliseconds, and the style is `medium` when none is named. */
 	readonly time: (
 		value: Date | number,
-		style?: DateStyleName | StyleName<AppFormats["time"]>,
+		...style: StyleArgs<
+			DateStyleName | StyleName<AppFormats["time"]>,
+			DateOptions
+		>
 	) => string;
 	/** Writes a list, such as "a, b, and c". `disjunction` says "or", and `unit` only separates. */
 	readonly list: (
 		items: readonly string[],
-		style?: ListStyleName | StyleName<AppFormats["list"]>,
+		...style: StyleArgs<
+			ListStyleName | StyleName<AppFormats["list"]>,
+			Intl.ListFormatOptions
+		>
 	) => string;
 	/**
 	 * Writes how far a date is from `now`, such as "3 days ago". Numbers are milliseconds.
@@ -71,7 +105,10 @@ export type Formatter<AppFormats extends Formats = Formats> = {
 	readonly relativeTime: (
 		date: Date | number,
 		now: Date | number,
-		style?: RelativeTimeStyleName | StyleName<AppFormats["relativeTime"]>,
+		...style: StyleArgs<
+			RelativeTimeStyleName | StyleName<AppFormats["relativeTime"]>,
+			Intl.RelativeTimeFormatOptions
+		>
 	) => string;
 };
 
@@ -101,6 +138,7 @@ export type LocaleFormats = {
  *
  * ```ts
  * const formats: ExtraFormats = {
+ * 	displayName: createDisplayNameFormat("en"),
  * 	dateRange: createDateRangeFormat("en"),
  * 	list: createListFormat("en"),
  * 	relativeTime: createRelativeTimeFormat("en"),
@@ -108,6 +146,7 @@ export type LocaleFormats = {
  * ```
  */
 export type ExtraFormats = {
+	readonly displayName: FormatDisplayName;
 	readonly dateRange: FormatDateRange;
 	readonly list: FormatList;
 	readonly relativeTime: FormatRelativeTime;

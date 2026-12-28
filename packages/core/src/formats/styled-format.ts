@@ -1,5 +1,6 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import { memoize } from "../utils/memoize.ts";
+import type { StyledFormat } from "./formats.types.ts";
 import type { StyleContext } from "./styles.types.ts";
 
 /** Writes one value as text. */
@@ -12,6 +13,7 @@ type StyleFunction<Value> = (value: Value, context: StyleContext) => string;
 type StyledFormatOptions<Options extends object, Value> = {
 	/** Locale to write in. */
 	readonly locale: string;
+	readonly timeZone?: string | undefined;
 	/** Every style, by name. */
 	readonly styles: Readonly<Record<string, Options | StyleFunction<Value>>>;
 	/** Name of the style used when a message names none. */
@@ -64,22 +66,33 @@ function isOptions<Options extends object, Value>(
  */
 export function createStyledFormat<Options extends object, Value>(
 	options: StyledFormatOptions<Options, Value>,
-): (value: Value, style?: string) => string {
+): StyledFormat<Value, Options> {
 	const { locale, unnamed, build } = options;
 
 	// A Map, so a name such as "constructor" finds nothing.
 	const styles = new Map(Object.entries(options.styles));
 
-	// Builds the format of a style, the first time it is used.
-	const formatOf = memoize((name: string): Format<Value> => {
+	// Only named styles are retained. Options supplied by a caller can change on each call.
+	const resolve = (
+		name: string,
+		overrides?: Partial<Options>,
+	): Format<Value> => {
 		const style = styles.get(name);
 		if (!style) throw new IntlstackError("UNKNOWN_FORMAT", { detail: name });
+		if (isOptions(style))
+			return build(overrides ? { ...style, ...overrides } : style);
 
-		// `Intl` options are built once. A function of the app is called each time.
-		return isOptions(style)
-			? build(style)
-			: (value) => style(value, { locale });
-	});
+		if (overrides) throw new IntlstackError("INVALID_VALUE", { detail: name });
 
-	return (value, name = unnamed) => formatOf(name)(value);
+		return (value) => style(value, { locale, timeZone: options.timeZone });
+	};
+
+	const formatOf = memoize((name: string) => resolve(name));
+
+	return (value, style, overrides) => {
+		if (typeof style === "object") return build(style)(value);
+
+		const name = style ?? unnamed;
+		return (overrides ? resolve(name, overrides) : formatOf(name))(value);
+	};
 }

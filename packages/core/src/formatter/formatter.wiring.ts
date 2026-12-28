@@ -6,6 +6,8 @@ import {
 	createTimeFormat,
 	joinRange,
 } from "../formats/date.ts";
+import { createDisplayNameFormat } from "../formats/display-name.ts";
+import type { StyledFormat } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
 import {
@@ -56,10 +58,12 @@ export const localeFormats = /* @__PURE__ */ perLocale<
 const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
 	({ formats = {} }, locale) => {
 		// The same in every time zone, so they are made once.
+		const displayName = createDisplayNameFormat(locale, formats.displayName);
 		const list = createListFormat(locale, formats.list);
 		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
 
 		return memoize((timeZone) => ({
+			displayName,
 			list,
 			relativeTime,
 			dateRange: createDateRangeFormat(locale, {
@@ -114,54 +118,43 @@ export function createFormatter<AppFormats extends Formats>(
 
 	const reader = { locale, hooks: { error: config.onError } };
 
+	// Keep the same failure behavior for presets and one-off options.
+	const wrap =
+		<Value, Options>(
+			name: string,
+			format: StyledFormat<Value, Options>,
+			fallback: (value: Value) => string = String,
+		): StyledFormat<Value, Options> =>
+		(value, style, overrides) =>
+			safe({
+				...reader,
+				name,
+				run: () => format(value, style, overrides),
+				fallback: () => fallback(value),
+			});
+	const range = wrap("dateRange", extra.dateRange, (dates) =>
+		joinRange(dates, String),
+	);
+
 	return {
-		number: (value, style) =>
-			safe({
-				...reader,
-				name: "number",
-				run: () => formats.number(value, style),
-				fallback: () => String(value),
-			}),
-
-		date: (value, style) =>
-			safe({
-				...reader,
-				name: "date",
-				run: () => formats.date(value, style),
-				fallback: () => String(value),
-			}),
-
-		time: (value, style) =>
-			safe({
-				...reader,
-				name: "time",
-				run: () => formats.time(value, style),
-				fallback: () => String(value),
-			}),
-
-		dateRange: (start, end, style) =>
-			safe({
-				...reader,
-				name: "dateRange",
-				run: () => extra.dateRange([start, end], style),
-				fallback: () => joinRange([start, end], String),
-			}),
-
-		list: (items, style) =>
-			safe({
-				...reader,
-				name: "list",
-				run: () => extra.list(items, style),
-				fallback: () => items.join(", "),
-			}),
-
-		relativeTime: (day, now, style) =>
+		displayName: wrap("displayName", extra.displayName),
+		number: wrap("number", formats.number),
+		date: wrap("date", formats.date),
+		time: wrap("time", formats.time),
+		dateRange: (start, end, ...[style, overrides]) =>
+			range([start, end], style, overrides),
+		list: wrap("list", extra.list, (items) => items.join(", ")),
+		relativeTime: (day, now, ...[style, overrides]) =>
 			safe({
 				...reader,
 				name: "relativeTime",
 				// Three days before `now` => { count: -3, unit: "day" } => "3 days ago"
 				run: () =>
-					extra.relativeTime(toRelativeTime(Number(day) - Number(now)), style),
+					extra.relativeTime(
+						toRelativeTime(Number(day) - Number(now)),
+						style,
+						overrides,
+					),
 				fallback: () => String(day),
 			}),
 	};

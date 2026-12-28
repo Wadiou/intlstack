@@ -55,6 +55,28 @@ const { t } = await catalog.forLocale("fr");
 Each locale is downloaded once and kept. If a download fails, `forLocale` rejects with `LOAD_FAILED`, and the next call
 tries again.
 
+### Format values and display names
+
+Pass options directly for a value that changes from one call to the next. For a repeated format, use a named
+style. A third argument can override its options for just that call.
+
+```ts
+const { format } = catalog.forLocale("en");
+
+format.number(5, { style: "currency", currency: "USD" }); // "$5.00"
+format.number(0.125, "percent", { minimumFractionDigits: 1 }); // "12.5%"
+format.date(Date.UTC(2026, 0, 5), { weekday: "long", timeZone: "UTC" }); // "Monday"
+format.displayName("fr"); // "French"
+format.displayName("US", "region"); // "United States"
+```
+
+`displayName` defaults to `language`. It also accepts `region`, `currency`, `script` and names from
+`formats.displayName`. If the runtime lacks `Intl.DisplayNames`, the formatter reports the error and returns the code.
+
+For `dateRange` and `relativeTime`, pass the style or options after both values. Overrides apply to option-based
+styles. Overriding a custom function reports `INVALID_VALUE` and returns the plain value. Custom date and time
+functions receive the reader's `timeZone` alongside `locale`.
+
 ### Use it in your own functions
 
 `LocaleTools` is the type of what `forLocale` gives:
