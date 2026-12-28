@@ -208,18 +208,29 @@ export function createI18n<
 			// A switch can start or finish during a download. Publish only for the active locale.
 			while (true) {
 				const { locale, pending } = state.get();
-				if (pending) {
-					await loading;
-					continue;
-				}
-
 				const chain = chainOf(locale);
-				if (!additions.has(chain)) {
-					await additions.load(chain);
-					continue;
-				}
+				if (!pending && additions.has(chain)) break;
 
-				break;
+				// A cancelled switch or an obsolete download may never settle.
+				// Wake up on a state change as well and recheck the current chain.
+				// oxlint-disable-next-line promise/avoid-new -- bridge the store subscription to the download
+				await new Promise<void>((resolve, reject) => {
+					const finish = () => {
+						stop();
+						resolve();
+					};
+
+					const stop = state.subscribe(finish);
+					if (!pending) {
+						additions
+							.load(chain)
+							.then(finish)
+							.catch((error: unknown) => {
+								stop();
+								reject(error);
+							});
+					}
+				});
 			}
 
 			let changed = false;

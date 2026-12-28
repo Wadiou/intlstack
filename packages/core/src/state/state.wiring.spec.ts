@@ -552,6 +552,34 @@ describe("adding bundles", () => {
 		expect(page.t("cart.hello")).toBe("Bonjour");
 	});
 
+	it("does not wait for a cancelled language switch", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const cart = createCatalog({ config, messages: { en, fr } });
+		const app = createI18n({ config, messages: { en, fr: slow.source } });
+		const switching = app.setLocale("fr");
+		const adding = app.addBundles({ cart });
+		await app.setLocale("en");
+		const page = await adding;
+		expect(page.t("cart.hello")).toBe("Hello");
+		slow.finish();
+		await switching;
+		expect(page.locale).toBe("en");
+	});
+
+	it("ignores a stale feature download after switching away", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const cart = createCatalog({ config, messages: { en, fr: slow.source } });
+		const app = createI18n({ config, locale: "fr", messages: { en, fr } });
+		const adding = app.addBundles({ cart });
+		await app.setLocale("en");
+		const page = await adding;
+		expect(page.t("cart.hello")).toBe("Hello");
+		slow.fail();
+		await expect(app.setLocale("en")).resolves.toBeUndefined();
+	});
+
 	it("keeps concurrent additions made during a locale switch", async () => {
 		const { config } = setup();
 		const slow = download(fr);
