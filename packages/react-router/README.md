@@ -63,6 +63,20 @@ If your React Router app uses a basename, pass the same value to the middleware.
 For example, `createI18nMiddleware({ catalog, routing, basename: "/shop" })`
 reads French from `/shop/fr/about` and keeps `/shop` in redirects.
 
+### Share a catalog across route loaders
+
+For a group of routes that use the same features, pass a composed catalog to the middleware.
+
+```ts
+const catalog = createCatalog({ config, bundles: { common, checkout } });
+export const { middleware: localize, i18n } = createI18nMiddleware({ routing, catalog });
+```
+
+The loader can call `context.get(i18n).t("checkout.pay")`. The root loader below sends both namespaces to the
+browser. Read them with `useTranslations("common")` and `useTranslations("checkout")`. Every request through
+this middleware loads both bundles. For server-only text on one route, keep its catalog in that route's loader
+and call `await checkout.forLocale(context.get(i18n).locale)` there.
+
 ## Hydrate the root route
 
 In `app/root.tsx`, send the locale and its messages to the browser. Both the initial

@@ -10,9 +10,8 @@ import { createRef, type ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { config, createPage, en, fr } from "../tests/app.ts";
 import {
-	createI18n,
-	defineConfig,
 	defineRouting,
 	I18nProvider,
 	Link,
@@ -20,15 +19,9 @@ import {
 	useNavigate,
 } from "./index.ts";
 
-const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
-
 function openPage(children: ReactNode) {
 	const routing = defineRouting({ config, ignore: ["/api"] });
-	const i18n = createI18n({
-		config,
-		locale: "fr",
-		messages: { en: { title: "Shop" }, fr: { title: "Boutique" } },
-	});
+	const i18n = createPage({ locale: "fr", messages: { en, fr } });
 	const router = createMemoryRouter(
 		[
 			{

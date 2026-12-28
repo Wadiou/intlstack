@@ -14,26 +14,16 @@ import {
 } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { catalog, config, createPage } from "../tests/app.ts";
 import {
-	createCatalog,
-	createI18n,
 	createI18nMiddleware,
-	defineConfig,
 	defineRouting,
 	I18nProvider,
 	useLocale,
 	useTranslations,
 } from "./index.ts";
 
-const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const routing = defineRouting({ config });
-const catalog = createCatalog({
-	config,
-	messages: {
-		en: { title: "Shop" },
-		fr: async () => ({ title: "Boutique" }),
-	},
-});
 const { i18n, middleware } = createI18nMiddleware({ routing, catalog });
 
 function loader({ context }: LoaderFunctionArgs<RouterContextProvider>) {
@@ -41,21 +31,17 @@ function loader({ context }: LoaderFunctionArgs<RouterContextProvider>) {
 	return { locale, messages };
 }
 
-function createPage(data: ReturnType<typeof loader>) {
-	return createI18n({ config, ...data });
-}
-
-declare module "./index.ts" {
-	interface Register {
-		i18n: ReturnType<typeof createPage>;
-	}
-}
-
 function Title() {
 	const { locale, setLocale } = useLocale();
-	const t = useTranslations();
+	const t = useTranslations("common");
+	const page = useTranslations("about");
 	return (
-		<button type="button" lang={locale} onClick={() => setLocale("en")}>
+		<button
+			type="button"
+			title={page("name")}
+			lang={locale}
+			onClick={() => setLocale("en")}
+		>
 			{t("title")}
 		</button>
 	);
@@ -120,6 +106,7 @@ describe(I18nProvider, () => {
 		});
 		expect(screen.getByRole("button")).toBe(original);
 		expect(original.lang).toBe("fr");
+		expect(original.title).toBe("À propos");
 		expect(clientLoader).not.toHaveBeenCalled();
 		expect(onRecoverableError).not.toHaveBeenCalled();
 		router.dispose();
@@ -153,7 +140,8 @@ describe(I18nProvider, () => {
 			);
 			render(<RouterProvider router={router} />);
 			fireEvent.click(screen.getByRole("button", { name: "Boutique" }));
-			await screen.findByRole("button", { name: "Shop" });
+			const button = await screen.findByRole("button", { name: "Shop" });
+			expect(button.title).toBe("About");
 			expect(router.state.location).toMatchObject({
 				pathname: end,
 				search: "?q=1",

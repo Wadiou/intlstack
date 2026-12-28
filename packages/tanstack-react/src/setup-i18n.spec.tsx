@@ -14,7 +14,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { config, createAppI18n, fr } from "../tests/app.ts";
+import { checkout, config, createAppI18n, fr } from "../tests/app.ts";
 import {
 	custom,
 	defineRouting,
@@ -102,6 +102,40 @@ async function openApp(visit: Visit) {
 
 const getHref = (name: string) =>
 	screen.getByRole("link", { name }).getAttribute("href");
+
+function Checkout() {
+	const t = useTranslations("checkout");
+	return <p>{t("pay")}</p>;
+}
+
+describe("route messages", () => {
+	it("loads a feature on entry and changes its language with the layout", async () => {
+		const i18n = createAppI18n();
+		const root = createRootRoute({ component: Layout });
+
+		const route = createRoute({
+			path: "/checkout",
+			getParentRoute: () => root,
+			component: Checkout,
+			loader: async () => {
+				await i18n.addBundles({ checkout });
+			},
+		});
+		const history = createMemoryHistory({ initialEntries: ["/fr/checkout"] });
+		const router = createRouter({
+			history,
+			routeTree: root.addChildren([route]),
+		});
+		setupI18n({ i18n, router, routing: defineRouting({ config }) });
+		render(<RouterProvider router={router} />);
+		await screen.findByText("Payer");
+		expect(screen.getByRole("heading").textContent).toBe("Boutique");
+		expect(history.location.href).toBe("/fr/checkout");
+		fireEvent.click(screen.getByText("English"));
+		await screen.findByText("Pay");
+		expect(history.location.href).toBe("/checkout");
+	});
+});
 
 describe("the links of TanStack", () => {
 	it("go to the URL of the locale", async () => {

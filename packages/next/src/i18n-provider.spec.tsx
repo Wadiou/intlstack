@@ -8,6 +8,7 @@ import {
 	Link,
 	type RoutingSettings,
 	useLocale,
+	useTranslations,
 } from "./index.ts";
 
 /** Next's router, which only exists inside a real app. */
@@ -65,6 +66,32 @@ function open(
 }
 
 const href = (name: string) => screen.getByText(name).getAttribute("href");
+
+function Cart() {
+	const t = useTranslations("common");
+	const cart = useTranslations("cart");
+	return (
+		<h1>
+			{t("title")} {cart("empty")}
+		</h1>
+	);
+}
+
+describe("page messages", () => {
+	it("replaces both namespaces when a new server page arrives", () => {
+		const routing = defineRouting({ config });
+
+		const page = (locale: "en" | "fr") => (
+			<I18nProvider routing={routing} i18n={createAppI18n(locale)}>
+				<Cart />
+			</I18nProvider>
+		);
+		const { rerender } = render(page("fr"));
+		expect(screen.getByRole("heading").textContent).toBe("Boutique Vide");
+		rerender(page("en"));
+		expect(screen.getByRole("heading").textContent).toBe("Shop Empty");
+	});
+});
 
 describe(Link, () => {
 	it("adds the locale of the page to the links of the app only", () => {

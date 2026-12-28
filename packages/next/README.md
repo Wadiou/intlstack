@@ -112,6 +112,14 @@ export function generateStaticParams() {
 `next/root-params` does not work in Server Actions and Route Handlers. There, pass the locale yourself:
 `catalog.forLocale(locale)`.
 
+### Choose messages for a page
+
+Compose the catalogs the page needs on the server. For example, use
+`createCatalog({ config, bundles: { common, cart } })` in `i18n.ts` and call `t("cart.empty")` on the server.
+The provider below receives both namespaces in `messages`. Client Components can call
+`useTranslations("cart")("empty")`. When the language changes, the next server response supplies a fresh
+snapshot. Keep loader functions on the server.
+
 ## Client Components: `providers.tsx`
 
 The server sends the browser only the messages of the page's locale and its fallbacks:
