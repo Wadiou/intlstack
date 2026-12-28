@@ -206,8 +206,15 @@ export type RegisteredLocale =
 
 /** The messages of the registered app. */
 type AppMessages =
-	RegisteredI18n extends I18n<infer _Locale, infer Source, infer _Formats>
-		? Source
+	RegisteredI18n extends I18n<
+		infer _Locale,
+		infer Source,
+		infer _Formats,
+		infer Default
+	>
+		? Register extends { readonly bundles: infer Parts extends Bundles<never> }
+			? Source & BundleTree<Parts, Default>
+			: Source
 		: never;
 
 /**

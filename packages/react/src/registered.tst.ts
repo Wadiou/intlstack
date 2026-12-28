@@ -38,3 +38,14 @@ it("uses the registered literal messages in hooks and namespaces", () => {
 		b: () => null,
 	});
 });
+
+it("types lazy bundles without changing the root provider type", () => {
+	const t = useTranslations("checkout");
+	expect(t).type.toBeCallableWith("pay", { price: 5 });
+	expect(t).type.not.toBeCallableWith("pay");
+	expect(t).type.not.toBeCallableWith("title");
+	expect(t.rich).type.toBeCallableWith("terms", { link: () => null });
+	expect(useTranslations()).type.not.toBeCallableWith("checkout.pay", {
+		price: false,
+	});
+});

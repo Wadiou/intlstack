@@ -17,7 +17,7 @@ import type { ReactTranslate } from "./translations.types.ts";
  *
  * **Details**
  *
- * The function stays the same until the language changes, so an effect can depend on it.
+ * The function stays the same until the language, time zone or messages change, so an effect can depend on it.
  *
  * **Example** (A cart, with the keys of its group)
  *

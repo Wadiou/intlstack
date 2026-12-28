@@ -40,6 +40,34 @@ export const App = () => (
 );
 ```
 
+## Load messages with a feature
+
+Export a catalog named `checkout` from the feature module. Use the same config as the app. Add its type to the
+existing registration so TypeScript knows the keys before the module loads.
+
+```tsx
+declare module "@intlstack/react" {
+	interface Register {
+		i18n: typeof i18n;
+		bundles: { checkout: typeof import("./checkout/messages").checkout };
+	}
+}
+
+async function loadCheckout() {
+	const { checkout } = await import("./checkout/messages");
+	await i18n.addBundles({ checkout });
+}
+
+function Checkout() {
+	const t = useTranslations("checkout");
+	return <button>{t("pay", { price: 5 })}</button>;
+}
+```
+
+Await `loadCheckout()` before showing the feature. Registration only supplies types. If the component is already
+mounted, use `t.has("pay")` while it waits. The existing provider updates when the bundle arrives and keeps it for
+later language changes. On a server, use the instance for the current request.
+
 ## Time zone
 
 `createI18n` takes a `timeZone`, and `useTimeZone` reads and changes it. `useTranslations` and `useFormatter` follow it.

@@ -4,7 +4,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { createApp, en, fr } from "../../tests/app.ts";
+import { checkout, createApp, en, fr } from "../../tests/app.ts";
 import {
 	createCatalog,
 	createI18n,
@@ -176,6 +176,34 @@ describe("sharing the active language", () => {
 		expect(screen.getByRole("paragraph").textContent).toMatch(
 			/^Boutique 5,00\s€$/u,
 		);
+	});
+
+	it("updates mounted translations after a bundle arrives and keeps the root messages", async () => {
+		const app = createApp();
+		const { result } = renderHook(
+			() => {
+				const t = useTranslations("checkout");
+				return {
+					title: useTranslations()("title"),
+					pay: t.has("pay") ? t("pay", { price: 5 }) : undefined,
+					controls: useLocale(),
+				};
+			},
+			{
+				wrapper: ({ children }) => (
+					<I18nProvider i18n={app}>{children}</I18nProvider>
+				),
+			},
+		);
+		const { controls } = result.current;
+		expect(result.current.pay).toBeUndefined();
+		await act(async () => {
+			await app.addBundles({ checkout });
+		});
+		expect(result.current.controls).toBe(controls);
+		expect(result.current).toMatchObject({ title: "Shop", pay: "Pay 5" });
+		await act(async () => controls.setLocale("fr"));
+		expect(result.current).toMatchObject({ title: "Boutique", pay: "Payer 5" });
 	});
 
 	it("keeps sibling providers independent when they share a catalog", async () => {
