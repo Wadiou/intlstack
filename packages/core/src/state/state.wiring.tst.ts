@@ -61,3 +61,16 @@ it("keeps static catalog keys", () => {
 		Translate<"title" | "cart.items", typeof en>
 	>();
 });
+
+it("extends the current instance's keys only after the addition succeeds", async () => {
+	const app = createI18n({ config, messages: { en } });
+	const checkout = createCatalog({
+		config,
+		messages: { en: { pay: "Pay {price, number}" } },
+	});
+	const page = await app.addBundles({ checkout });
+	expect(app.t).type.not.toBeCallableWith("checkout.pay", { price: 1 });
+	expect(page.t).type.toBeCallableWith("checkout.pay", { price: 1 });
+	expect(page.t).type.not.toBeCallableWith("checkout.pay", { price: "1" });
+	expect(page.t).type.toBeCallableWith("cart.items");
+});

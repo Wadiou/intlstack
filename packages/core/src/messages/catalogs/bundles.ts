@@ -18,7 +18,7 @@ export type Bundles<Locale extends string> = Readonly<
 >;
 
 /** Preserve the actual message literals of every child that provides this locale. */
-type Tree<Parts extends Bundles<never>, Locale extends string> = {
+export type BundleTree<Parts extends Bundles<never>, Locale extends string> = {
 	readonly [
 		Name in keyof Parts as Locale extends keyof LocaleTools<
 			Parts[Name]
@@ -44,34 +44,37 @@ export type BundleSources<
 		ReturnType<Parts[keyof Parts]["forLocale"]>,
 		Promise<unknown>
 	> extends never
-		? Tree<Parts, L>
-		: () => Promise<{ readonly default: Tree<Parts, L> }>;
+		? BundleTree<Parts, L>
+		: () => Promise<{ readonly default: BundleTree<Parts, L> }>;
 };
 
 /**
  * Combine stores without calling child translators or flattening fallback languages.
  *
  * @param bundles - The child catalogs, keyed by namespace
+ * @param base - Existing messages of an instance when adding namespaces
  * @returns A snapshot of the named groups whenever a translator is created
  */
 export function bundleStore<Locale extends string>(
 	bundles: Bundles<Locale>,
+	base?: MessageStore<Locale>,
 ): MessageStore<Locale> {
 	const entries = Object.entries(bundles);
+	const stores = entries.map(([, catalog]) => catalog[catalogStore]);
+	if (base) stores.push(base);
 	return {
-		included: entries.every(([, catalog]) => catalog[catalogStore].included),
-		has: (wanted) =>
-			entries.every(([, catalog]) => catalog[catalogStore].has(wanted)),
-		load: (wanted) =>
-			Promise.all(
-				entries.map(([, catalog]) => catalog[catalogStore].load(wanted)),
-			),
+		included: stores.every((store) => store.included),
+		has: (wanted) => stores.every((store) => store.has(wanted)),
+		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
 		get: (locale) => {
 			const groups = entries.flatMap(([name, catalog]) => {
 				const messages = catalog[catalogStore].get(locale);
 				return messages ? [[name, messages]] : [];
 			});
-			return groups.length ? Object.fromEntries(groups) : undefined;
+			const original = base?.get(locale);
+			if (!groups.length) return original;
+			const named = Object.fromEntries(groups);
+			return original ? { ...named, ...original } : named;
 		},
 	};
 }

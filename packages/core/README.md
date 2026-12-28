@@ -176,6 +176,25 @@ catalog, so the messages are downloaded once:
 const i18n = createI18n({ catalog, locale: "fr" });
 ```
 
+### Add a feature to a running app
+
+Load the feature before rendering its first screen. The returned value is the same instance with the new keys
+available to TypeScript.
+
+```ts
+const i18n = createI18n({ catalog: common });
+const page = await i18n.addBundles({ checkout });
+
+page.t("checkout.pay");
+await i18n.setLocale("fr");
+page.t("checkout.pay"); // "Payer"
+```
+
+The instance keeps the added bundles for future language changes. Other instances sharing the catalog stay unchanged.
+Adding the same catalog under the same name again is a no-op. Choose names distinct from the default messages and
+other bundles, or the call rejects with `DUPLICATE_BUNDLE`. If a download fails, the call rejects with `LOAD_FAILED`
+and adds none of the requested bundles. Call it again to retry.
+
 ### The time zone of the reader
 
 Give it at the start, or change it later. `t` and dates follow it. Without one, the `timeZone` of the config is used.

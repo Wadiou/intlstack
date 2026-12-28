@@ -506,3 +506,95 @@ describe("the time zone of the reader", () => {
 		expect(onError).toHaveBeenCalledOnce();
 	});
 });
+
+describe("adding bundles", () => {
+	it("publishes once per instance and leaves shared catalogs alone", async () => {
+		const { config } = setup();
+		const catalog = createCatalog({ config, messages: { en, fr } });
+		const checkout = createCatalog({
+			config,
+			messages: { en, fr: async () => fr },
+		});
+		const app = createI18n({ catalog });
+		const other = createI18n({ catalog });
+		const before = other.getSnapshot();
+		const listener = vi.fn<() => void>();
+		app.subscribe(listener);
+		const page = await app.addBundles({ checkout });
+		await app.addBundles({ checkout });
+		expect(page).toBe(app);
+		expect(listener).toHaveBeenCalledOnce();
+		await app.setLocale("fr");
+		expect(page.t("checkout.hello")).toBe("Bonjour");
+		expect(other.getSnapshot()).toBe(before);
+		expect(catalog.forLocale("fr").messages.fr).toBe(fr);
+	});
+
+	it("rechecks the active language after a slow addition", async () => {
+		const { config } = setup();
+		const slow = download(en);
+		const cart = createCatalog({
+			config,
+			messages: {
+				en: async () => {
+					await slow.source();
+					return en;
+				},
+				fr: async () => fr,
+			},
+		});
+		const app = createI18n({ config, messages: { en, fr } });
+		const adding = app.addBundles({ cart });
+		await app.setLocale("fr");
+		slow.finish();
+		const page = await adding;
+		expect(page.locale).toBe("fr");
+		expect(page.t("cart.hello")).toBe("Bonjour");
+	});
+
+	it("keeps concurrent additions made during a locale switch", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const cart = createCatalog({ config, messages: { en, fr } });
+		const app = createI18n({ config, messages: { en, fr: slow.source } });
+		const switching = app.setLocale("fr");
+		const first = app.addBundles({ cart });
+		const second = app.addBundles({ other: cart });
+		slow.finish();
+		await switching;
+		const one = await first;
+		expect(one.t("cart.hello")).toBe("Bonjour");
+		const two = await second;
+		expect(two.t("other.hello")).toBe("Bonjour");
+	});
+
+	it("rejects a failed group atomically and allows retry", async () => {
+		const { config } = setup();
+		const retry = vi
+			.fn<() => Promise<typeof en>>(async () => en)
+			.mockRejectedValueOnce(new Error("offline"));
+		const cart = createCatalog({ config, messages: { en: retry } });
+		const user = createCatalog({ config, messages: { en } });
+		const app = createI18n({ config, messages: { en } });
+		const before = app.getSnapshot();
+		await expect(app.addBundles({ user, cart })).rejects.toMatchObject({
+			code: "LOAD_FAILED",
+		});
+		expect(app.getSnapshot()).toBe(before);
+		const page = await app.addBundles({ user, cart });
+		expect(page.t("cart.hello")).toBe("Hello");
+	});
+
+	it("rejects replacements for existing messages and bundles", async () => {
+		const { config } = setup();
+		const cart = createCatalog({ config, messages: { en } });
+		const app = createI18n({ config, messages: { en } });
+		await expect(app.addBundles({ hello: cart })).rejects.toMatchObject({
+			code: "DUPLICATE_BUNDLE",
+		});
+		await app.addBundles({ cart });
+		await expect(
+			app.addBundles({ cart: createCatalog({ config, messages: { fr } }) }),
+		).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+	});
+});

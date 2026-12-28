@@ -1,10 +1,16 @@
 import type { Behaviour } from "../config/config.types.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
-import type { IntlstackError } from "../core/errors/intlstack-error.ts";
+import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
+import {
+	bundleStore,
+	type Bundles,
+	type BundleTree,
+} from "../messages/catalogs/bundles.ts";
 import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
+import { ownEntry } from "../messages/catalogs/find-message.ts";
 import {
 	catalogStore,
 	createMessageStore,
@@ -57,15 +63,18 @@ export function createI18n<
 	AppFormats extends Formats = Formats,
 >(
 	options: I18nOptions<Locale, Default, Sources, AppFormats>,
-): I18n<Locale, SourceFrom<Default, Sources>, AppFormats> {
+): I18n<Locale, SourceFrom<Default, Sources>, AppFormats, Default> {
 	/** The keys of the app. */
 	type Key = MessageKey<SourceFrom<Default, Sources>>;
 	const config = options.config ?? options.catalog.config;
 
 	// The messages of each locale: those already here, and how to download the others.
-	const messages = options.config
+	const base = options.config
 		? createMessageStore<Locale>(config.locales, options.messages)
 		: options.catalog[catalogStore];
+
+	let messages = base;
+	let bundles: Bundles<Locale> = {};
 
 	// ---- Helpers ----
 
@@ -189,8 +198,55 @@ export function createI18n<
 
 	// ---- What the app uses ----
 
-	return {
+	/** Default messages before adding further namespaces. */
+	type Source = SourceFrom<Default, Sources>;
+	const app: I18n<Locale, Source, AppFormats, Default> = {
 		config,
+		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
+			const requested = { ...parts };
+			const additions = bundleStore<Locale>(requested);
+			// A switch can start or finish during a download. Publish only for the active locale.
+			while (true) {
+				const { locale, pending } = state.get();
+				if (pending) {
+					await loading;
+					continue;
+				}
+
+				const chain = chainOf(locale);
+				if (!additions.has(chain)) {
+					await additions.load(chain);
+					continue;
+				}
+
+				break;
+			}
+
+			let changed = false;
+			const existing = base.get(config.defaultLocale) ?? {};
+			for (const [name, catalog] of Object.entries(requested)) {
+				const previous = ownEntry(bundles, name);
+				if (previous === catalog) continue;
+				if (previous || ownEntry(existing, name) !== undefined) {
+					throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+				}
+
+				changed = true;
+			}
+
+			if (changed) {
+				bundles = { ...bundles, ...requested };
+				messages = bundleStore(bundles, base);
+				show(state.get().locale);
+			}
+
+			return app as I18n<
+				Locale,
+				Source & BundleTree<Parts, Default>,
+				AppFormats,
+				Default
+			>;
+		},
 
 		// Getters, so `i18n.locale` is always the current one.
 		get t() {
@@ -241,4 +297,5 @@ export function createI18n<
 			);
 		},
 	};
+	return app;
 }

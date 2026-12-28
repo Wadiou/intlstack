@@ -1,6 +1,22 @@
 import type { Messages } from "./catalogs.types.ts";
 
 /**
+ * Read only an object's own entries, including names such as `constructor`.
+ * @param entries - Object to read
+ * @param name - Key to look up
+ * @returns The value when the key belongs to the object
+ */
+export function ownEntry<T>(
+	entries: Readonly<Record<string, T>>,
+	name: string,
+): T | undefined {
+	// oxlint-disable-next-line prefer-object-has-own -- Object.hasOwn requires ES2022 and core targets ES2020
+	return Object.prototype.hasOwnProperty.call(entries, name)
+		? entries[name]
+		: undefined;
+}
+
+/**
  * Finds the text of a key in the messages of one locale.
  *
  * **Example** (A text in a group)
@@ -20,19 +36,14 @@ export function findMessage(
 	key: string,
 ): string | undefined {
 	// Try the shortest group first so existing nested paths win over dotted keys.
-	const own = (name: string) =>
-		// oxlint-disable-next-line prefer-object-has-own -- Object.hasOwn requires ES2022 and core targets ES2020
-		Object.prototype.hasOwnProperty.call(messages, name)
-			? messages[name]
-			: undefined;
 	for (let dot = key.indexOf("."); dot >= 0; dot = key.indexOf(".", dot + 1)) {
-		const group = own(key.slice(0, dot));
+		const group = ownEntry(messages, key.slice(0, dot));
 		if (group && typeof group === "object" && !Array.isArray(group)) {
 			const text = findMessage(group, key.slice(dot + 1));
 			if (text !== undefined) return text;
 		}
 	}
 
-	const value = own(key);
+	const value = ownEntry(messages, key);
 	return typeof value === "string" ? value : undefined;
 }

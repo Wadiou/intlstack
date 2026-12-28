@@ -1,5 +1,6 @@
 import type { Config } from "../config/config.types.ts";
 import type { Formats } from "../formats/styles.types.ts";
+import type { Bundles, BundleTree } from "../messages/catalogs/bundles.ts";
 import type {
 	MessageGroup,
 	MessageKey,
@@ -112,14 +113,22 @@ export type Snapshot<
  * @template Locale - Locales of the app
  * @template Source - Messages of its default locale, which type the keys
  * @template AppFormats - Styles of the app, with their names
+ * @template Default - Locale used to type newly added namespaces
  */
 export type I18n<
 	Locale extends string = string,
 	Source = Messages,
 	AppFormats extends Formats = Formats,
+	Default extends Locale = Locale,
 > = {
 	/** The config of the app. */
-	readonly config: Config<Locale, Locale, AppFormats>;
+	readonly config: Config<Locale, Default, AppFormats>;
+	/** Load named catalogs for this instance. The same instance is returned with the new keys typed. */
+	readonly addBundles: <const Parts extends Bundles<Locale>>(
+		bundles: Parts,
+	) => Promise<
+		I18n<Locale, Source & BundleTree<Parts, Default>, AppFormats, Default>
+	>;
 	/**
 	 * Gives the texts in the current locale.
 	 *
