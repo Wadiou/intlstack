@@ -55,6 +55,30 @@ const { t } = await catalog.forLocale("fr");
 Each locale is downloaded once and kept. If a download fails, `forLocale` rejects with `LOAD_FAILED`, and the next call
 tries again.
 
+### Share messages between pages
+
+Give each catalog a name in `bundles`. The name becomes the first part of its keys.
+
+```ts
+const common = createCatalog({
+	config,
+	messages: { en: { save: "Save" }, fr: { save: "Enregistrer" } },
+});
+const checkout = createCatalog({
+	config,
+	messages: { en: { pay: "Pay" }, fr: () => import("./checkout/fr.json") },
+});
+const page = createCatalog({ config, bundles: { common, checkout } });
+const { t } = await page.forLocale("fr");
+
+t("common.save"); // "Enregistrer"
+t("checkout.pay"); // "Payer"
+```
+
+Reuse `common` on another page to share its downloads. The parent config chooses the fallback order and formats.
+Each bundle loads the requested language and its fallbacks in parallel. If any bundle has a loader, always await
+`forLocale`. You can also pass the page catalog to `createI18n({ catalog: page })`.
+
 ### Type-check translation arguments
 
 Use `as const` on the default messages so TypeScript can read the placeholders. Inline messages also keep their

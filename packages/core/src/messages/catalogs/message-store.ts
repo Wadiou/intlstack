@@ -14,18 +14,40 @@ export const catalogStore = Symbol("catalog");
  * ```ts
  * async function french(store: MessageStore<"en" | "fr">) {
  * 	await store.load(["fr"]);
- * 	return store.loaded().fr;
+ * 	return store.get("fr");
  * }
  * ```
  */
 export type MessageStore<Locale extends string> = {
-	/** The messages loaded so far, by locale: `{ en: { title: "Shop" } }` */
-	readonly loaded: () => LoadedMessages<Locale>;
+	/** Whether every source was included at creation, before any downloads. */
+	readonly included: boolean;
+	/** Messages already loaded for one locale, before falling back. */
+	readonly get: (locale: Locale) => Messages | undefined;
 	/** True when none of these locales has to be downloaded. */
 	readonly has: (locales: readonly Locale[]) => boolean;
 	/** Downloads those of these locales that are missing. Rejects when one fails, and keeps the others. */
-	readonly load: (locales: readonly Locale[]) => Promise<void>;
+	readonly load: (locales: readonly Locale[]) => Promise<unknown>;
 };
+
+/**
+ * Take a snapshot of a fallback chain, so later downloads cannot change an existing translator.
+ *
+ * @param store - Shared messages
+ * @param chain - The requested locale followed by its fallbacks
+ * @returns Only the messages currently available in this chain
+ */
+export function snapshot<Locale extends string>(
+	store: MessageStore<Locale>,
+	chain: readonly Locale[],
+): LoadedMessages<Locale> {
+	const loaded: Partial<Record<Locale, Messages>> = {};
+	for (const key of chain) {
+		const messages = store.get(key);
+		if (messages) loaded[key] = messages;
+	}
+
+	return loaded;
+}
 
 /**
  * Takes the messages out of a downloaded file.
@@ -74,7 +96,7 @@ function readFile(file: Messages): Messages {
  * store.has(["fr"]); // => false
  * await store.load(["fr"]);
  * store.has(["fr"]); // => true
- * store.loaded().fr; // => { title: "Boutique" }
+ * store.get("fr"); // => { title: "Boutique" }
  * ```
  *
  * @internal
@@ -87,71 +109,49 @@ export function createMessageStore<Locale extends string>(
 	sources: MessageSources<Locale>,
 ): MessageStore<Locale> {
 	// The messages included in the app: { en: { title: "Shop" } }
-	const given: Partial<Record<Locale, Messages>> = {};
+	const loaded: Partial<Record<Locale, Messages>> = {};
 
 	// The locales still to download, with their function: "fr" => () => import("./fr.json")
-	const missing = new Map<Locale, () => Promise<Messages>>();
+	const missing = new Map<Locale, () => Promise<void>>();
 
-	// Puts each source in one of the two. A locale without a source is in neither: it uses its fallback.
 	for (const locale of locales) {
 		const source: MessageSource | undefined = sources[locale];
-		if (typeof source === "function") missing.set(locale, source);
-		else if (source) given[locale] = source;
+		if (!source) continue;
+		if (typeof source !== "function") {
+			loaded[locale] = source;
+			continue;
+		}
+
+		// Share this download until it succeeds or the next call retries it.
+		let pending: Promise<void> | undefined;
+		const download = async () => {
+			try {
+				loaded[locale] = readFile(await source());
+				missing.delete(locale);
+			} catch (error) {
+				throw new IntlstackError("LOAD_FAILED", {
+					detail: locale,
+					cause: error,
+				});
+			}
+		};
+
+		missing.set(locale, () => {
+			pending ??= download().finally(() => {
+				pending = undefined;
+			});
+			return pending;
+		});
 	}
 
-	// Starts with the included messages, and grows with each download.
-	let loaded: LoadedMessages<Locale> = given;
-
-	// The downloads that have not ended yet: "fr" => its promise
-	const downloads = new Map<Locale, Promise<void>>();
-
-	// Downloads one locale, and keeps its messages.
-	const download = async (
-		locale: Locale,
-		source: () => Promise<Messages>,
-	): Promise<void> => {
-		try {
-			const messages = readFile(await source());
-
-			// A new object, so a `t` created before keeps the messages it had.
-			loaded = { ...loaded, [locale]: messages };
-
-			// `has(["fr"])` is true from now on.
-			missing.delete(locale);
-		} catch (error) {
-			// "fr" stays in `missing`, so the next call tries again.
-			throw new IntlstackError("LOAD_FAILED", { detail: locale, cause: error });
-		}
-	};
-
-	// Loads one locale, if needed.
-	const load = async (locale: Locale): Promise<void> => {
-		// Undefined when it is already loaded.
-		const source = missing.get(locale);
-		if (!source) return;
-
-		// Already being downloaded: waits for the same one.
-		const running = downloads.get(locale);
-		if (running) return running;
-
-		// Forgotten when it ends, so a failed one can be tried again. `finally` always runs after the `set` below, even when
-		// `source` throws at once.
-		const started = download(locale, source).finally(() => {
-			downloads.delete(locale);
-		});
-		downloads.set(locale, started);
-
-		return started;
-	};
-
 	return {
-		loaded: () => loaded,
+		included: missing.size === 0,
+		get: (locale) => loaded[locale],
 
 		has: (wanted) => !wanted.some((locale) => missing.has(locale)),
 
 		// All at the same time: ["fr-CA", "fr", "en"]
-		load: async (wanted) => {
-			await Promise.all(wanted.map((locale) => load(locale)));
-		},
+		load: (wanted) =>
+			Promise.all(wanted.map((locale) => missing.get(locale)?.())),
 	};
 }

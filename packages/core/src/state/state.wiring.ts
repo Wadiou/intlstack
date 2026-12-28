@@ -8,6 +8,7 @@ import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
 import {
 	catalogStore,
 	createMessageStore,
+	snapshot,
 } from "../messages/catalogs/message-store.ts";
 import type {
 	MessageSources,
@@ -88,7 +89,7 @@ export function createI18n<
 			config,
 			locale,
 			timeZone,
-			messages: messages.loaded(),
+			messages: snapshot(messages, chainOf(locale)),
 			onError,
 		});
 
