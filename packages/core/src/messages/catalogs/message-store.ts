@@ -43,13 +43,16 @@ export type MessageStore<Locale extends string> = {
  * @throws `NOT_MESSAGES` when it is not an object, such as the HTML of a 404 page
  */
 function readFile(file: Messages): Messages {
-	// Such as "<html>…", or null.
-	if (typeof file !== "object" || file === null) {
+	// Only a lone default group is a module wrapper. Its siblings belong to a raw catalog.
+	const content =
+		typeof file?.default === "object" && Object.keys(file).length === 1
+			? file.default
+			: file;
+	if (!content || typeof content !== "object" || Array.isArray(content)) {
 		throw new IntlstackError("NOT_MESSAGES");
 	}
 
-	// `import("./fr.json")` gives { default: { title: "Boutique" } }, and `fetch` gives { title: "Boutique" }.
-	return typeof file.default === "object" ? file.default : file;
+	return content;
 }
 
 /**

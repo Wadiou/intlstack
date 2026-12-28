@@ -19,17 +19,20 @@ export function findMessage(
 	messages: Messages,
 	key: string,
 ): string | undefined {
-	// Starts with all the messages.
-	let found: Messages | string | undefined = messages;
-
-	// Then goes one name deeper each time: "cart.title" => "cart", then "title"
-	for (const part of key.split(".")) {
-		// Also stops at a function, which a name such as "constructor" finds on every object.
-		if (typeof found !== "object") return undefined;
-
-		found = found[part];
+	// Try the shortest group first so existing nested paths win over dotted keys.
+	const own = (name: string) =>
+		// oxlint-disable-next-line prefer-object-has-own -- Object.hasOwn requires ES2022 and core targets ES2020
+		Object.prototype.hasOwnProperty.call(messages, name)
+			? messages[name]
+			: undefined;
+	for (let dot = key.indexOf("."); dot >= 0; dot = key.indexOf(".", dot + 1)) {
+		const group = own(key.slice(0, dot));
+		if (group && typeof group === "object" && !Array.isArray(group)) {
+			const text = findMessage(group, key.slice(dot + 1));
+			if (text !== undefined) return text;
+		}
 	}
 
-	// A group, such as "cart", is not a message.
-	return typeof found === "string" ? found : undefined;
+	const value = own(key);
+	return typeof value === "string" ? value : undefined;
 }

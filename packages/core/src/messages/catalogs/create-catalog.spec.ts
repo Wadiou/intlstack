@@ -11,6 +11,52 @@ const en = { title: "Shop", cart: "Cart" };
 const fr = { title: "Boutique" };
 
 describe(createCatalog, () => {
+	it("preserves a downloaded default group alongside other keys", async () => {
+		const source = { default: en, title: "Store" };
+		const catalog = createCatalog({
+			config,
+			messages: { en: async () => source },
+		});
+		const { t } = await catalog.forLocale("en");
+		expect(t("default.title")).toBe("Shop");
+		expect(t("title")).toBe("Store");
+	});
+
+	it("skips malformed groups while looking for a fallback", async () => {
+		const catalog = createCatalog({
+			config,
+			messages: {
+				en: { nav: { title: "Shop" } },
+				fr: async () => JSON.parse('{"nav":null,"items":["bad"]}'),
+			},
+		});
+		const { t } = await catalog.forLocale("fr");
+		expect(t.has("nav.title")).toBeTruthy();
+		expect(t("nav.title")).toBe("Shop");
+		expect(t.has("items.0")).toBeFalsy();
+	});
+
+	it("preserves bigint counts in plain and rich plurals", () => {
+		const { t } = createCatalog({
+			config,
+			messages: {
+				en: {
+					total: "{n, plural, other {#}}",
+					left: "{n, plural, offset:2 =9007199254740995 {<b>#</b>} one {one} other {many}}",
+				},
+			},
+		}).forLocale("en");
+		expect(t("total", { n: 9_007_199_254_740_993n })).toBe(
+			"9,007,199,254,740,993",
+		);
+		expect(
+			t.rich<string>("left", {
+				n: 9_007_199_254_740_995n,
+				b: (parts) => parts.join(""),
+			}),
+		).toStrictEqual(["9,007,199,254,740,993"]);
+	});
+
 	it("downloads a shared fallback once, and nothing before it is needed", async () => {
 		const french = vi.fn<() => Promise<typeof fr>>(async () => fr);
 		const catalog = createCatalog({

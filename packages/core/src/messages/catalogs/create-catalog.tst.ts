@@ -16,6 +16,14 @@ const catalog = createCatalog({
 	messages: { en: async () => ({ default: en }), fr: async () => fr },
 });
 
+it("keeps the keys of a default group with siblings", async () => {
+	const source = { default: en, title: "Store" };
+	const shop = createCatalog({ config, messages: { en: async () => source } });
+	const { t, messages } = await shop.forLocale("en");
+	expect(t).type.toBe<Translate<"default.cart.title" | "title">>();
+	expect(messages.en).type.toBe<typeof source>();
+});
+
 it("accepts only configured locales and valid sources", () => {
 	expect(catalog.forLocale).type.toBeCallableWith("en");
 	expect(catalog.forLocale).type.not.toBeCallableWith("de");

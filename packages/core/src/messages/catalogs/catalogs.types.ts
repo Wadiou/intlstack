@@ -1,5 +1,6 @@
 /**
  * The texts of one locale, in groups as deep as the app likes.
+ * When a nested path and a literal dotted key both match, the nested path wins.
  *
  * **Example** (A text on its own, and two in a group)
  *

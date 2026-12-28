@@ -137,6 +137,10 @@ describe("mistakes", () => {
 		["{n, plural, one {a}}", "missing the other case at 19"],
 		["{n, plural, many_ {a} other {b}}", 'unknown plural case "many_" at 17'],
 		["{n, plural, other {a} other {b}}", 'repeated case "other" at 27'],
+		[
+			"{n, plural, offset:9007199254740993 other {a}}",
+			"offset too large at 35",
+		],
 		["{n, plural, offset:x other {a}}", "expected a number at 19"],
 		["{n, plural, other {a}", 'expected "}" at 21'],
 		["{n, select, other {a", 'expected "}" at 20'],

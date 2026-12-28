@@ -46,6 +46,20 @@ describe(createMessageStore, () => {
 		expect(french).toHaveBeenCalledTimes(2);
 	});
 
+	it.each(["[]", '{"default":[]}', '{"default":null}'])(
+		"rejects malformed downloads of %s",
+		async (json) => {
+			const store = createMessageStore(["en"], {
+				en: async () => JSON.parse(json),
+			});
+			await expect(store.load(["en"])).rejects.toMatchObject({
+				code: "LOAD_FAILED",
+				cause: { code: "NOT_MESSAGES" },
+			});
+			expect(store.has(["en"])).toBeFalsy();
+		},
+	);
+
 	it("keeps catalogs with the same locale independent", async () => {
 		const first = createMessageStore(["en"], {
 			en: async () => ({ default: en }),

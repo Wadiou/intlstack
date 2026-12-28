@@ -32,7 +32,7 @@ export function formatLeaf(
 	node: Leaf,
 	values: Readonly<Record<string, unknown>>,
 	formats: MessageFormats,
-	count: number,
+	count: number | bigint,
 ): string {
 	switch (node.type) {
 		// "Hi "

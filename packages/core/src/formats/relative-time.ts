@@ -56,16 +56,19 @@ export type RelativeTimeStyleName = keyof typeof relativeTimeStyles;
  * @returns The rounded count and its unit
  */
 export function toRelativeTime(milliseconds: number): RelativeTime {
+	// Round the magnitude first so half units round away from zero in both directions.
+	const round = (length: number) =>
+		Math.sign(milliseconds) * Math.round(Math.abs(milliseconds) / length) + 0;
+
 	// The smallest unit whose count stays under its limit: 90 minutes => 2 hours
 	for (const [unit, length, limit] of units) {
-		// Adding 0 turns -0 into 0.
-		const count = Math.round(milliseconds / length) + 0;
+		const count = round(length);
 
 		if (Math.abs(count) < limit) return { count, unit };
 	}
 
 	// A year or more.
-	return { count: Math.round(milliseconds / (365 * day)), unit: "year" };
+	return { count: round(365 * day), unit: "year" };
 }
 
 /**
@@ -74,7 +77,7 @@ export function toRelativeTime(milliseconds: number): RelativeTime {
  * **Details**
  *
  * It says "1 day ago" and not "yesterday", because 24 hours ago can be another day than yesterday. A style of
- * the app with `numeric: "auto"` changes that. Less than a second is "now".
+ * the app with `numeric: "auto"` changes that. Less than half a second is "now".
  *
  * **Example** (In English)
  *

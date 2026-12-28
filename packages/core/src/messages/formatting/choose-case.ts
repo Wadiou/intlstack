@@ -1,4 +1,5 @@
-import type { MessageCase, MessageNode } from "../parsing/parsing.types.ts";
+import { IntlstackError } from "../../core/errors/intlstack-error.ts";
+import type { MessageNode } from "../parsing/parsing.types.ts";
 import type { MessageFormats } from "./formatting.types.ts";
 import { readNumber, readValue } from "./read-value.ts";
 
@@ -9,28 +10,7 @@ type Nodes = readonly MessageNode[];
 type Branch = Extract<MessageNode, { type: "select" | "plural" }>;
 
 /** What a branch says for some values, and the number `#` shows in it. */
-type Chosen = { readonly nodes: Nodes; readonly count: number };
-
-/**
- * Finds what the first known key says.
- *
- * @param cases - Cases of a plural or select
- * @param keys - Keys to look for, best first. `other` is always tried last
- * @returns The parts of that case
- */
-function findCase(
-	cases: readonly MessageCase[],
-	...keys: readonly string[]
-): Nodes {
-	// Such as "=3", then "few", then "other".
-	for (const key of [...keys, "other"]) {
-		const found = cases.find((option) => option.key === key);
-		if (found) return found.nodes;
-	}
-
-	// Not reached: a parsed message always has "other".
-	return [];
-}
+type Chosen = { readonly nodes: Nodes; readonly count: number | bigint };
 
 /**
  * Chooses what a plural or select says.
@@ -68,29 +48,42 @@ function findCase(
  * @param formats - Gives the category of a number
  * @param count - What `#` shows around it
  * @returns The parts of the case, and what `#` shows in it
- * @throws `MISSING_VALUE`, or `INVALID_VALUE` when a plural gets no number
+ * @throws `MISSING_VALUE`, or `INVALID_VALUE` for nonnumeric values or bigint categories outside the safe integer range
  */
 export function chooseCase(
 	node: Branch,
 	values: Readonly<Record<string, unknown>>,
 	formats: MessageFormats,
-	count: number,
+	count: number | bigint,
 ): Chosen {
-	// { who: "me" } => the case "me"
+	const find = (name: string) =>
+		node.cases.find(({ key }) => key === name)?.nodes;
+	const other = () => find("other") ?? [];
 	if (node.type === "select") {
 		const key = String(readValue(values, node.name));
-		return { nodes: findCase(node.cases, key), count };
+		return { nodes: find(key) ?? other(), count };
 	}
 
-	// 3, for "{n, plural, offset:1 …}" with { n: 3 }
 	const value = readNumber(values, node.name);
+	const shown =
+		typeof value === "bigint"
+			? value - BigInt(node.offset)
+			: value - node.offset;
+	const exact = find(`=${value}`);
+	if (exact) return { nodes: exact, count: shown };
 
-	// 2, which is 3 minus the offset. "#" shows it.
-	const shown = Number(value) - node.offset;
+	// Intl.PluralRules only accepts numbers. Never select a category from rounded digits.
+	const number = Number(shown);
+	if (typeof shown === "bigint" && !Number.isSafeInteger(number)) {
+		if (node.cases.some(({ key }) => key !== "other" && key[0] !== "=")) {
+			throw new IntlstackError("INVALID_VALUE", { detail: node.name });
+		}
 
-	// "other", which is the category of 2 in English.
-	const category = formats.plural(shown, node.ordinal);
+		return { nodes: other(), count: shown };
+	}
 
-	// The exact case "=3" comes before the category.
-	return { nodes: findCase(node.cases, `=${value}`, category), count: shown };
+	return {
+		nodes: find(formats.plural(number, node.ordinal)) ?? other(),
+		count: shown,
+	};
 }

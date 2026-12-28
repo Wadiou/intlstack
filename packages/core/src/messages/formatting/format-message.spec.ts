@@ -103,6 +103,13 @@ describe("plural", () => {
 		expect(format([plural(1)], { n: 0 })).toBe("none");
 	});
 
+	it("refuses to select a category from a rounded bigint", () => {
+		expect(() => format([plural()], { n: 9_007_199_254_740_993n })).toThrow(
+			"INVALID_VALUE",
+		);
+		expect(format([plural(1)], { n: 2n })).toBe("number(1,plain) one");
+	});
+
 	it("asks for the ordinal category", () => {
 		expect(format([plural(0, true)], { n: 22 })).toBe("number(22,plain)nd");
 	});

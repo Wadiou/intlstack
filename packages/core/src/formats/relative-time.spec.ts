@@ -10,6 +10,11 @@ const day = 24 * hour;
 describe(toRelativeTime, () => {
 	it.each([
 		[0, 0, "second"],
+		[-500, -1, "second"],
+		[500, 1, "second"],
+		[-90 * minute, -2, "hour"],
+		[90 * minute, 2, "hour"],
+		[-1.5 * 365 * day, -2, "year"],
 		[-400, 0, "second"],
 		[-59 * second, -59, "second"],
 		[-59.6 * second, -1, "minute"],
