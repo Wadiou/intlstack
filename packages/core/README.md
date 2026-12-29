@@ -190,7 +190,17 @@ await i18n.setLocale("fr");
 page.t("checkout.pay"); // "Payer"
 ```
 
-The instance keeps the added bundles for future language changes. Other instances sharing the catalog stay unchanged.
+Every future language switch waits for all bundles added to this instance, even after you leave the feature.
+If checkout belongs to just one route, compose a page catalog and create a fresh instance for that route instead.
+
+```ts
+const checkoutPage = createCatalog({ config, bundles: { common, checkout } });
+const homePage = createCatalog({ config, bundles: { common } });
+```
+
+Pass the matching catalog to `createI18n` on each visit. Switching languages on the home page then loads only
+`common`. Reusing the catalogs across visits keeps their downloaded messages available.
+
 Adding the same catalog under the same name again is a no-op. Choose names distinct from the default messages and
 other bundles, or the call rejects with `DUPLICATE_BUNDLE`. If a download fails, the call rejects with `LOAD_FAILED`
 and adds none of the requested bundles. Call it again to retry.

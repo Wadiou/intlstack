@@ -592,6 +592,45 @@ describe("adding bundles", () => {
 		expect(catalog.forLocale("fr").messages.fr).toBe(fr);
 	});
 
+	it("loads only the current page's features and shares downloads across visits", async () => {
+		const { config } = setup();
+		const loadCommon = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const loadCart = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const common = createCatalog({ config, messages: { en, fr: loadCommon } });
+		const cart = createCatalog({ config, messages: { en, fr: loadCart } });
+		const checkout = createCatalog({ config, bundles: { common, cart } });
+		const home = createI18n({
+			catalog: createCatalog({ config, bundles: { common } }),
+		});
+		await home.setLocale("fr");
+		expect(loadCart).not.toHaveBeenCalled();
+
+		const visit = createI18n({ catalog: checkout });
+		await visit.setLocale("fr");
+		const returning = createI18n({ catalog: checkout, locale: "fr" });
+		expect(returning.t("cart.hello")).toBe("Bonjour");
+		expect(loadCommon).toHaveBeenCalledOnce();
+		expect(loadCart).toHaveBeenCalledOnce();
+	});
+
+	it("keeps additions across switches without attaching them to a shared base", async () => {
+		const { config } = setup();
+		const base = createCatalog({ config, messages: { en, fr } });
+		const loadCart = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const cart = createCatalog({ config, messages: { en, fr: loadCart } });
+		const first = createI18n({ catalog: base });
+		const extended = await first.addBundles({ cart });
+		const other = createI18n({ catalog: base });
+		await other.setLocale("fr");
+		expect(loadCart).not.toHaveBeenCalled();
+
+		await first.setLocale("fr");
+		expect(extended.t("cart.hello")).toBe("Bonjour");
+		await first.setLocale("en");
+		expect(extended.t("cart.hello")).toBe("Hello");
+		expect(loadCart).toHaveBeenCalledOnce();
+	});
+
 	it("rechecks the active language after a slow addition", async () => {
 		const { config } = setup();
 		const slow = download(en);
