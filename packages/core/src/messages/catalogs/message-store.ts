@@ -125,21 +125,18 @@ export function createMessageStore<Locale extends string>(
 		// Share this download until it succeeds or the next call retries it.
 		let pending: Promise<void> | undefined;
 		const download = async () => {
-			try {
-				loaded[locale] = readFile(await source());
-				missing.delete(locale);
-			} catch (error) {
-				throw new IntlstackError("LOAD_FAILED", {
-					detail: locale,
-					cause: error,
-				});
-			}
+			loaded[locale] = readFile(await source());
+			missing.delete(locale);
+		};
+
+		// Reset after the assignment even when the source throws synchronously.
+		const retryOnFailure = (error: unknown): never => {
+			pending = undefined;
+			throw new IntlstackError("LOAD_FAILED", { detail: locale, cause: error });
 		};
 
 		missing.set(locale, () => {
-			pending ??= download().finally(() => {
-				pending = undefined;
-			});
+			pending ??= download().catch(retryOnFailure);
 			return pending;
 		});
 	}

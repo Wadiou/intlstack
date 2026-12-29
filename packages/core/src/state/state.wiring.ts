@@ -108,12 +108,12 @@ export function createI18n<
 	// Keep the visible language until the whole fallback chain has loaded.
 	const loadAndActivate = async (chain: LocaleChain<Locale>): Promise<void> => {
 		const [locale] = chain;
-		const request = changes.advance();
+		const isCurrent = changes.advance();
 		let target = chain;
 		try {
 			await messages.load(chain);
 		} catch (error) {
-			if (!changes.isCurrent(request)) return;
+			if (!isCurrent()) return;
 			config.onError(asIntlstackError(error, locale), {
 				key: undefined,
 				locale,
@@ -122,16 +122,7 @@ export function createI18n<
 		}
 
 		// The error handler can itself select another locale. Check again before publishing.
-		if (changes.isCurrent(request)) activate(target);
-	};
-
-	// Keep the translator identity stable so only pending-state consumers need to update.
-	const load = (chain: LocaleChain<Locale>): Promise<void> => {
-		pendingLoad = loadAndActivate(chain);
-
-		state.set(Object.freeze({ ...state.get(), pending: chain[0] }));
-
-		return pendingLoad;
+		if (isCurrent()) activate(target);
 	};
 
 	const app: I18n<Locale, Source, AppFormats, Default> = {
@@ -173,7 +164,12 @@ export function createI18n<
 
 			if (locale === app.pending) return pendingLoad;
 
-			if (!messages.has(chain)) return load(chain);
+			if (!messages.has(chain)) {
+				// Keep the translator stable so only pending-state consumers update.
+				pendingLoad = loadAndActivate(chain);
+				state.set(Object.freeze({ ...state.get(), pending: locale }));
+				return pendingLoad;
+			}
 
 			// Reselecting the visible locale cancels a pending switch or refreshes a failed start.
 			if (!snapshotReady || locale !== app.locale || app.pending)
@@ -188,6 +184,6 @@ export function createI18n<
 	};
 
 	// Start after constructing the instance so an immediate setLocale can join this request.
-	if (!snapshotReady) void load(activeChain);
+	if (!snapshotReady) pendingLoad = loadAndActivate(activeChain);
 	return app;
 }

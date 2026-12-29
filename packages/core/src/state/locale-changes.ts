@@ -35,19 +35,17 @@ export function createLocaleChanges<Locale extends string>(
 			revision += 1;
 			for (const wake of waiting) wake();
 			waiting.clear();
-			return revision;
+			const request = revision;
+			return () => request === revision;
 		},
-		isCurrent: (request: number) => request === revision,
 		async whenReady(store: MessageStore<Locale>, publish: () => void) {
 			// Recheck after every await. A cancelled download may never finish.
-			let chain = activeChain();
-			while (!chain || !store.has(chain)) {
+			while (true) {
+				const chain = activeChain();
+				// Publish in the same turn so another switch cannot slip between the check and the update.
+				if (chain && store.has(chain)) return publish();
 				await wait(store, chain);
-				chain = activeChain();
 			}
-
-			// A separate await here would let a switch slip in before publication.
-			publish();
 		},
 	};
 }

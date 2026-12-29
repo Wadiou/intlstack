@@ -648,6 +648,24 @@ describe("adding bundles", () => {
 		expect(page.t("cart.hello")).toBe("Hello");
 	});
 
+	it("checks namespace conflicts again when a slow batch is ready", async () => {
+		const { config } = setup();
+		const slow = download(en);
+		const app = createI18n({ config, messages: { en } });
+		const cart = createCatalog({ config, messages: { en } });
+		const delayed = createCatalog({ config, messages: { en: slow.source } });
+		const adding = app.addBundles({ account: cart, cart: delayed });
+		const page = await app.addBundles({ cart });
+		const before = page.getSnapshot();
+
+		slow.finish();
+		await expect(adding).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+		expect(page.getSnapshot()).toBe(before);
+		// A rejected batch must leave its uncontested names available to other routes.
+		const next = await page.addBundles({ account: delayed });
+		expect(next.t("cart.hello")).toBe("Hello");
+	});
+
 	it("rejects replacements for existing messages and bundles", async () => {
 		const { config } = setup();
 		const cart = createCatalog({ config, messages: { en } });

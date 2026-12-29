@@ -1,4 +1,5 @@
 import type { LoadedMessages } from "../translator/translator.types.ts";
+import type { Messages } from "./catalogs.types.ts";
 import { catalogStore, type MessageStore } from "./message-store.ts";
 
 /** Each child contributes its own locale trees under the name chosen by the parent. */
@@ -82,10 +83,12 @@ export function bundleStore<Locale extends string>(
 		has: (wanted) => stores.every((store) => store.has(wanted)),
 		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
 		get: (locale) => {
-			const groups = entries.flatMap(([name, catalog]) => {
+			const groups: [string, Messages][] = [];
+			for (const [name, catalog] of entries) {
 				const messages = catalog[catalogStore].get(locale);
-				return messages ? [[name, messages]] : [];
-			});
+				if (messages) groups.push([name, messages]);
+			}
+
 			const original = base?.get(locale);
 			if (!groups.length) return original;
 			const named = Object.fromEntries(groups);

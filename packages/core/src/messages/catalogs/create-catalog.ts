@@ -253,7 +253,6 @@ export function createCatalog<
 					locale,
 					timeZone: wantedZone,
 				});
-				const reader = { config, locale, timeZone };
 				const loaded: LoadedMessages<string> = snapshot(store, chain);
 
 				return Object.freeze({
@@ -265,7 +264,7 @@ export function createCatalog<
 						chain,
 						timeZone,
 					),
-					format: createFormatter(reader),
+					format: createFormatter({ config, locale, timeZone }),
 				});
 			};
 
