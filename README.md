@@ -1,6 +1,6 @@
 # intlstack
 
-The whole i18n stack with no other dependencies: a message **engine**, locale **routing**, and SDKs for React,
+The i18n stack includes a message **engine**, locale **routing**, and SDKs for React,
 TanStack (Router and Start), Next.js and React Router.
 
 | Package | For |

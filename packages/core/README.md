@@ -1,6 +1,6 @@
 # intlstack
 
-Translations, numbers, dates and lists for any JavaScript app. It has no dependencies.
+Translations, numbers, dates and lists for any JavaScript app. The default entry has no runtime dependencies.
 
 For React, install [`@intlstack/react`](https://www.npmjs.com/package/@intlstack/react) instead. It comes with this package.
 
@@ -242,3 +242,46 @@ import { createFormatter, createTranslator } from "intlstack";
 const t = createTranslator({ config, locale: "fr", messages });
 const format = createFormatter({ config, locale: "fr" });
 ```
+
+## Full ICU skeletons on Node.js
+
+By default, messages use the skeletons that intlstack can express with JavaScript `Intl`.
+For the full number, date and time skeleton syntax of your installed ICU4C release,
+install `koffi` and configure the optional formatter in server code.
+
+```sh
+npm install intlstack koffi@^3.5.1
+```
+
+```ts
+import { createTranslator, defineConfig } from "intlstack";
+import { icuSkeletons } from "intlstack/icu";
+
+const config = defineConfig({
+	locales: ["en"],
+	defaultLocale: "en",
+	skeletons: icuSkeletons(78),
+});
+const t = createTranslator({
+	config,
+	locale: "en",
+	timeZone: "UTC",
+	messages: {
+		en: {
+			scaled: "{n, number, ::scale/1000 group-off}",
+			quarter: "{when, date, ::yQQQQ}",
+		},
+	},
+});
+
+t("scaled", { n: 2.5 }); // "2500"
+t("quarter", { when: 0 }); // "1st quarter 1970"
+```
+
+Use the major version of the **system** ICU4C library. Node can embed a different version.
+The example loads `libicui18n.so.78`. Pass a library path as the second argument if needed.
+The library must expose versioned ICU symbols.
+
+Keep `intlstack/icu` out of browser and React Native imports. For messages rendered on both
+server and client, use skeletons supported on both sides or provide a compatible `skeletons`
+function on the client.
