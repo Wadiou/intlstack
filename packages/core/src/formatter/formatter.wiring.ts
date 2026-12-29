@@ -10,7 +10,10 @@ import { createDisplayNameFormat } from "../formats/display-name.ts";
 import { formatDuration } from "../formats/duration.ts";
 import type { StyledFormat, WithParts } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
-import { createNumberFormat } from "../formats/number.ts";
+import {
+	createNumberFormat,
+	createNumberRangeFormat,
+} from "../formats/number.ts";
 import {
 	createRelativeTimeFormat,
 	toRelativeTime,
@@ -60,10 +63,12 @@ const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
 	({ formats = {} }, locale) => {
 		// The same in every time zone, so they are made once.
 		const displayName = createDisplayNameFormat(locale, formats.displayName);
+		const numberRange = createNumberRangeFormat(locale, formats.number);
 		const list = createListFormat(locale, formats.list);
 		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
 
 		return memoize((timeZone) => ({
+			numberRange,
 			displayName,
 			list,
 			relativeTime,
@@ -133,6 +138,9 @@ export function createFormatter<AppFormats extends Formats>(
 				run: () => format(value, style, overrides),
 				fallback: () => fallback(value),
 			});
+	const numberRange = wrap("numberRange", extra.numberRange, (values) =>
+		values.join(" – "),
+	);
 	const range = wrap("dateRange", extra.dateRange, (dates) =>
 		joinRange(dates, String),
 	);
@@ -165,6 +173,8 @@ export function createFormatter<AppFormats extends Formats>(
 			}),
 		displayName: wrap("displayName", extra.displayName),
 		number: wrap("number", formats.number),
+		numberRange: (start, end, ...[style, overrides]) =>
+			numberRange([start, end], style, overrides),
 		date: wrap("date", formats.date),
 		time: wrap("time", formats.time),
 		dateRange: (start, end, ...[style, overrides]) =>

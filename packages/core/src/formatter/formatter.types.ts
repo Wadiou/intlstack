@@ -13,6 +13,7 @@ import type {
 	FormatDateRange,
 	FormatList,
 	FormatNumber,
+	FormatNumberRange,
 	FormatRelativeTime,
 } from "../formats/formats.types.ts";
 import type { ListStyleName } from "../formats/list.ts";
@@ -63,6 +64,15 @@ export type Formatter<AppFormats extends Formats = Formats> = {
 		...style: StyleArgs<
 			DisplayNameStyleName | StyleName<AppFormats["displayName"]>,
 			Intl.DisplayNamesOptions
+		>
+	) => string;
+	/** Writes both endpoints with the same presets and overrides as number. */
+	readonly numberRange: (
+		start: number | bigint,
+		end: number | bigint,
+		...style: StyleArgs<
+			NumberStyleName | StyleName<AppFormats["number"]>,
+			NumberOptions
 		>
 	) => string;
 	/** Writes a number. Without a style, it is a plain number. */
@@ -161,6 +171,7 @@ export type LocaleFormats = {
 export type ExtraFormats = {
 	readonly displayName: FormatDisplayName;
 	readonly dateRange: FormatDateRange;
+	readonly numberRange: FormatNumberRange;
 	readonly list: FormatList;
 	readonly relativeTime: FormatRelativeTime;
 };

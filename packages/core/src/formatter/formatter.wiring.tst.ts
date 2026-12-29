@@ -25,6 +25,11 @@ const format = createFormatter({
 });
 
 describe("the styles", () => {
+	it("uses number styles for ranges", () => {
+		expect<Parameters<typeof format.numberRange>[2]>().type.toBe<
+			Parameters<typeof format.number>[1]
+		>();
+	});
 	it("are the built-in ones and those of the app, for each kind", () => {
 		expect<
 			Extract<Parameters<typeof format.number>[1], string | undefined>

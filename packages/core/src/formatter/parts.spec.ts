@@ -61,3 +61,47 @@ describe(createFormatter, () => {
 		);
 	});
 });
+
+describe("numberRange", () => {
+	it("uses native ranges for prices and preserves bigint endpoints", () => {
+		const price = new Intl.NumberFormat("en", {
+			style: "currency",
+			currency: "USD",
+			maximumFractionDigits: 0,
+		});
+		expect(
+			format.numberRange(2, 10, "price", { maximumFractionDigits: 0 }),
+		).toBe(price.formatRange(2, 10));
+		const start = 9_007_199_254_740_993n;
+		expect(format.numberRange(start, start + 2n)).toBe(
+			new Intl.NumberFormat("en").formatRange(start, start + 2n),
+		);
+	});
+
+	it("formats endpoints separately with custom styles or missing native support", () => {
+		const custom = createFormatter({
+			config: defineConfig({
+				locales: ["en"],
+				defaultLocale: "en",
+				formats: { number: { bytes: (n) => `${String(n)} B` } },
+			}),
+			locale: "en",
+		});
+		expect(custom.numberRange(1, 3, "bytes")).toBe("1 B – 3 B");
+		const method = Object.getOwnPropertyDescriptor(
+			Intl.NumberFormat.prototype,
+			"formatRange",
+		);
+		try {
+			Reflect.deleteProperty(Intl.NumberFormat.prototype, "formatRange");
+			expect(format.numberRange(0.1, 0.5, "percent")).toBe("10% – 50%");
+		} finally {
+			if (method)
+				Object.defineProperty(
+					Intl.NumberFormat.prototype,
+					"formatRange",
+					method,
+				);
+		}
+	});
+});

@@ -16,6 +16,17 @@ export type WithParts<Value, Options> = StyledFormat<Value, Options> & {
 	) => readonly FormatPart[];
 };
 
+/** Endpoints for a number range. */
+export type NumberRange = readonly [
+	start: number | bigint,
+	end: number | bigint,
+];
+/** Writes a range using a number style. */
+export type FormatNumberRange = StyledFormat<
+	NumberRange,
+	Intl.NumberFormatOptions
+>;
+
 /**
  * Writes a number in one locale. `style` accepts a preset name or inline options.
  *
