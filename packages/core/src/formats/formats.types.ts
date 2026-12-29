@@ -7,6 +7,15 @@ export type StyledFormat<Value, Options> = (
 	overrides?: Partial<Options>,
 ) => string;
 
+/** A single segment returned by Intl.formatToParts. */
+export type FormatPart = { readonly type: string; readonly value: string };
+/** Number and date formats expose their underlying Intl parts. */
+export type WithParts<Value, Options> = StyledFormat<Value, Options> & {
+	readonly formatToParts: (
+		...args: Parameters<StyledFormat<Value, Options>>
+	) => readonly FormatPart[];
+};
+
 /**
  * Writes a number in one locale. `style` accepts a preset name or inline options.
  *
@@ -19,10 +28,7 @@ export type StyledFormat<Value, Options> = (
  * format(0.5, "percent"); // => "50 %"
  * ```
  */
-export type FormatNumber = StyledFormat<
-	number | bigint,
-	Intl.NumberFormatOptions
->;
+export type FormatNumber = WithParts<number | bigint, Intl.NumberFormatOptions>;
 
 /**
  * Writes a date or time in one locale. A number is milliseconds, and `style` accepts a preset name or inline options.
@@ -35,10 +41,7 @@ export type FormatNumber = StyledFormat<
  * format(Date.UTC(2026, 0, 5), "long"); // => "January 5, 2026"
  * ```
  */
-export type FormatDate = StyledFormat<
-	Date | number,
-	Intl.DateTimeFormatOptions
->;
+export type FormatDate = WithParts<Date | number, Intl.DateTimeFormatOptions>;
 
 /**
  * The first and last date of a range. A number is milliseconds.

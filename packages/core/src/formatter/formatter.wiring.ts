@@ -7,7 +7,8 @@ import {
 	joinRange,
 } from "../formats/date.ts";
 import { createDisplayNameFormat } from "../formats/display-name.ts";
-import type { StyledFormat } from "../formats/formats.types.ts";
+import { formatDuration } from "../formats/duration.ts";
+import type { StyledFormat, WithParts } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
 import {
@@ -136,7 +137,32 @@ export function createFormatter<AppFormats extends Formats>(
 		joinRange(dates, String),
 	);
 
+	const parts =
+		<Value, Options>(
+			name: string,
+			method: WithParts<Value, Options>["formatToParts"],
+		) =>
+		(value: Value, style?: string | Options, overrides?: Partial<Options>) =>
+			safe({
+				...reader,
+				name,
+				run: () => method(value, style, overrides),
+				fallback: () => [{ type: "literal", value: String(value) }],
+			});
 	return {
+		numberToParts: parts("number", formats.number.formatToParts),
+		dateToParts: parts("date", formats.date.formatToParts),
+		timeToParts: parts("time", formats.time.formatToParts),
+		duration: (value, style) =>
+			safe({
+				...reader,
+				name: "duration",
+				run: () => formatDuration(best, value, style),
+				fallback: () =>
+					Object.entries(value)
+						.map(([unit, count]) => `${String(count)} ${unit}`)
+						.join(", "),
+			}),
 		displayName: wrap("displayName", extra.displayName),
 		number: wrap("number", formats.number),
 		date: wrap("date", formats.date),

@@ -5,7 +5,9 @@ import type {
 } from "../core/intl/intl-options.types.ts";
 import type { DateStyleName } from "../formats/date.ts";
 import type { DisplayNameStyleName } from "../formats/display-name.ts";
+import type { Duration, DurationOptions } from "../formats/duration.ts";
 import type {
+	FormatPart,
 	FormatDate,
 	FormatDisplayName,
 	FormatDateRange,
@@ -44,6 +46,17 @@ type StyleArgs<Name extends string, Options> =
  * @template AppFormats - Styles of the app. Any name is allowed by default
  */
 export type Formatter<AppFormats extends Formats = Formats> = {
+	/** Locale-aware parts use the same presets and overrides as the text methods. */
+	readonly numberToParts: (
+		...args: Parameters<Formatter<AppFormats>["number"]>
+	) => readonly FormatPart[];
+	readonly dateToParts: (
+		...args: Parameters<Formatter<AppFormats>["date"]>
+	) => readonly FormatPart[];
+	readonly timeToParts: (
+		...args: Parameters<Formatter<AppFormats>["time"]>
+	) => readonly FormatPart[];
+	readonly duration: (value: Duration, options?: DurationOptions) => string;
 	/** Localizes a code. The default style is language. */
 	readonly displayName: (
 		code: string,

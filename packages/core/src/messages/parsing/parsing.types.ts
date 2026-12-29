@@ -45,9 +45,14 @@ export type MessageNode =
 	| { readonly type: "text"; readonly value: string }
 	| { readonly type: "value"; readonly name: string }
 	| {
-			readonly type: "number" | "date" | "time";
+			readonly type: "number";
 			readonly name: string;
-			readonly style?: string;
+			readonly style?: string | Intl.NumberFormatOptions;
+	  }
+	| {
+			readonly type: "date" | "time";
+			readonly name: string;
+			readonly style?: string | Intl.DateTimeFormatOptions;
 	  }
 	| {
 			readonly type: "select";

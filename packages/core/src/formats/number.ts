@@ -54,7 +54,9 @@ export function createNumberFormat(
 		build: (options) => {
 			const format = new Intl.NumberFormat(locale, options);
 
-			return (value) => format.format(value);
+			return Object.assign((value: number | bigint) => format.format(value), {
+				parts: (value: number | bigint) => format.formatToParts(value),
+			});
 		},
 	});
 }

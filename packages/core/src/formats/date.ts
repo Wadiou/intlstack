@@ -66,7 +66,9 @@ function createFormat(
 				...style,
 			});
 
-			return (value) => format.format(value);
+			return Object.assign((value: Date | number) => format.format(value), {
+				parts: (value: Date | number) => format.formatToParts(value),
+			});
 		},
 	});
 }

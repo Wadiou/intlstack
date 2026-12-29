@@ -29,6 +29,8 @@ export type { Translate } from "./messages/translator/translator.types.ts";
 export type { Currency, TimeZone } from "./core/intl/intl-names.types.ts";
 export type { Unit } from "./core/intl/intl-options.types.ts";
 export { isTimeZone } from "./formats/is-time-zone.ts";
+export type { Duration, DurationOptions } from "./formats/duration.ts";
+export type { FormatPart } from "./formats/formats.types.ts";
 export type { Formats } from "./formats/styles.types.ts";
 export type { Formatter } from "./formatter/formatter.types.ts";
 export { createFormatter } from "./formatter/formatter.wiring.ts";

@@ -1,10 +1,12 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import { memoize } from "../utils/memoize.ts";
-import type { StyledFormat } from "./formats.types.ts";
+import type { FormatPart, WithParts } from "./formats.types.ts";
 import type { StyleContext } from "./styles.types.ts";
 
 /** Writes one value as text. */
-type Format<Value> = (value: Value) => string;
+type Format<Value> = ((value: Value) => string) & {
+	readonly parts?: (value: Value) => readonly FormatPart[];
+};
 
 /** A function of the app that writes a value. */
 type StyleFunction<Value> = (value: Value, context: StyleContext) => string;
@@ -66,7 +68,7 @@ function isOptions<Options extends object, Value>(
  */
 export function createStyledFormat<Options extends object, Value>(
 	options: StyledFormatOptions<Options, Value>,
-): StyledFormat<Value, Options> {
+): WithParts<Value, Options> {
 	const { locale, unnamed, build } = options;
 
 	// A Map, so a name such as "constructor" finds nothing.
@@ -89,10 +91,26 @@ export function createStyledFormat<Options extends object, Value>(
 
 	const formatOf = memoize((name: string) => resolve(name));
 
-	return (value, style, overrides) => {
-		if (typeof style === "object") return build(style)(value);
+	const select = (style?: string | Options, overrides?: Partial<Options>) => {
+		if (typeof style === "object") return build(style);
 
 		const name = style ?? unnamed;
-		return (overrides ? resolve(name, overrides) : formatOf(name))(value);
+		return overrides ? resolve(name, overrides) : formatOf(name);
 	};
+
+	const formatToParts: WithParts<Value, Options>["formatToParts"] = (
+		value,
+		style,
+		overrides,
+	) => {
+		const format = select(style, overrides);
+		// A custom function can only supply the final text.
+		return format.parts?.(value) ?? [{ type: "literal", value: format(value) }];
+	};
+
+	return Object.assign(
+		(value: Value, style?: string | Options, overrides?: Partial<Options>) =>
+			select(style, overrides)(value),
+		{ formatToParts },
+	);
 }

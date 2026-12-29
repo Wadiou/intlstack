@@ -2,6 +2,7 @@ import type { MessageNode, ParseOptions } from "./parsing.types.ts";
 import { readApostrophe } from "./read-apostrophe.ts";
 import { readCases, readName, readOffset } from "./read-cases.ts";
 import { createReader, type Reader } from "./reader.ts";
+import { numberSkeleton, dateSkeleton } from "./skeleton.ts";
 
 /** Real messages nest two or three levels. A limit stops a broken one from overflowing the stack. */
 const maxDepth = 20;
@@ -75,6 +76,12 @@ function readArgument(reader: Reader, place: Place): MessageNode {
 		case "date":
 		case "time": {
 			const found = readStyle(reader);
+			if (found?.startsWith("::")) {
+				const skeleton = found.slice(2);
+				return type === "number"
+					? { type, name, style: numberSkeleton(skeleton) }
+					: { type, name, style: dateSkeleton(skeleton) };
+			}
 
 			return found === undefined
 				? { type, name }
