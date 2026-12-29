@@ -6,7 +6,7 @@ import {
 	defineConfig,
 	type Messages,
 } from "../../index.ts";
-import { createI18n } from "../../state/index.ts";
+import { createI18n, translateIn } from "../../state/index.ts";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = {
@@ -142,4 +142,27 @@ it("mirrors nested paths and dotted group names", () => {
 it("keeps a runtime-selected key flexible after a presence check", () => {
 	const key = Object.keys(en)[0] ?? "";
 	if (t.has(key)) expect(t(key)).type.toBe<string>();
+});
+
+it("keeps keys and arguments when scoping an existing translator", () => {
+	const cart = translateIn(t, "cart");
+	expect(cart).type.toBeCallableWith("rank", { n: 2 });
+	expect(cart).type.not.toBeCallableWith("title");
+	expect(cart).type.not.toBeCallableWith("rank");
+	expect(cart).type.not.toBeCallableWith("rank", { n: "second" });
+	expect(translateIn(t)).type.toBe<typeof t>();
+	expect(translateIn(t, "account.menu")).type.not.toBeCallableWith("label");
+	expect(translateIn<"name">(t, "dynamic")).type.not.toBeCallableWith("other");
+});
+
+it("checks scoped rich tags and still accepts runtime namespaces", () => {
+	const page = createI18n({
+		config,
+		messages: { en: { page: { terms: "Read <link>this</link>" } } },
+	});
+	const scoped = translateIn(page.t, "page");
+	expect(scoped.rich).type.not.toBeCallableWith("terms");
+	expect(scoped.rich).type.toBeCallableWith("terms", { link: () => "link" });
+	const group = String("page");
+	expect(translateIn(page.t, group)).type.toBeCallableWith("dynamic");
 });
