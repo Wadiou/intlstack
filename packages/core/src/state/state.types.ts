@@ -87,6 +87,15 @@ export type Snapshot<
 	readonly t: Translate<Key, Source>;
 };
 
+/** The same instance after the requested namespaces have loaded successfully. */
+export type WithBundles<
+	Locale extends string,
+	Source,
+	AppFormats extends Formats,
+	Default extends Locale,
+	Parts extends Bundles<Locale>,
+> = I18n<Locale, Source & BundleTree<Parts, Default>, AppFormats, Default>;
+
 /**
  * The locale of an app, its texts, and how to change it. `createI18n` makes it.
  *
@@ -126,9 +135,7 @@ export type I18n<
 	/** Load named catalogs for this instance. The same instance is returned with the new keys typed. */
 	readonly addBundles: <const Parts extends Bundles<Locale>>(
 		bundles: Parts,
-	) => Promise<
-		I18n<Locale, Source & BundleTree<Parts, Default>, AppFormats, Default>
-	>;
+	) => Promise<WithBundles<Locale, Source, AppFormats, Default, Parts>>;
 	/**
 	 * Gives the texts in the current locale.
 	 *

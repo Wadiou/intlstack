@@ -1,5 +1,4 @@
 import type { LoadedMessages } from "../translator/translator.types.ts";
-import type { LocaleTools } from "./create-catalog.ts";
 import { catalogStore, type MessageStore } from "./message-store.ts";
 
 /** Each child contributes its own locale trees under the name chosen by the parent. */
@@ -17,35 +16,51 @@ export type Bundles<Locale extends string> = Readonly<
 	Record<string, Bundle<Locale>>
 >;
 
-/** Preserve the actual message literals of every child that provides this locale. */
+/** Read the original message literals from either kind of catalog. */
+type ContentOf<Part extends Bundle<never>> = Awaited<
+	ReturnType<Part["forLocale"]>
+>["messages"];
+
+/** Only include languages actually supplied by at least one child. */
+type ProvidedLocales<Parts extends Bundles<never>> = {
+	[Name in keyof Parts]: keyof ContentOf<Parts[Name]>;
+}[keyof Parts];
+
+/** A provided group is present in the tree even when its locale is optional in a snapshot. */
+type GroupAt<Content, Locale extends string> = Locale extends keyof Content
+	? NonNullable<Content[Locale]>
+	: never;
+
+/** Omit absent groups so the parent can fall back independently for each key. */
 export type BundleTree<Parts extends Bundles<never>, Locale extends string> = {
 	readonly [
-		Name in keyof Parts as Locale extends keyof LocaleTools<
-			Parts[Name]
-		>["messages"]
+		Name in keyof Parts as Locale extends keyof ContentOf<Parts[Name]>
 			? Name
 			: never
-	]: Locale extends keyof LocaleTools<Parts[Name]>["messages"]
-		? NonNullable<LocaleTools<Parts[Name]>["messages"][Locale]>
-		: never;
+	]: GroupAt<ContentOf<Parts[Name]>, Locale>;
 };
 
-/** A single lazy child makes the composed catalog asynchronous, even after warming it. */
+/** Lazy catalogs keep their promise return type even after all downloads finish. */
+type LazyResults<Parts extends Bundles<never>> = Extract<
+	ReturnType<Parts[keyof Parts]["forLocale"]>,
+	Promise<unknown>
+>;
+
+/** The module wrapper preserves a namespace literally named `default` during source inference. */
+type BundleSource<Parts extends Bundles<never>, Tree> =
+	LazyResults<Parts> extends never
+		? Tree
+		: () => Promise<{ readonly default: Tree }>;
+
+/** Catalog sources indexed by the locales shared with the parent config. */
 export type BundleSources<
 	Locale extends string,
 	Parts extends Bundles<never>,
 > = {
-	readonly [
-		L in Locale &
-			{
-				[Name in keyof Parts]: keyof LocaleTools<Parts[Name]>["messages"];
-			}[keyof Parts]
-	]: Extract<
-		ReturnType<Parts[keyof Parts]["forLocale"]>,
-		Promise<unknown>
-	> extends never
-		? BundleTree<Parts, L>
-		: () => Promise<{ readonly default: BundleTree<Parts, L> }>;
+	readonly [L in Locale & ProvidedLocales<Parts>]: BundleSource<
+		Parts,
+		BundleTree<Parts, L>
+	>;
 };
 
 /**

@@ -2,11 +2,7 @@ import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
-import {
-	bundleStore,
-	type Bundles,
-	type BundleTree,
-} from "../messages/catalogs/bundles.ts";
+import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
 import {
 	catalogStore,
 	createMessageStore,
@@ -18,7 +14,7 @@ import type {
 import { createBundleRegistry } from "./bundles.ts";
 import { createLocaleChanges } from "./locale-changes.ts";
 import { createSnapshot } from "./snapshot.ts";
-import type { I18n, I18nOptions } from "./state.types.ts";
+import type { I18n, I18nOptions, WithBundles } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
 /**
@@ -141,12 +137,7 @@ export function createI18n<
 				messages = updated;
 				state.set(snapshotFor(app.timeZone));
 			});
-			return app as I18n<
-				Locale,
-				Source & BundleTree<Parts, Default>,
-				AppFormats,
-				Default
-			>;
+			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;
 		},
 
 		// Getters, so `i18n.locale` is always the current one.
