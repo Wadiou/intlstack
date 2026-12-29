@@ -132,7 +132,10 @@ export function createI18n<
 
 	// ---- Changing the locale ----
 
-	const changes = createLocaleChanges();
+	const changes = createLocaleChanges(() => {
+		const { locale, pending } = state.get();
+		return pending ? undefined : chainOf(locale);
+	});
 
 	// The download of the `pending` locale.
 	let loading: Promise<void> | undefined;
@@ -145,12 +148,12 @@ export function createI18n<
 
 	// Downloads a locale, then shows it.
 	const loadThenShow = async (locale: Locale): Promise<void> => {
-		const isCurrent = changes.advance();
+		const request = changes.advance();
 		let target = locale;
 		try {
 			await messages.load(chainOf(locale));
 		} catch (error) {
-			if (!isCurrent()) return;
+			if (!changes.isCurrent(request)) return;
 			config.onError(asIntlstackError(error, locale), {
 				key: undefined,
 				locale,
@@ -158,7 +161,7 @@ export function createI18n<
 			target = app.locale;
 		}
 
-		if (isCurrent()) show(target);
+		if (changes.isCurrent(request)) show(target);
 	};
 
 	// Starts a download, and keeps the old locale until it ends:
@@ -180,33 +183,25 @@ export function createI18n<
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
 			const requested = { ...parts };
 			const additions = bundleStore<Locale>(requested);
-			// A switch can start or finish during a download. Publish only for the active locale.
-			while (true) {
-				const { locale, pending } = state.get();
-				const chain = chainOf(locale);
-				if (!pending && additions.has(chain)) break;
+			await changes.whenReady(additions, () => {
+				let changed = false;
+				const existing = base.get(config.defaultLocale) ?? {};
+				for (const [name, catalog] of Object.entries(requested)) {
+					const previous = ownEntry(bundles, name);
+					if (previous === catalog) continue;
+					if (previous || ownEntry(existing, name) !== undefined) {
+						throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+					}
 
-				await changes.wait(pending ? undefined : () => additions.load(chain));
-			}
-
-			let changed = false;
-			const existing = base.get(config.defaultLocale) ?? {};
-			for (const [name, catalog] of Object.entries(requested)) {
-				const previous = ownEntry(bundles, name);
-				if (previous === catalog) continue;
-				if (previous || ownEntry(existing, name) !== undefined) {
-					throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+					changed = true;
 				}
 
-				changed = true;
-			}
-
-			if (changed) {
-				bundles = { ...bundles, ...requested };
-				messages = bundleStore(bundles, base);
-				state.set(snapshotFor(app.locale, app.timeZone));
-			}
-
+				if (changed) {
+					bundles = { ...bundles, ...requested };
+					messages = bundleStore(bundles, base);
+					state.set(snapshotFor(app.locale, app.timeZone));
+				}
+			});
 			return app as I18n<
 				Locale,
 				Source & BundleTree<Parts, Default>,
