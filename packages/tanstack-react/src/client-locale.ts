@@ -64,7 +64,11 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
 	const url = getCurrentUrl(router);
 
 	// { locale: "fr", redirect: "/fr/about?page=2" }. Also saves the locale when needed.
-	const { locale, redirect } = await routing.client.resolveUrl(url ?? "/");
+	const opened =
+		typeof window === "undefined"
+			? (url ?? "/")
+			: window.location.origin + (url ?? "/");
+	const { locale, redirect } = await routing.client.resolveUrl(opened);
 
 	// Loads the messages of "fr".
 	await i18n.setLocale(locale);
@@ -106,7 +110,16 @@ export function syncLocale(options: SetupI18nOptions): void {
 		localizeCurrentUrl(options);
 
 		// Saves "fr". Not awaited: a slow account must not delay the URL.
-		void routing.client.changeLocale(getCurrentUrl(router) ?? "/", locale);
+		const save = async () => {
+			const target = await routing.client.changeLocale(
+				getCurrentUrl(router) ?? "/",
+				locale,
+			);
+			if (locale === i18n.locale && !target.startsWith("/"))
+				window.location.replace(target);
+		};
+
+		void save();
 	});
 
 	const history: RouterHistory = router.history;

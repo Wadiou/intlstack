@@ -52,7 +52,7 @@ export function createI18nProxy<Locale extends string>(
 				headers,
 				method,
 				// `nextUrl` has no `basePath`: "/shop/about" => "/about"
-				url: nextUrl.pathname + nextUrl.search,
+				url: nextUrl.origin + nextUrl.pathname + nextUrl.search,
 			});
 
 		// 2. Where to go: another URL, or the page in the folder `app/[locale]`: "/about" => "/en/about"

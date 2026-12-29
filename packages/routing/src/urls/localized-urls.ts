@@ -13,6 +13,9 @@ type UrlSettings<Locale extends string> = {
 	readonly hasPrefix: (locale: Locale) => boolean;
 	/** Prefixes that are not the name of the locale. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
+	readonly domainLocale?:
+		| ((url: string | UrlParts) => Locale | undefined)
+		| undefined;
 	readonly pathnames?: Pathnames<Locale> | undefined;
 	readonly ignore: Paths;
 };
@@ -33,6 +36,7 @@ type UrlSettings<Locale extends string> = {
  * @internal
  */
 export type UrlParts = {
+	readonly host?: string;
 	readonly pathname: string;
 	readonly search: string;
 	readonly hash: string;
@@ -66,6 +70,7 @@ export type DelocalizedParts<Locale extends string> = {
 	readonly rest: string;
 	/** Whether the page can have a language: it is not ignored. */
 	readonly canHaveLocale: boolean;
+	readonly onDomain?: boolean;
 };
 
 /**
@@ -140,7 +145,15 @@ export function createLocalizedUrls<Locale extends string>(
 					: url.pathname + url.search + url.hash;
 			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
 			const { pathname, rest } = splitPath(whole);
-			return { pathname, rest, ...readPath(pathname) };
+			const parts = readPath(pathname);
+			const domain = settings.domainLocale?.(url);
+			return {
+				pathname,
+				rest,
+				...parts,
+				locale: domain ?? parts.locale,
+				onDomain: domain !== undefined,
+			};
 		},
 		localize: (localized, locale) => {
 			const { pathname, rest } = splitPath(localized);

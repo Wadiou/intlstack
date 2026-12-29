@@ -8,6 +8,7 @@ import { saveClientLocale } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
+import { createDomains } from "../urls/domains.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
 import { coversPath } from "../urls/paths.ts";
 import type { Routing, RoutingSettings } from "./routing.types.ts";
@@ -41,7 +42,13 @@ const appPath = /^\/(?!\/)/u;
 export function defineRouting<Locale extends string>(
 	settings: RoutingSettings<Locale>,
 ): Routing<Locale> {
-	const { config, prefix = "as-needed", overrides = [] } = settings;
+	const {
+		config,
+		prefix = settings.domains ? "never" : "as-needed",
+		overrides = [],
+	} = settings;
+	const domains =
+		settings.domains && createDomains(config.locales, settings.domains);
 	const urls = createLocalizedUrls<Locale>({
 		locales: config.locales,
 		hasPrefix: (locale) =>
@@ -49,6 +56,7 @@ export function defineRouting<Locale extends string>(
 			(prefix === "as-needed" && locale !== config.defaultLocale),
 		prefixes: settings.prefixes,
 		pathnames: settings.pathnames,
+		domainLocale: domains?.locale,
 		ignore: settings.ignore ?? [],
 	});
 	const closestLocale = createClosestLocale(config.locales);
@@ -58,7 +66,7 @@ export function defineRouting<Locale extends string>(
 		firstVisit: settings.firstVisit ?? "redirect",
 	};
 	// The language of a reader is kept in the URL or in a place. With neither, it is lost on the next page.
-	if (prefix === "never" && usual.persist.length === 0) {
+	if (!domains && prefix === "never" && usual.persist.length === 0) {
 		throw new IntlstackError("NO_PERSIST");
 	}
 
@@ -121,7 +129,8 @@ export function defineRouting<Locale extends string>(
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
 				const { path, rest } = urls.delocalize(url);
 				await saveClientLocale(config, settingsFor(path).persist, locale);
-				return urls.localize(path + rest, locale);
+				const target = urls.localize(path + rest, locale);
+				return domains ? domains.switchTo(target, locale) : target;
 			},
 		},
 	};

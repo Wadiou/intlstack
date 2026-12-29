@@ -59,3 +59,51 @@ describe("localized routes", () => {
 		}
 	});
 });
+
+describe("dedicated domains", () => {
+	const domains = { en: "example.com", fr: "https://example.fr/shop" };
+
+	it("uses the domain ahead of saved preferences and switches hosts explicitly", async () => {
+		const routing = defineRouting({
+			config,
+			pathnames,
+			domains,
+			persist: [],
+			infer: [],
+		});
+		const url = "https://EXAMPLE.fr/a-propos?q=2";
+		const result = await routing.server.resolveRequest({
+			url,
+			method: "GET",
+			headers: new Headers({ accept: "text/html" }),
+		});
+		expect(result).toMatchObject({
+			locale: "fr",
+			path: "/about?q=2",
+			redirect: undefined,
+		});
+		await expect(
+			routing.client.findLocale(new URL(url)),
+		).resolves.toMatchObject({ locale: "fr" });
+		await expect(
+			routing.client.changeLocale(`${url}#team`, "en"),
+		).resolves.toBe("https://example.com/about?q=2#team");
+		await expect(
+			routing.client.changeLocale("/about?q=2#team", "fr"),
+		).resolves.toBe("https://example.fr/shop/a-propos?q=2#team");
+		expect(
+			routing.delocalizeUrl("https://example.fr.other.test/about").locale,
+		).toBeUndefined();
+	});
+
+	it.each([
+		"https://a@b.com",
+		"https://EXAMPLE.com",
+		"file:///tmp",
+		"https://test/?bad",
+	])("rejects invalid or duplicate destination %s", (fr) => {
+		expect(() =>
+			defineRouting({ config, domains: { ...domains, fr } }),
+		).toThrow("INVALID_VALUE");
+	});
+});

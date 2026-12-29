@@ -58,7 +58,9 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 
 			// Search and hash can change while persistence is pending.
 			const { search, hash } = window.location;
-			router.replace(target + search + hash, { scroll: false });
+			const href = target + search + hash;
+			if (target.startsWith("/")) router.replace(href, { scroll: false });
+			else window.location.replace(href);
 		},
 		[pathname, router, routing],
 	);

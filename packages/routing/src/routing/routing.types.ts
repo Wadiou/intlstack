@@ -83,6 +83,8 @@ export type RoutingSettings<Locale extends string = string> = {
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>>;
 	/** Localized public paths, keyed by canonical app path. */
 	readonly pathnames?: Pathnames<Locale>;
+	/** One dedicated host per locale, optionally with protocol, port and deployment base path. */
+	readonly domains?: Readonly<Record<Locale, string>>;
 	/** Paths that never have a language, such as `["/api"]`, or a function that tells. None by default. */
 	readonly ignore?: Paths;
 	/** Where the language a reader chose is saved. The first with an answer wins. `[cookie()]` by default. */

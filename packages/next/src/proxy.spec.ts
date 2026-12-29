@@ -37,6 +37,17 @@ async function visit(
 }
 
 describe(createI18nProxy, () => {
+	it("rewrites a domain and translated pathname beneath the base path", async () => {
+		const response = await visit("/store/a-propos?x=1", {
+			basePath: "/store",
+			routing: {
+				domains: { fr: "shop.test", en: "en.shop.test" },
+				pathnames: { "/about": { fr: "/a-propos" } },
+			},
+		});
+		expect(getRewrittenUrl(response)).toBe(`${site}/store/fr/about?x=1`);
+	});
+
 	it("redirects to the URL of the saved locale, and keeps the query", async () => {
 		const response = await visit("/about?page=2", { cookie: "fr" });
 		expect(response.status).toBe(307);

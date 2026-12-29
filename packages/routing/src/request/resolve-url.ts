@@ -137,7 +137,9 @@ export async function resolveUrl<Locale extends string>(
 	const redirect = redirectFor(locale);
 	// True: "/about" does not say "en" anymore. False for "/FR/about", which only becomes "/fr/about".
 	const losesLocale =
-		redirect !== undefined && urls.delocalize(redirect).locale === undefined;
+		!url.onDomain &&
+		redirect !== undefined &&
+		urls.delocalize(redirect).locale === undefined;
 
 	// Step 3: would they still get English on "/about"? Yes, in two cases:
 	// - They already did, before the URL said so.

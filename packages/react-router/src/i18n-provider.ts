@@ -37,6 +37,11 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 		async (locale: RegisteredLocale) => {
 			// React Router removes the basename in useLocation and restores it on navigation.
 			const url = await routing.client.changeLocale(location, locale);
+			if (!url.startsWith("/")) {
+				window.location.replace(url);
+				return;
+			}
+
 			// With no prefix the URL stays the same. Read the saved locale again.
 			if (url === location.pathname + location.search + location.hash) {
 				await revalidate();

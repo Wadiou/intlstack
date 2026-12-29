@@ -35,7 +35,7 @@ export function i18nMiddleware<Locale extends string>(
 		// 1. Removes the basepath, because routing expects the locale first: "/shop/fr/about" => "/fr/about"
 		// Start writes the basepath of the app here when it builds: "/shop", or "/" by default.
 		const basepath = getBasepath(import.meta.env.TSS_ROUTER_BASEPATH ?? "/");
-		const { pathname, search } = new URL(request.url);
+		const { origin, pathname, search } = new URL(request.url);
 		// Undefined for a URL outside the app, such as "/shopping".
 		const url = removeBasepath(pathname + search, basepath);
 
@@ -51,7 +51,7 @@ export function i18nMiddleware<Locale extends string>(
 		const { cookies, locale, redirect } = await routing.server.resolveRequest({
 			headers: request.headers,
 			method: request.method,
-			url: url ?? "/",
+			url: origin + (url ?? "/"),
 		});
 
 		// 3. The URL is not the right one: "/about" => "/fr/about". `next` is not called, so the page is not rendered.
