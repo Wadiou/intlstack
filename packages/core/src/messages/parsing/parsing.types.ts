@@ -66,6 +66,12 @@ export type MessageNode =
 			readonly offset: number;
 			readonly cases: readonly MessageCase[];
 	  }
+	| {
+			readonly type: "skeleton";
+			readonly kind: "number" | "date" | "time";
+			readonly name: string;
+			readonly pattern: string;
+	  }
 	| { readonly type: "count" }
 	| {
 			readonly type: "tag";
@@ -84,6 +90,8 @@ export type MessageNode =
  * ```
  */
 export type ParseOptions = {
+	/** Keep the skeleton intact for a configured engine. */
+	readonly rawSkeletons?: boolean;
 	/** Whether `<b>…</b>` is a tag. It is plain text otherwise. */
 	readonly tags?: boolean;
 };

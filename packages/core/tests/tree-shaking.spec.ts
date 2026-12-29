@@ -24,6 +24,7 @@ describe("an app loads only what it uses", () => {
 		const code = await bundle("createTranslator, defineConfig");
 
 		expect(code).toContain("PluralRules");
+		expect(code).not.toContain("unumf_");
 		expect(code).not.toContain("ListFormat");
 		expect(code).not.toContain("RelativeTimeFormat");
 	});

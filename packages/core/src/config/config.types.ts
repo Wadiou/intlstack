@@ -54,6 +54,8 @@ export type MissingContext = ProblemContext & {
  * ```
  */
 export type Behaviour = {
+	/** Optional engine for ICU skeletons that go beyond the platform Intl options. */
+	readonly skeletons?: SkeletonFormatter | undefined;
 	/** The styles of the app for numbers, dates and times. */
 	readonly formats: Formats;
 	/** Time zone of readers who have none, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
@@ -116,3 +118,12 @@ export type Config<
 		/** The styles of the app for numbers, dates and times. */
 		readonly formats: AppFormats;
 	};
+
+/** Formats a raw ICU skeleton in the language of the selected message. */
+export type SkeletonFormatter = (
+	kind: "number" | "date" | "time",
+	pattern: string,
+	value: number | bigint,
+	locale: string,
+	timeZone: string | undefined,
+) => string;

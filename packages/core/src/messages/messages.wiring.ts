@@ -57,13 +57,24 @@ export function createMessageWriters(
 
 	// Parsing is slow, so each message is parsed once. There are two parsers: "<b>" is plain text for the first, and a
 	// tag for the second.
-	const parse = memoize((message: string) => parseMessage(message));
+	const { skeletons } = options;
+	const rawSkeletons = !!skeletons;
+	const parse = memoize((message: string) =>
+		parseMessage(message, { rawSkeletons }),
+	);
 	const parseRich = memoize((message: string) =>
-		parseMessage(message, { tags: true }),
+		parseMessage(message, { tags: true, rawSkeletons }),
 	);
 
 	return memoize((timeZone) => {
-		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
+		const messageFormats: MessageFormats = {
+			...formatsOf(timeZone),
+			plural,
+			skeleton:
+				skeletons &&
+				((kind, pattern, value) =>
+					skeletons(kind, pattern, value, locale, timeZone)),
+		};
 
 		return {
 			// Without "{" or an apostrophe, there is nothing to parse: "Shop" => "Shop"
