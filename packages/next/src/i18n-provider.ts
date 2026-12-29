@@ -1,23 +1,13 @@
 "use client";
 
-import {
-	I18nProvider as ReactI18nProvider,
-	type I18nProviderProps as ReactI18nProviderProps,
-	type RegisteredLocale,
+import type {
+	I18nProviderProps as ReactI18nProviderProps,
+	RegisteredLocale,
 } from "@intlstack/react";
+import { usePageProvider } from "@intlstack/react/adapter";
 import type { Routing } from "@intlstack/routing";
 import { usePathname, useRouter } from "next/navigation.js";
-import {
-	createContext,
-	createElement,
-	type ReactElement,
-	useMemo,
-} from "react";
-
-/** The routing of the app, for `Link`. Undefined outside the provider. */
-export const RoutingContext = /* @__PURE__ */ createContext<
-	Routing<RegisteredLocale> | undefined
->(undefined);
+import { type ReactElement, useCallback } from "react";
 
 /**
  * What `I18nProvider` needs in Next.
@@ -48,33 +38,26 @@ export type I18nProviderProps = ReactI18nProviderProps & {
  * @returns The app
  */
 export function I18nProvider(props: I18nProviderProps): ReactElement {
-	const { children, i18n, routing } = props;
+	const { routing } = props;
 	const router = useRouter();
 	// Without the `basePath`, which the router adds again: "/fr/about"
 	const pathname = usePathname();
 
-	const nextI18n = useMemo(
-		() => ({
-			...i18n,
-			setLocale: async (locale: RegisteredLocale) => {
-				const { hash, search } = window.location;
-				const url = pathname + search + hash;
+	const setLocale = useCallback(
+		async (locale: RegisteredLocale) => {
+			const { hash, search } = window.location;
+			const url = pathname + search + hash;
 
-				// Saves "fr", and gives the page in it: "/about?page=2" => "/fr/about?page=2"
-				const localizedUrl = await routing.client.changeLocale(url, locale);
+			// Saves "fr", and gives the page in it: "/about?page=2" => "/fr/about?page=2"
+			const localizedUrl = await routing.client.changeLocale(url, locale);
 
-				// With the prefix `never`, the URL is the same in every locale. The server reads the saved one again.
-				if (localizedUrl === url) router.refresh();
-				// The server sends the page with its messages. `replace`, so the back button does not return to English.
-				else router.replace(localizedUrl, { scroll: false });
-			},
-		}),
-		[i18n, pathname, router, routing],
+			// With the prefix `never`, the URL is the same in every locale. The server reads the saved one again.
+			if (localizedUrl === url) router.refresh();
+			// The server sends the page with its messages. `replace`, so the back button does not return to English.
+			else router.replace(localizedUrl, { scroll: false });
+		},
+		[pathname, router, routing],
 	);
 
-	return createElement(
-		RoutingContext.Provider,
-		{ value: routing },
-		createElement(ReactI18nProvider, { i18n: nextI18n }, children),
-	);
+	return usePageProvider(props, setLocale);
 }

@@ -4,16 +4,24 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createApp } from "../../tests/app.ts";
 import { useLocale, useTranslations } from "../index.ts";
-import { PageProvider, useLocalizeUrl } from "./adapter.ts";
+import { usePageProvider, useLocalizeUrl } from "./adapter.ts";
 
 const localizeUrl = (path: string, locale: string) => `/${locale}${path}`;
 
-describe(PageProvider, () => {
+describe(usePageProvider, () => {
 	it("routes locale requests while the original store supplies live snapshots", async () => {
 		const i18n = createApp();
 		const setLocale = vi
 			.fn<typeof i18n.setLocale>()
 			.mockResolvedValue(undefined);
+
+		function Wrapper({ children }: { readonly children: ReactNode }) {
+			return usePageProvider(
+				{ i18n, children, routing: { localizeUrl } },
+				setLocale,
+			);
+		}
+
 		const { result } = renderHook(
 			() => ({
 				controls: useLocale(),
@@ -21,15 +29,7 @@ describe(PageProvider, () => {
 				link: useLocalizeUrl()("/cart"),
 			}),
 			{
-				wrapper: ({ children }: { readonly children: ReactNode }) => (
-					<PageProvider
-						i18n={i18n}
-						setLocale={setLocale}
-						localizeUrl={localizeUrl}
-					>
-						{children}
-					</PageProvider>
-				),
+				wrapper: Wrapper,
 			},
 		);
 		await act(async () => result.current.controls.setLocale("fr"));

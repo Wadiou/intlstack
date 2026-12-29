@@ -84,12 +84,15 @@ describe("page messages", () => {
 		const page = (locale: "en" | "fr") => (
 			<I18nProvider routing={routing} i18n={createAppI18n(locale)}>
 				<Cart />
+				<Link href="/cart">Open cart</Link>
 			</I18nProvider>
 		);
 		const { rerender } = render(page("fr"));
 		expect(screen.getByRole("heading").textContent).toBe("Boutique Vide");
+		expect(href("Open cart")).toBe("/fr/cart");
 		rerender(page("en"));
 		expect(screen.getByRole("heading").textContent).toBe("Shop Empty");
+		expect(href("Open cart")).toBe("/cart");
 	});
 });
 

@@ -10,7 +10,8 @@
 		"react",
 		"next/navigation.js",
 		"@intlstack/react",
+		"@intlstack/react/adapter",
 		"@intlstack/routing"
 	],
-	"link.ts": ["react", "next/link.js", "@intlstack/react", "i18n-provider.ts"]
+	"link.ts": ["react", "next/link.js", "@intlstack/react/adapter"]
 }

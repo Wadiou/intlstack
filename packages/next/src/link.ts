@@ -1,15 +1,8 @@
 "use client";
 
-import { IntlstackError, useLocale } from "@intlstack/react";
+import { useLocalizeUrl } from "@intlstack/react/adapter";
 import NextLink from "next/link.js";
-import {
-	type ComponentProps,
-	createElement,
-	type ReactElement,
-	useContext,
-} from "react";
-
-import { RoutingContext } from "./i18n-provider.ts";
+import { type ComponentProps, createElement, type ReactElement } from "react";
 
 /**
  * The `Link` of Next, which keeps the locale of the page. It has the same props.
@@ -27,14 +20,7 @@ import { RoutingContext } from "./i18n-provider.ts";
  */
 export function Link(props: ComponentProps<typeof NextLink>): ReactElement {
 	const { href } = props;
-	const { locale } = useLocale();
-	const routing = useContext(RoutingContext);
-	if (!routing) {
-		throw new IntlstackError("NO_PROVIDER", { detail: "I18nProvider" });
-	}
-
-	// "/about" => "/fr/about". Another site or "#top" is not changed.
-	const localize = (path: string) => routing.localizeUrl(path, locale);
+	const localize = useLocalizeUrl();
 
 	// A string, or an object such as { pathname: "/about", query: { page: 2 } }.
 	const localizedHref =
