@@ -66,11 +66,16 @@ export function snapshot<Locale extends string>(
  * @throws `NOT_MESSAGES` when it is not an object, such as the HTML of a 404 page
  */
 function readFile(file: Messages): Messages {
-	// Only a lone default group is a module wrapper. Its siblings belong to a raw catalog.
-	const content =
-		typeof file?.default === "object" && Object.keys(file).length === 1
-			? file.default
-			: file;
+	// `import("./fr.json")` through a bundler gives { default: all, title: all.title }: each other key repeats one of
+	// `default`. In a catalog that has a group named "default", the other keys are its own.
+	const inner = file?.default;
+	const isModule =
+		typeof inner === "object" &&
+		Object.keys(file).every(
+			(key) =>
+				key === "default" || file[key] === (inner as Messages | null)?.[key],
+		);
+	const content = isModule ? (inner as Messages) : file;
 	if (!content || typeof content !== "object" || Array.isArray(content)) {
 		throw new IntlstackError("NOT_MESSAGES");
 	}

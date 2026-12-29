@@ -75,3 +75,16 @@ describe(createMessageStore, () => {
 		expect(snapshot(second, ["en"])).toStrictEqual({ en: { title: "Store" } });
 	});
 });
+
+describe("a JSON file imported through a bundler", () => {
+	it("is unwrapped, though each of its keys is also a named export", async () => {
+		const content = { title: "Boutique", cart: { add: "Ajouter" } };
+		const store = createMessageStore<"fr">(["fr"], {
+			fr: async () => ({ default: content, ...content }),
+		});
+
+		await store.load(["fr"]);
+
+		expect(snapshot(store, ["fr"])).toStrictEqual({ fr: content });
+	});
+});
