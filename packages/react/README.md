@@ -84,3 +84,20 @@ function UseMyZone() {
 ```
 
 **Early version.** The API still changes between `0.x` versions.
+
+## React Native and Expo Go
+
+Use the same `I18nProvider` and hooks inside native components. The
+[Expo SDK 58 example](https://github.com/Wadiou/intlstack/tree/main/examples/react-native)
+reads the initial language and time zone from `expo-localization`.
+
+Load polyfills **before** importing the module that creates your i18n instance.
+The example's [polyfills.ts](https://github.com/Wadiou/intlstack/blob/main/examples/react-native/polyfills.ts)
+loads FormatJS and English and French data for plurals, lists and relative times.
+Include data for each language your app uses. Skip the list and relative time imports
+if you do not use those formatters.
+
+From the repository root, run `pnpm example:react-native` and open the QR code in Expo Go for SDK 58.
+Tap the language button. The item count, fruit list, price range and update time should
+switch together. On devices without `Intl.NumberFormat.prototype.formatRange`, intlstack
+formats the two prices separately and joins them with a dash.
