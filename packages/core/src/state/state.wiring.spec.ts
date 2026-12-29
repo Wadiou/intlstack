@@ -180,6 +180,49 @@ describe("quick changes", () => {
 		});
 	});
 
+	it("keeps a newer choice made synchronously inside a loader", async () => {
+		const { config } = setup();
+		const app = createI18n({
+			config,
+			messages: {
+				en,
+				fr: async () => {
+					await app.setLocale("de");
+					return fr;
+				},
+				de,
+			},
+		});
+		await app.setLocale("fr");
+		expect(app.locale).toBe("de");
+		expect(app.pending).toBeUndefined();
+		expect(app.t("hello")).toBe("Hallo");
+	});
+
+	it("keeps request metadata private while changing the time zone", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const app = createI18n({ config, messages: { en, fr: french.source } });
+		const switching = app.setLocale("fr");
+		app.setTimeZone("Europe/Paris");
+		const pending = app.getSnapshot();
+		expect(Object.keys(pending).sort()).toStrictEqual([
+			"locale",
+			"pending",
+			"t",
+			"timeZone",
+		]);
+		expect(Object.isFrozen(pending)).toBeTruthy();
+		french.finish();
+		await switching;
+		expect(pending.pending).toBe("fr");
+		expect(app.getSnapshot()).toMatchObject({
+			locale: "fr",
+			pending: undefined,
+			timeZone: "Europe/Paris",
+		});
+	});
+
 	it("share a download that is still on its way", async () => {
 		const { config } = setup();
 		const french = download(fr);

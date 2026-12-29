@@ -10,7 +10,6 @@ import type { MessageStore } from "../messages/catalogs/message-store.ts";
 export function createLocaleChanges<Locale extends string>(
 	activeChain: () => readonly Locale[] | undefined,
 ) {
-	let revision = 0;
 	const waiting = new Set<(value?: unknown) => void>();
 
 	// Subscribe before calling the loader because it can trigger another switch.
@@ -31,12 +30,9 @@ export function createLocaleChanges<Locale extends string>(
 		});
 
 	return {
-		advance() {
-			revision += 1;
+		wake() {
 			for (const wake of waiting) wake();
 			waiting.clear();
-			const request = revision;
-			return () => request === revision;
 		},
 		async whenReady(store: MessageStore<Locale>, publish: () => void) {
 			// Recheck after every await. A cancelled download may never finish.

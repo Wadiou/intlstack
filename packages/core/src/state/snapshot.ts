@@ -8,6 +8,12 @@ import {
 import { translatorFor } from "../messages/messages.wiring.ts";
 import type { Snapshot } from "./state.types.ts";
 
+/** Keep a pending language and the promise shared by its callers together. */
+export type LocaleRequest<Locale extends string> = {
+	readonly locale: Locale;
+	readonly done: Promise<void>;
+};
+
 /**
  * Capture the messages available now so a later download cannot change a saved translator.
  *
@@ -15,20 +21,23 @@ import type { Snapshot } from "./state.types.ts";
  * @param store - Messages visible to this instance
  * @param chain - The active locale and its ordered fallbacks
  * @param timeZone - Validated reader time zone
- * @param pending - Locale being downloaded, if any
- * @returns The immutable value read by subscribers
+ * @param request - The language switch in progress, if any
+ * @returns The public snapshot and the private state that produced it
  */
 export function createSnapshot<Locale extends string, Source>(
 	config: Config<Locale>,
 	store: MessageStore<Locale>,
 	chain: LocaleChain<Locale>,
 	timeZone: string | undefined,
-	pending?: Locale,
-): Snapshot<Locale, MessageKey<Source>, Source> {
+	request?: LocaleRequest<Locale>,
+) {
 	const [locale] = chain;
+
+	// Other readers can warm the shared store later. Readiness belongs to this particular view.
+	const ready = store.has(chain);
 	// During initial loading a missing text can still arrive. Report other errors immediately.
 	const onError: Behaviour["onError"] | undefined =
-		pending && !store.has(chain)
+		request && !ready
 			? (error, context) => {
 					if (error.code !== "MISSING_MESSAGE") config.onError(error, context);
 				}
@@ -38,5 +47,11 @@ export function createSnapshot<Locale extends string, Source>(
 		chain,
 		timeZone,
 	);
-	return Object.freeze({ locale, timeZone, pending, t });
+	const view: Snapshot<Locale, MessageKey<Source>, Source> = Object.freeze({
+		locale,
+		timeZone,
+		pending: request?.locale,
+		t,
+	});
+	return { chain, ready, view, request };
 }
