@@ -280,6 +280,25 @@ describe("a failed download", () => {
 		expect(onError).toHaveBeenCalledOnce();
 	});
 
+	it("keeps a new locale chosen inside the error handler", async () => {
+		const { config, onError } = setup();
+		const app = createI18n({
+			config,
+			messages: { en, de, fr: () => Promise.reject(new Error("offline")) },
+		});
+		const slow = download(de);
+		const cart = createCatalog({ config, messages: { en, de: slow.source } });
+		await app.addBundles({ cart });
+		onError.mockImplementationOnce(() => {
+			void app.setLocale("de");
+		});
+		await app.setLocale("fr");
+		expect(app.pending).toBe("de");
+		slow.finish();
+		await app.setLocale("de");
+		expect(app.locale).toBe("de");
+	});
+
 	it("is not reported when the reader already chose another language", async () => {
 		const { config, onError } = setup();
 		const french = download(fr);
@@ -550,6 +569,22 @@ describe("adding bundles", () => {
 		const page = await adding;
 		expect(page.locale).toBe("fr");
 		expect(page.t("cart.hello")).toBe("Bonjour");
+	});
+
+	it("keeps the latest time zone and other additions during a bundle download", async () => {
+		const { config } = setup();
+		const slow = download(en);
+		const cart = createCatalog({ config, messages: { en: slow.source } });
+		const account = createCatalog({ config, messages: { en } });
+		const app = createI18n({ config, messages: { en } });
+		const adding = app.addBundles({ cart });
+		app.setTimeZone("Europe/Paris");
+		const page = await app.addBundles({ account });
+		slow.finish();
+		await adding;
+		expect(page.timeZone).toBe("Europe/Paris");
+		expect(page.t("account.hello")).toBe("Hello");
+		expect(page.locale).toBe("en");
 	});
 
 	it("does not wait for a cancelled language switch", async () => {

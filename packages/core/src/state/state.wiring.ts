@@ -21,6 +21,7 @@ import type {
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
+import { createLocaleChanges } from "./locale-changes.ts";
 import type { I18n, I18nOptions, Snapshot } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
@@ -88,20 +89,6 @@ export function createI18n<
 	// False when a locale of the chain still has to be downloaded.
 	const isLoaded = (locale: Locale) => messages.has(chainOf(locale));
 
-	// Creates `t` for a locale and a time zone, with the messages loaded so far.
-	const translate = (
-		locale: Locale,
-		timeZone: string | undefined,
-		onError?: Behaviour["onError"],
-	) =>
-		translatorFor<Locale, Key>({
-			config,
-			locale,
-			timeZone,
-			messages: snapshot(messages, chainOf(locale)),
-			onError,
-		});
-
 	// ---- The first locale ----
 
 	// Until it is loaded, a missing message is only late, so it is not reported. Other errors are.
@@ -115,72 +102,63 @@ export function createI18n<
 	// "asia/tokyo" => "Asia/Tokyo". Without one, or with a wrong one, the one of the config.
 	const zoneOf = (locale: Locale, timeZone: string | undefined) =>
 		readerTimeZone(config, { locale, timeZone });
-	const firstZone = zoneOf(first, options.timeZone);
 
 	// The current state: { locale: "en", pending: undefined, timeZone: "Asia/Tokyo", t }
 	let ready = isLoaded(first);
-	const state = createStore<
-		Snapshot<Locale, Key, SourceFrom<Default, Sources>>
-	>(
+	const snapshotFor = (
+		locale: Locale,
+		timeZone: string | undefined,
+		pending?: Locale,
+	): Snapshot<Locale, Key, SourceFrom<Default, Sources>> =>
 		Object.freeze({
-			locale: first,
-			pending: undefined,
-			timeZone: firstZone,
-			t: translate(first, firstZone, ready ? undefined : ignoreMissing),
-		}),
+			locale,
+			timeZone,
+			pending,
+			t: translatorFor<Locale, Key>({
+				config,
+				locale,
+				timeZone,
+				messages: snapshot(messages, chainOf(locale)),
+				onError: !ready && pending ? ignoreMissing : undefined,
+			}),
+		});
+	const state = createStore(
+		snapshotFor(
+			first,
+			zoneOf(first, options.timeZone),
+			ready ? undefined : first,
+		),
 	);
 
 	// ---- Changing the locale ----
 
-	// Goes up with each change, so a download knows when a newer change replaced it.
-	let changes = 0;
+	const changes = createLocaleChanges();
 
 	// The download of the `pending` locale.
 	let loading: Promise<void> | undefined;
 
-	// Shows a loaded locale: { locale: "en", pending: "fr" } => { locale: "fr", pending: undefined }
 	const show = (locale: Locale) => {
-		// Another reader can complete a failed initial download without changing this snapshot.
 		ready = isLoaded(locale);
-		changes += 1;
-
-		const { timeZone } = state.get();
-		state.set(
-			Object.freeze({
-				locale,
-				pending: undefined,
-				timeZone,
-				t: translate(locale, timeZone),
-			}),
-		);
+		changes.advance();
+		state.set(snapshotFor(locale, app.timeZone));
 	};
 
 	// Downloads a locale, then shows it.
 	const loadThenShow = async (locale: Locale): Promise<void> => {
-		// Remembers which change this is, such as 1.
-		changes += 1;
-		const change = changes;
-
-		// Downloads the locale and its fallbacks. An error is kept for later.
-		let error: IntlstackError | undefined;
+		const isCurrent = changes.advance();
+		let target = locale;
 		try {
 			await messages.load(chainOf(locale));
-		} catch (error_) {
-			error = asIntlstackError(error_, locale);
+		} catch (error) {
+			if (!isCurrent()) return;
+			config.onError(asIntlstackError(error, locale), {
+				key: undefined,
+				locale,
+			});
+			target = app.locale;
 		}
 
-		// `changes` is now 2: another locale was chosen during the download. This one is dropped, with its error.
-		if (change !== changes) return;
-
-		// It worked: "fr" is shown.
-		if (error === undefined) {
-			show(locale);
-			return;
-		}
-
-		// It failed: the error is reported, and "en" stays. Showing it again clears `pending`.
-		config.onError(error, { key: undefined, locale });
-		show(state.get().locale);
+		if (isCurrent()) show(target);
 	};
 
 	// Starts a download, and keeps the old locale until it ends:
@@ -192,9 +170,6 @@ export function createI18n<
 
 		return loading;
 	};
-
-	// The first locale can need a download too.
-	if (!ready) void load(first);
 
 	// ---- What the app uses ----
 
@@ -211,26 +186,7 @@ export function createI18n<
 				const chain = chainOf(locale);
 				if (!pending && additions.has(chain)) break;
 
-				// A cancelled switch or an obsolete download may never settle.
-				// Wake up on a state change as well and recheck the current chain.
-				// oxlint-disable-next-line promise/avoid-new -- bridge the store subscription to the download
-				await new Promise<void>((resolve, reject) => {
-					const finish = () => {
-						stop();
-						resolve();
-					};
-
-					const stop = state.subscribe(finish);
-					if (!pending) {
-						additions
-							.load(chain)
-							.then(finish)
-							.catch((error: unknown) => {
-								stop();
-								reject(error);
-							});
-					}
-				});
+				await changes.wait(pending ? undefined : () => additions.load(chain));
 			}
 
 			let changed = false;
@@ -248,7 +204,7 @@ export function createI18n<
 			if (changed) {
 				bundles = { ...bundles, ...requested };
 				messages = bundleStore(bundles, base);
-				show(state.get().locale);
+				state.set(snapshotFor(app.locale, app.timeZone));
 			}
 
 			return app as I18n<
@@ -280,33 +236,24 @@ export function createI18n<
 		setLocale: async (requested) => {
 			// "fr-BE" => "fr"
 			const locale = closest(requested);
-			const { locale: current, pending } = state.get();
 
 			// Already being downloaded: waits for that download.
-			if (locale === pending) return loading;
+			if (locale === app.pending) return loading;
 
 			// Not loaded yet: downloads it.
 			if (!isLoaded(locale)) return load(locale);
 
 			// Loaded: shows it. When it is the current one, this only cancels the download of another.
-			if (!ready || locale !== current || pending !== undefined) show(locale);
+			if (!ready || locale !== app.locale || app.pending) show(locale);
 		},
 
 		setTimeZone: (requested) => {
-			const current = state.get();
-			const timeZone = zoneOf(current.locale, requested);
-			if (timeZone === current.timeZone) return;
-
-			// The same locale, with `t` for the new zone. A download on its way goes on.
-			const onError = ready ? undefined : ignoreMissing;
-			state.set(
-				Object.freeze({
-					...current,
-					timeZone,
-					t: translate(current.locale, timeZone, onError),
-				}),
-			);
+			const { locale, timeZone, pending } = state.get();
+			const next = zoneOf(locale, requested);
+			if (next !== timeZone) state.set(snapshotFor(locale, next, pending));
 		},
 	};
+	// The first locale can need a download too.
+	if (!ready) void load(first);
 	return app;
 }
