@@ -10,6 +10,7 @@ import type {
 import type { ResolvedRequest } from "../request/resolve-request.ts";
 import type { ResolvedUrl } from "../request/resolve-url.ts";
 import type { UrlParts } from "../urls/localized-urls.ts";
+import type { Pathnames } from "../urls/pathnames.ts";
 import type { Paths } from "../urls/paths.ts";
 
 /**
@@ -80,6 +81,8 @@ export type RoutingSettings<Locale extends string = string> = {
 	readonly prefix?: PrefixMode;
 	/** Prefixes that are not the name of the locale, such as `{ ar: "arabic" }` for `/arabic/about`. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>>;
+	/** Localized public paths, keyed by canonical app path. */
+	readonly pathnames?: Pathnames<Locale>;
 	/** Paths that never have a language, such as `["/api"]`, or a function that tells. None by default. */
 	readonly ignore?: Paths;
 	/** Where the language a reader chose is saved. The first with an answer wins. `[cookie()]` by default. */

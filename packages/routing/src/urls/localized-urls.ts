@@ -1,3 +1,4 @@
+import { createPathnames, type Pathnames } from "./pathnames.ts";
 import { coversPath, type Paths } from "./paths.ts";
 import { createPrefixes } from "./prefixes.ts";
 import { splitPath } from "./split-path.ts";
@@ -12,6 +13,7 @@ type UrlSettings<Locale extends string> = {
 	readonly hasPrefix: (locale: Locale) => boolean;
 	/** Prefixes that are not the name of the locale. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
+	readonly pathnames?: Pathnames<Locale> | undefined;
 	readonly ignore: Paths;
 };
 
@@ -111,6 +113,9 @@ export function createLocalizedUrls<Locale extends string>(
 	settings: UrlSettings<Locale>,
 ): LocalizedUrls<Locale> {
 	const prefixes = createPrefixes(settings.locales, settings.prefixes);
+	const names =
+		settings.pathnames &&
+		createPathnames(settings.pathnames, settings.locales, prefixes);
 	const isIgnored = (path: string) => coversPath(settings.ignore, path);
 
 	// Reads "/fr/about" as { locale: "fr", path: "/about", canHaveLocale: true }.
@@ -122,7 +127,8 @@ export function createLocalizedUrls<Locale extends string>(
 		// Without the "/fr" in front: "/fr/about" becomes "/about", and "/fr" becomes "/".
 		const path =
 			locale === undefined ? whole : whole.slice(first.length + 1) || "/";
-		return { locale, path, canHaveLocale: !isIgnored(path) };
+		const canonical = names && !isIgnored(path) ? names.canonical(path) : path;
+		return { locale, path: canonical, canHaveLocale: !isIgnored(canonical) };
 	};
 
 	return {
@@ -141,9 +147,11 @@ export function createLocalizedUrls<Locale extends string>(
 			// A language that is already there is taken out first: "/en/about" becomes "/about".
 			const { path, canHaveLocale } = readPath(pathname);
 			// No prefix to add: the path is ignored, or the language has none, such as the default one.
-			if (!canHaveLocale || !settings.hasPrefix(locale)) return path + rest;
+			if (!canHaveLocale) return path + rest;
+			const visible = names?.localize(path, locale) ?? path;
+			if (!settings.hasPrefix(locale)) return visible + rest;
 			// "/about" becomes "/fr/about". The home page "/" becomes "/fr", and not "/fr/".
-			return `/${prefixes.of(locale)}${path === "/" ? "" : path}${rest}`;
+			return `/${prefixes.of(locale)}${visible === "/" ? "" : visible}${rest}`;
 		},
 	};
 }
