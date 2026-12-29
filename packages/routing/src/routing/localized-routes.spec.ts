@@ -63,15 +63,26 @@ describe("localized routes", () => {
 describe("dedicated domains", () => {
 	const domains = { en: "example.com", fr: "https://example.fr/shop" };
 
-	it("uses the domain ahead of saved preferences and switches hosts explicitly", async () => {
-		const routing = defineRouting({
-			config,
-			pathnames,
-			domains,
-			persist: [],
-			infer: [],
+	const routing = defineRouting({
+		config,
+		pathnames,
+		domains,
+		persist: [],
+		infer: [],
+	});
+	const url = "https://EXAMPLE.fr/shop/a-propos?q=2";
+
+	it("keeps the deployment path on redirects and removes it for matching", async () => {
+		expect(routing.delocalizeUrl(new URL(url))).toStrictEqual({
+			locale: "fr",
+			path: "/about?q=2",
 		});
-		const url = "https://EXAMPLE.fr/a-propos?q=2";
+		await expect(
+			routing.client.resolveUrl("https://example.fr/shop/about"),
+		).resolves.toMatchObject({ redirect: "/shop/a-propos" });
+	});
+
+	it("uses the domain ahead of saved preferences and switches hosts explicitly", async () => {
 		const result = await routing.server.resolveRequest({
 			url,
 			method: "GET",

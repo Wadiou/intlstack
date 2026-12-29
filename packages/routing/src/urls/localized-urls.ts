@@ -13,8 +13,8 @@ type UrlSettings<Locale extends string> = {
 	readonly hasPrefix: (locale: Locale) => boolean;
 	/** Prefixes that are not the name of the locale. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
-	readonly domainLocale?:
-		| ((url: string | UrlParts) => Locale | undefined)
+	readonly domain?:
+		| ((url: string | UrlParts) => { locale: Locale; base: string } | undefined)
 		| undefined;
 	readonly pathnames?: Pathnames<Locale> | undefined;
 	readonly ignore: Paths;
@@ -70,7 +70,7 @@ export type DelocalizedParts<Locale extends string> = {
 	readonly rest: string;
 	/** Whether the page can have a language: it is not ignored. */
 	readonly canHaveLocale: boolean;
-	readonly onDomain?: boolean;
+	readonly domainBase?: string | undefined;
 };
 
 /**
@@ -144,15 +144,24 @@ export function createLocalizedUrls<Locale extends string>(
 					? url.replace(origin, "")
 					: url.pathname + url.search + url.hash;
 			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
-			const { pathname, rest } = splitPath(whole);
+			const { pathname: full, rest } = splitPath(whole);
+			const domain = settings.domain?.(url);
+			// Frameworks can already have removed the deployment path.
+			let domainBase = domain?.base;
+			if (
+				domainBase &&
+				full !== domainBase &&
+				!full.startsWith(`${domainBase}/`)
+			)
+				domainBase = "";
+			const pathname = domainBase ? full.slice(domainBase.length) || "/" : full;
 			const parts = readPath(pathname);
-			const domain = settings.domainLocale?.(url);
 			return {
 				pathname,
 				rest,
 				...parts,
-				locale: domain ?? parts.locale,
-				onDomain: domain !== undefined,
+				locale: domain?.locale ?? parts.locale,
+				domainBase,
 			};
 		},
 		localize: (localized, locale) => {

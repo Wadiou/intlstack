@@ -56,7 +56,7 @@ export function defineRouting<Locale extends string>(
 			(prefix === "as-needed" && locale !== config.defaultLocale),
 		prefixes: settings.prefixes,
 		pathnames: settings.pathnames,
-		domainLocale: domains?.locale,
+		domain: domains?.lookup,
 		ignore: settings.ignore ?? [],
 	});
 	const closestLocale = createClosestLocale(config.locales);

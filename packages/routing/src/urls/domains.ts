@@ -12,7 +12,7 @@ export function createDomains<Locale extends string>(
 	locales: readonly Locale[],
 	domains: Readonly<Record<Locale, string>>,
 ) {
-	const hosts = new Map<string, Locale>();
+	const hosts = new Map<string, { locale: Locale; base: string }>();
 	const destinations = new Map<Locale, URL>();
 	for (const locale of locales) {
 		const value = domains[locale];
@@ -34,12 +34,12 @@ export function createDomains<Locale extends string>(
 			hosts.has(url.host)
 		)
 			throw new IntlstackError("INVALID_VALUE", { detail: value });
-		hosts.set(url.host, locale);
+		hosts.set(url.host, { locale, base: url.pathname.replace(/\/$/u, "") });
 		destinations.set(locale, url);
 	}
 
 	return {
-		locale: (input: string | UrlParts) => {
+		lookup: (input: string | UrlParts) => {
 			if (typeof input !== "string")
 				return hosts.get(input.host?.toLowerCase() ?? "");
 			if (input.startsWith("/")) return;
