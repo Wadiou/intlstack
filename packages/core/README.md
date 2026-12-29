@@ -221,6 +221,19 @@ On a server, the machine's time zone is not the reader's. Pass the one you know,
 
 ## Advanced: one tool at a time
 
+If you already have a translator, use `translateIn` to work inside a group. It reuses the messages and locale of `t`.
+
+```ts
+import { translateIn } from "intlstack/state";
+
+// For messages like { cart: { items: "{count} items" } }
+const cart = translateIn(t, "cart");
+cart("items", { count: 3 }); // Same as t("cart.items", { count: 3 })
+```
+
+With literal messages and a known group, TypeScript checks the keys, arguments and rich text tags inside that group.
+For a group name only known at runtime, use `cart.has(key)` to check a key before translating it.
+
 `createTranslator` gives only `t`, and `createFormatter` gives only `format`. Use them when you need just one of the two.
 
 ```ts

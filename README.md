@@ -14,6 +14,20 @@ TanStack (Router and Start), Next.js and React Router.
 
 A framework package includes what it needs, so install only the one of your framework.
 
+## Which API should I use?
+
+| Task | Start here |
+| --- | --- |
+| Render a request, email or job in one language | Create a catalog once with `createCatalog`. Call `catalog.forLocale(locale)` for each render to get `t` and `format`. |
+| Keep the active language in a running app | Create an instance with `createI18n({ catalog })` and switch with `i18n.setLocale(locale)`. |
+| Translate inside a React component | Call `useTranslations()` or `useTranslations("cart")`. Use `useFormatter()` for numbers and dates. |
+| Change language from a React component | Call `setLocale` from `useLocale()`. The framework adapter handles navigation. |
+| Build a custom router integration | `routing.client.changeLocale(url, locale)` saves the preference through configured storage and returns the URL. Your router handles navigation. |
+
+In plain JavaScript, import `createCatalog` from `intlstack` and `createI18n` from `intlstack/state`.
+In React, import the hooks and provider from the same framework package so they share the same routing behavior.
+TanStack installs the provider during router setup.
+
 > **Status: early.** The packages are on npm, and the API still changes between `0.x` versions. There is no command
 > line tool yet: finding missing translations is planned.
 
