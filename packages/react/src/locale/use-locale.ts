@@ -1,28 +1,10 @@
 "use client";
 
-import type { RegisteredLocale } from "intlstack/state";
-
-import { LocaleContext, useI18n } from "../provider/i18n-context.ts";
-
-/**
- * The language of the app, and how to change it.
- *
- * **Example** (A text next to the button of a language)
- *
- * ```ts
- * function status({ locale, pending }: LocaleControls): string {
- * 	return pending === undefined ? `In ${locale}` : `Loading ${pending}`;
- * }
- * ```
- */
-export type LocaleControls = {
-	/** The current language. */
-	readonly locale: RegisteredLocale;
-	/** The language that is being downloaded, or undefined. */
-	readonly pending: RegisteredLocale | undefined;
-	/** Changes the language, and downloads it first when needed. It never fails: a problem goes to `onError`. */
-	readonly setLocale: (locale: RegisteredLocale) => Promise<void>;
-};
+import {
+	type LocaleControls,
+	LocaleContext,
+	useI18n,
+} from "../provider/i18n-context.ts";
 
 /**
  * Gives the current language, and the function that changes it.

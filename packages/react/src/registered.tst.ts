@@ -16,6 +16,9 @@ describe("the registered app", () => {
 	});
 
 	it("types the languages and the styles", () => {
+		expect(useLocale().pending).type.toBe<"en" | "fr" | undefined>();
+		expect(useLocale().setLocale).type.toBeCallableWith("fr");
+		expect(useLocale().setLocale).type.not.toBeCallableWith("de");
 		expect(useLocale().locale).type.toBe<"en" | "fr">();
 		expect(useFormatter().number).type.toBeCallableWith(5, "money");
 		expect(useFormatter().number).type.not.toBeCallableWith(5, "mony");
