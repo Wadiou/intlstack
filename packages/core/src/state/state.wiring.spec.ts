@@ -159,6 +159,19 @@ describe("downloading a language", () => {
 });
 
 describe("quick changes", () => {
+	it("skips downloads for a request cancelled before its loader starts", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const cart = createCatalog({ config, messages: { en, fr: source } });
+		const app = createI18n({ config, messages: { en, fr } });
+		await app.addBundles({ cart });
+		const cancelled = app.setLocale("fr");
+		await app.setLocale("en");
+		await cancelled;
+		expect(source).not.toHaveBeenCalled();
+		expect(app.pending).toBeUndefined();
+	});
+
 	it("end in the last language, even when an older one arrives later", async () => {
 		const { config } = setup();
 		const french = download(fr);
@@ -350,6 +363,8 @@ describe("a failed download", () => {
 			messages: { en, fr: french.source, de },
 		});
 		const first = i18n.setLocale("fr");
+		// Let the French loader start so this exercises an in-flight failure.
+		await Promise.resolve();
 		await i18n.setLocale("de");
 		french.fail();
 		await first;
@@ -695,6 +710,23 @@ describe("adding bundles", () => {
 		expect(page.t("cart.hello")).toBe("Hello");
 		slow.fail();
 		await expect(app.setLocale("en")).resolves.toBeUndefined();
+	});
+
+	it("publishes one snapshot when two routes add the same lazy bundle", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<typeof en>>(async () => en);
+		const cart = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ config, messages: { en } });
+		const listener = vi.fn<() => void>();
+		app.subscribe(listener);
+		const [one, two] = await Promise.all([
+			app.addBundles({ cart }),
+			app.addBundles({ cart }),
+		]);
+		expect(source).toHaveBeenCalledOnce();
+		expect(listener).toHaveBeenCalledOnce();
+		expect(one).toBe(two);
+		expect(one.t("cart.hello")).toBe("Hello");
 	});
 
 	it("keeps concurrent additions made during a locale switch", async () => {

@@ -97,6 +97,7 @@ export function createI18n<
 		// Publish the request before invoking a loader that might trigger another switch.
 		const complete = async () => {
 			await Promise.resolve();
+			if (state.get().request !== request) return;
 			let target = chain;
 			try {
 				await state.get().messages.load(chain);
