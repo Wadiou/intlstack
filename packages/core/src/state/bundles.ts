@@ -22,12 +22,12 @@ export function registerBundles<Locale extends string>(
 	base: MessageStore<Locale>,
 	defaultLocale: Locale,
 	registered: Bundles<Locale>,
-	requested: Bundles<Locale>,
+	requested: readonly [string, Bundles<Locale>[string]][],
 ): BundleRegistry<Locale> | undefined {
 	// Check at publication time. Another route may have claimed a name during loading.
 	const root = base.get(defaultLocale) ?? {};
 	let changed = false;
-	for (const [name, catalog] of Object.entries(requested)) {
+	for (const [name, catalog] of requested) {
 		const previous = ownEntry(registered, name);
 		if (previous === catalog) continue;
 		if (previous || ownEntry(root, name) !== undefined) {
@@ -39,6 +39,6 @@ export function registerBundles<Locale extends string>(
 
 	// Revisiting the same route should preserve the current translator and its subscribers.
 	if (!changed) return;
-	const bundles = { ...registered, ...requested };
+	const bundles = { ...registered, ...Object.fromEntries(requested) };
 	return { bundles, messages: bundleStore(bundles, base) };
 }

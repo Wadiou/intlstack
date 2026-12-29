@@ -2,7 +2,7 @@ import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
-import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
+import type { Bundles } from "../messages/catalogs/bundles.ts";
 import {
 	catalogStore,
 	createMessageStore,
@@ -130,8 +130,8 @@ export function createI18n<
 		config,
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
 			// Capture the names now so the same catalogs are loaded and registered.
-			const requested = { ...parts };
-			const additions = bundleStore<Locale>(requested);
+			const requested = Object.entries(parts);
+			const additions = requested.map(([, catalog]) => catalog[catalogStore]);
 			await changes.whenReady(additions, () => {
 				const { bundles, chain } = state.get();
 				const updated = registerBundles<Locale>(

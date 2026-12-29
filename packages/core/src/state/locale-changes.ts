@@ -14,15 +14,14 @@ export function createLocaleChanges<Locale extends string>(
 
 	// Subscribe before calling the loader because it can trigger another switch.
 	const wait = (
-		store: MessageStore<Locale>,
+		stores: readonly MessageStore<Locale>[],
 		chain: readonly Locale[] | undefined,
 	) =>
 		// oxlint-disable-next-line promise/avoid-new -- either a switch or the download can end this wait
 		new Promise<unknown>((resolve, reject) => {
 			waiting.add(resolve);
 			if (chain) {
-				store
-					.load(chain)
+				Promise.all(stores.map((store) => store.load(chain)))
 					.finally(() => waiting.delete(resolve))
 					.then(resolve)
 					.catch(reject);
@@ -34,13 +33,17 @@ export function createLocaleChanges<Locale extends string>(
 			for (const wake of waiting) wake();
 			waiting.clear();
 		},
-		async whenReady(store: MessageStore<Locale>, publish: () => void) {
+		async whenReady(
+			stores: readonly MessageStore<Locale>[],
+			publish: () => void,
+		) {
 			// Recheck after every await. A cancelled download may never finish.
 			while (true) {
 				const chain = activeChain();
 				// Publish in the same turn so another switch cannot slip between the check and the update.
-				if (chain && store.has(chain)) return publish();
-				await wait(store, chain);
+				if (chain && stores.every((store) => store.has(chain)))
+					return publish();
+				await wait(stores, chain);
 			}
 		},
 	};
