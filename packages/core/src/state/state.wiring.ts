@@ -2,7 +2,7 @@ import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
-import type { Bundles } from "../messages/catalogs/bundles.ts";
+import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
 import {
 	catalogStore,
 	createMessageStore,
@@ -11,7 +11,7 @@ import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { registerBundles } from "./bundles.ts";
+import { missingBundles } from "./bundles.ts";
 import { createLocaleChanges } from "./locale-changes.ts";
 import {
 	createSnapshot,
@@ -131,17 +131,26 @@ export function createI18n<
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
 			// Capture the names now so the same catalogs are loaded and registered.
 			const requested = Object.entries(parts);
-			const additions = requested.map(([, catalog]) => catalog[catalogStore]);
-			await changes.whenReady(additions, () => {
-				const { bundles, chain } = state.get();
-				const updated = registerBundles<Locale>(
+			const missing = () =>
+				missingBundles<Locale>(
+					state.get().bundles,
+					requested,
 					base,
 					config.defaultLocale,
-					bundles,
-					requested,
 				);
-				if (!updated) return;
-				state.set(snapshotFor({ ...updated, chain }, app.timeZone));
+			await changes.whenReady(missing, () => {
+				const current = state.get();
+				const bundles = {
+					...current.bundles,
+					...Object.fromEntries(requested),
+				};
+				const messages = bundleStore<Locale>(bundles, base);
+				state.set(
+					snapshotFor(
+						{ bundles, messages, chain: current.chain },
+						app.timeZone,
+					),
+				);
 			});
 			// Only the returned reference exposes the newly available keys to TypeScript.
 			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;

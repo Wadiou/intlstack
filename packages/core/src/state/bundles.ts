@@ -1,7 +1,10 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
+import type { Bundles } from "../messages/catalogs/bundles.ts";
 import { ownEntry } from "../messages/catalogs/find-message.ts";
-import type { MessageStore } from "../messages/catalogs/message-store.ts";
+import {
+	catalogStore,
+	type MessageStore,
+} from "../messages/catalogs/message-store.ts";
 
 /** A store and the names used to build it always change together. */
 export type BundleRegistry<Locale extends string> = {
@@ -10,23 +13,23 @@ export type BundleRegistry<Locale extends string> = {
 };
 
 /**
- * Prepare an instance's next registry without mutating the current one or the shared base.
+ * Check the entire batch before starting any loaders. Another route can claim a name
+ * while this one downloads, so the same check also runs before publication.
  *
- * @param base - Store used by the instance before any additions
+ * @param registered - Names visible on the instance
+ * @param requested - Catalogs captured at the start of the call
+ * @param base - Original shared messages
  * @param defaultLocale - Language defining the root keys
- * @param registered - Names visible at publication time
- * @param requested - Names captured before loading started
- * @returns The complete replacement, or undefined for a repeat registration
+ * @returns Only stores for namespaces that are still missing
  */
-export function registerBundles<Locale extends string>(
-	base: MessageStore<Locale>,
-	defaultLocale: Locale,
+export function missingBundles<Locale extends string>(
 	registered: Bundles<Locale>,
 	requested: readonly [string, Bundles<Locale>[string]][],
-): BundleRegistry<Locale> | undefined {
-	// Check at publication time. Another route may have claimed a name during loading.
+	base: MessageStore<Locale>,
+	defaultLocale: Locale,
+): MessageStore<Locale>[] {
 	const root = base.get(defaultLocale) ?? {};
-	let changed = false;
+	const missing: MessageStore<Locale>[] = [];
 	for (const [name, catalog] of requested) {
 		const previous = ownEntry(registered, name);
 		if (previous === catalog) continue;
@@ -34,11 +37,8 @@ export function registerBundles<Locale extends string>(
 			throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
 		}
 
-		changed = true;
+		missing.push(catalog[catalogStore]);
 	}
 
-	// Revisiting the same route should preserve the current translator and its subscribers.
-	if (!changed) return;
-	const bundles = { ...registered, ...Object.fromEntries(requested) };
-	return { bundles, messages: bundleStore(bundles, base) };
+	return missing;
 }

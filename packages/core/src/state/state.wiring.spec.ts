@@ -748,6 +748,32 @@ describe("adding bundles", () => {
 		expect(next.t("cart.hello")).toBe("Hello");
 	});
 
+	it("rejects a known conflict before starting any downloads in the batch", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<typeof en>>(async () => en);
+		const cart = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ config, messages: { en } });
+		await expect(app.addBundles({ cart, hello: cart })).rejects.toMatchObject({
+			code: "DUPLICATE_BUNDLE",
+		});
+		expect(source).not.toHaveBeenCalled();
+	});
+
+	it("does not block repeat registration on an unrelated switch", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const app = createI18n({ config, messages: { en, fr: slow.source } });
+		const cart = createCatalog({ config, messages: { en } });
+		await app.addBundles({ cart });
+		const switching = app.setLocale("fr");
+		const before = app.getSnapshot();
+		await app.addBundles({ cart });
+		expect(app.getSnapshot()).toBe(before);
+		slow.finish();
+		await switching;
+		expect(app.locale).toBe("fr");
+	});
+
 	it("rejects replacements for existing messages and bundles", async () => {
 		const { config } = setup();
 		const cart = createCatalog({ config, messages: { en } });

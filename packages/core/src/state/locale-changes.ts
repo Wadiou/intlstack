@@ -34,11 +34,13 @@ export function createLocaleChanges<Locale extends string>(
 			waiting.clear();
 		},
 		async whenReady(
-			stores: readonly MessageStore<Locale>[],
+			missing: () => readonly MessageStore<Locale>[],
 			publish: () => void,
 		) {
 			// Recheck after every await. A cancelled download may never finish.
 			while (true) {
+				const stores = missing();
+				if (!stores.length) return;
 				const chain = activeChain();
 				// Publish in the same turn so another switch cannot slip between the check and the update.
 				if (chain && stores.every((store) => store.has(chain)))
