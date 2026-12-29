@@ -18,7 +18,7 @@ import type { I18n, I18nOptions, WithBundles } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
 /**
- * Creates the language state of an app: what the language is, and how to change it.
+ * Create an instance that tracks the current language, messages and time zone.
  *
  * **Details**
  *
@@ -61,7 +61,7 @@ export function createI18n<
 	type Source = SourceFrom<Default, Sources>;
 	const config = options.config ?? options.catalog.config;
 
-	// The messages of each locale: those already here, and how to download the others.
+	// Downloads belong to the catalog. Each instance owns its additional namespaces.
 	const base = options.config
 		? createMessageStore<Locale>(config.locales, options.messages)
 		: options.catalog[catalogStore];
@@ -69,34 +69,44 @@ export function createI18n<
 	let messages = base;
 	const register = createBundleRegistry<Locale>(base, config.defaultLocale);
 
-	let active = fallbackChain<Locale>(
+	let activeChain = fallbackChain<Locale>(
 		config,
 		options.locale ?? config.defaultLocale,
 	);
-	let ready = messages.has(active);
-	const zoneOf = (timeZone: string | undefined) =>
-		readerTimeZone(config, { locale: active[0], timeZone });
+	// A shared download can finish elsewhere while this snapshot still shows fallback text.
+	let snapshotReady = messages.has(activeChain);
+	const resolveZone = (timeZone: string | undefined) =>
+		readerTimeZone(config, { locale: activeChain[0], timeZone });
 	const snapshotFor = (timeZone: string | undefined, pending?: Locale) =>
-		createSnapshot<Locale, Source>(config, messages, active, timeZone, pending);
+		createSnapshot<Locale, Source>(
+			config,
+			messages,
+			activeChain,
+			timeZone,
+			pending,
+		);
 	const state = createStore(
-		snapshotFor(zoneOf(options.timeZone), ready ? undefined : active[0]),
+		snapshotFor(
+			resolveZone(options.timeZone),
+			snapshotReady ? undefined : activeChain[0],
+		),
 	);
 	const changes = createLocaleChanges(() =>
-		state.get().pending ? undefined : active,
+		state.get().pending ? undefined : activeChain,
 	);
 
-	// The download of the `pending` locale.
-	let loading: Promise<void> | undefined;
+	// Repeated requests for the pending locale must await the same switch.
+	let pendingLoad: Promise<void> | undefined;
 
-	const show = (chain: LocaleChain<Locale>) => {
-		active = chain;
-		ready = messages.has(active);
+	const activate = (chain: LocaleChain<Locale>) => {
+		activeChain = chain;
+		snapshotReady = messages.has(activeChain);
 		changes.advance();
 		state.set(snapshotFor(app.timeZone));
 	};
 
-	// Downloads a locale, then shows it.
-	const loadThenShow = async (chain: LocaleChain<Locale>): Promise<void> => {
+	// Keep the visible language until the whole fallback chain has loaded.
+	const loadAndActivate = async (chain: LocaleChain<Locale>): Promise<void> => {
 		const [locale] = chain;
 		const request = changes.advance();
 		let target = chain;
@@ -108,27 +118,26 @@ export function createI18n<
 				key: undefined,
 				locale,
 			});
-			target = active;
+			target = activeChain;
 		}
 
-		if (changes.isCurrent(request)) show(target);
+		// The error handler can itself select another locale. Check again before publishing.
+		if (changes.isCurrent(request)) activate(target);
 	};
 
-	// Starts a download, and keeps the old locale until it ends:
-	// { locale: "en", pending: undefined } => { locale: "en", pending: "fr" }
+	// Keep the translator identity stable so only pending-state consumers need to update.
 	const load = (chain: LocaleChain<Locale>): Promise<void> => {
-		loading = loadThenShow(chain);
+		pendingLoad = loadAndActivate(chain);
 
 		state.set(Object.freeze({ ...state.get(), pending: chain[0] }));
 
-		return loading;
+		return pendingLoad;
 	};
-
-	// ---- What the app uses ----
 
 	const app: I18n<Locale, Source, AppFormats, Default> = {
 		config,
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
+			// Capture the names now so the same catalogs are loaded and registered.
 			const requested = { ...parts };
 			const additions = bundleStore<Locale>(requested);
 			await changes.whenReady(additions, () => {
@@ -137,10 +146,10 @@ export function createI18n<
 				messages = updated;
 				state.set(snapshotFor(app.timeZone));
 			});
+			// Only the returned reference exposes the newly available keys to TypeScript.
 			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;
 		},
 
-		// Getters, so `i18n.locale` is always the current one.
 		get t() {
 			return state.get().t;
 		},
@@ -154,32 +163,31 @@ export function createI18n<
 			return state.get().timeZone;
 		},
 
-		// For adapters, such as React.
 		getSnapshot: state.get,
 		subscribe: state.subscribe,
 
 		setLocale: async (requested) => {
-			// "fr-BE" => "fr"
+			// Resolve regional variants before comparing requests for the same language.
 			const chain = fallbackChain<Locale>(config, requested);
 			const [locale] = chain;
 
-			// Already being downloaded: waits for that download.
-			if (locale === app.pending) return loading;
+			if (locale === app.pending) return pendingLoad;
 
-			// Not loaded yet: downloads it.
 			if (!messages.has(chain)) return load(chain);
 
-			// Loaded: shows it. When it is the current one, this only cancels the download of another.
-			if (!ready || locale !== app.locale || app.pending) show(chain);
+			// Reselecting the visible locale cancels a pending switch or refreshes a failed start.
+			if (!snapshotReady || locale !== app.locale || app.pending)
+				activate(chain);
 		},
 
 		setTimeZone: (requested) => {
 			const { timeZone, pending } = state.get();
-			const next = zoneOf(requested);
+			const next = resolveZone(requested);
 			if (next !== timeZone) state.set(snapshotFor(next, pending));
 		},
 	};
-	// The first locale can need a download too.
-	if (!ready) void load(active);
+
+	// Start after constructing the instance so an immediate setLocale can join this request.
+	if (!snapshotReady) void load(activeChain);
 	return app;
 }

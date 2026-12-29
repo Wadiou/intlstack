@@ -100,7 +100,7 @@ const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
  * ```
  *
  * @internal
- * @param options - Config, locale and time zone of the reader, loaded messages, and a group to look in
+ * @param options - Config, locale, loaded messages and optional namespace
  * @param chain - Reuse the fallback order used to load the messages
  * @param timeZone - Validated time zone of this reader
  * @returns The translate function
@@ -113,11 +113,10 @@ export function translatorFor<Locale extends string, Key extends string>(
 	const { config, locale, messages, namespace } = options;
 	return createTranslate<Locale, Key>({
 		locale,
-		// ["fr-CA", "fr", "en"]
 		chain,
 		messages,
 		namespace,
-		// A message found in "en" is written with the plurals of "en", not those of "fr".
+		// A fallback message follows the plural rules of the language it was written in.
 		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
 		onError: options.onError ?? config.onError,
 		onMissing: config.onMissing,

@@ -101,8 +101,7 @@ export type WithBundles<
  *
  * **Details**
  *
- * An app needs `t`, `locale`, `pending` and `setLocale`. The other two are for adapters, which connect a framework to
- * it: they have the shape that `useSyncExternalStore` of React expects.
+ * Adapters use `getSnapshot` and `subscribe` to follow changes through React’s `useSyncExternalStore`.
  *
  * **Example** (Changing the locale, and an adapter that listens)
  *
@@ -132,7 +131,11 @@ export type I18n<
 > = {
 	/** The config of the app. */
 	readonly config: Config<Locale, Default, AppFormats>;
-	/** Load named catalogs for this instance. The same instance is returned with the new keys typed. */
+	/**
+	 * Load all requested namespaces before making any visible. The returned instance has the new keys typed.
+	 * Adding the same catalog twice is safe. A name conflict rejects with `DUPLICATE_BUNDLE` and a failed
+	 * download rejects with `LOAD_FAILED`. Both leave the previously registered namespaces intact.
+	 */
 	readonly addBundles: <const Parts extends Bundles<Locale>>(
 		bundles: Parts,
 	) => Promise<WithBundles<Locale, Source, AppFormats, Default, Parts>>;
