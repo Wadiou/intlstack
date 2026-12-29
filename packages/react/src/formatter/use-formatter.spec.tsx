@@ -27,4 +27,33 @@ describe(useFormatter, () => {
 		);
 		expect(result.current.number(5, "money")).toMatch(/^5,00\s€$/u);
 	});
+
+	it("updates ranges and parts when the provider changes language", async () => {
+		const i18n = createApp();
+		const { result } = renderHook(() => useFormatter(), {
+			wrapper: ({ children }) => (
+				<I18nProvider i18n={i18n}>{children}</I18nProvider>
+			),
+		});
+		const items = ["A", "B"];
+		const read = () => {
+			const format = result.current;
+			return {
+				range: format.numberRange(3, 5, "money"),
+				list: format.listToParts(items),
+				relative: format.relativeTimeToParts(0, 120_000),
+			};
+		};
+
+		const english = read();
+		await act(async () => i18n.setLocale("fr"));
+		const french = read();
+		expect(french.range).not.toBe(english.range);
+		expect(french.list).toStrictEqual(
+			new Intl.ListFormat("fr").formatToParts(items),
+		);
+		expect(french.relative).toStrictEqual(
+			new Intl.RelativeTimeFormat("fr").formatToParts(-2, "minute"),
+		);
+	});
 });
