@@ -212,3 +212,77 @@ describe("tags, when they are asked for", () => {
 		expect(() => parseTags(message)).toThrow(`INVALID_MESSAGE: ${detail}`);
 	});
 });
+
+describe("ICU skeletons", () => {
+	it("reads a skeleton inside a case without consuming the enclosing braces", () => {
+		const parsed = parseMessage(
+			"{n, plural, other {{n, number, :: currency/EUR .00## group-off }}}",
+		);
+		expect(parsed).toMatchObject([
+			{
+				cases: [
+					{
+						nodes: [
+							{
+								type: "number",
+								style: {
+									style: "currency",
+									currency: "EUR",
+									minimumFractionDigits: 2,
+									maximumFractionDigits: 4,
+									useGrouping: false,
+								},
+							},
+						],
+					},
+				],
+			},
+		]);
+	});
+
+	it("keeps field widths and the requested hour cycle", () => {
+		expect(
+			parseMessage("{d, date, ::EEEE yyyyMMdd}{d, time, ::hhmmss}"),
+		).toStrictEqual([
+			{
+				type: "date",
+				name: "d",
+				style: {
+					weekday: "long",
+					year: "numeric",
+					month: "2-digit",
+					day: "2-digit",
+				},
+			},
+			{
+				type: "time",
+				name: "d",
+				style: {
+					hour: "2-digit",
+					hourCycle: "h12",
+					minute: "2-digit",
+					second: "2-digit",
+				},
+			},
+		]);
+	});
+
+	it.each([
+		"number, ::",
+		"number, ::currency/USD percent",
+		"number, ::.0 precision-integer",
+		"number, ::.0#0",
+		"number, ::currency/USDX",
+		"number, ::constructor",
+		"date, ::MMMMMM",
+		"date, ::ddddd",
+		"date, ::MM L",
+		"time, ::HHhh",
+		"time, ::mm mm",
+		"time, ::xyz",
+	])("rejects %s with a message position", (style) => {
+		expect(() => parseMessage(`Price {x, ${style}}`)).toThrow(
+			/INVALID_MESSAGE: .* at \d+/u,
+		);
+	});
+});
