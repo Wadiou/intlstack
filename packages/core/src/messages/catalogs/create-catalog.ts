@@ -260,7 +260,11 @@ export function createCatalog<
 					locale,
 					timeZone,
 					messages: loaded as Content,
-					t: translatorFor<Locale, Key>({ ...reader, messages: loaded }),
+					t: translatorFor<Locale, Key>(
+						{ config, locale, messages: loaded },
+						chain,
+						timeZone,
+					),
 					format: createFormatter(reader),
 				});
 			};

@@ -94,27 +94,27 @@ const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
  * ```ts
  * const config = defineConfig({ locales: ["en"], defaultLocale: "en" });
  * const messages = { en: { title: "Shop" } };
- * const t = translatorFor<"en", "title">({ config, locale: "en", messages });
+ * const t = translatorFor<"en", "title">({ config, locale: "en", messages }, ["en"], undefined);
  *
  * t("title"); // => "Shop"
  * ```
  *
  * @internal
  * @param options - Config, locale and time zone of the reader, loaded messages, and a group to look in
+ * @param chain - Reuse the fallback order used to load the messages
+ * @param timeZone - Validated time zone of this reader
  * @returns The translate function
  */
 export function translatorFor<Locale extends string, Key extends string>(
 	options: UntypedOptions<Locale>,
+	chain: readonly Locale[],
+	timeZone: string | undefined,
 ): Translate<Key> {
 	const { config, locale, messages, namespace } = options;
-
-	// The one of the reader, or the one of the config.
-	const timeZone = readerTimeZone(config, options);
-
 	return createTranslate<Locale, Key>({
 		locale,
 		// ["fr-CA", "fr", "en"]
-		chain: fallbackChain(config, locale),
+		chain,
 		messages,
 		namespace,
 		// A message found in "en" is written with the plurals of "en", not those of "fr".
@@ -161,5 +161,10 @@ export function createTranslator<
 	MessageKey<MessagesIn<DefaultMessages<Default, Loaded>, Group>>,
 	MessagesIn<DefaultMessages<Default, Loaded>, Group>
 > {
-	return translatorFor(options);
+	const { config, locale } = options;
+	return translatorFor(
+		options,
+		fallbackChain(config, locale),
+		readerTimeZone(config, options),
+	);
 }

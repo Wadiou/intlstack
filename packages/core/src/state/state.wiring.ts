@@ -1,27 +1,24 @@
-import type { Behaviour } from "../config/config.types.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
-import { fallbackChain } from "../locales/fallback-chain.ts";
+import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
 import {
 	bundleStore,
 	type Bundles,
 	type BundleTree,
 } from "../messages/catalogs/bundles.ts";
-import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
 import {
 	catalogStore,
 	createMessageStore,
-	snapshot,
 } from "../messages/catalogs/message-store.ts";
 import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { translatorFor } from "../messages/messages.wiring.ts";
 import { createBundleRegistry } from "./bundles.ts";
 import { createLocaleChanges } from "./locale-changes.ts";
-import type { I18n, I18nOptions, Snapshot } from "./state.types.ts";
+import { createSnapshot } from "./snapshot.ts";
+import type { I18n, I18nOptions } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
 /**
@@ -64,8 +61,8 @@ export function createI18n<
 >(
 	options: I18nOptions<Locale, Default, Sources, AppFormats>,
 ): I18n<Locale, SourceFrom<Default, Sources>, AppFormats, Default> {
-	/** The keys of the app. */
-	type Key = MessageKey<SourceFrom<Default, Sources>>;
+	/** Default messages before adding further namespaces. */
+	type Source = SourceFrom<Default, Sources>;
 	const config = options.config ?? options.catalog.config;
 
 	// The messages of each locale: those already here, and how to download the others.
@@ -76,88 +73,46 @@ export function createI18n<
 	let messages = base;
 	const register = createBundleRegistry<Locale>(base, config.defaultLocale);
 
-	// ---- Helpers ----
-
-	// The locale, then those it falls back to: "fr-CA" => ["fr-CA", "fr", "en"]
-	const chainOf = (locale: string) => fallbackChain<Locale>(config, locale);
-
-	// The closest locale that the app has: "fr-BE" => "fr"
-	const closest = (locale: string) =>
-		chainOf(locale)[0] ?? config.defaultLocale;
-
-	// False when a locale of the chain still has to be downloaded.
-	const isLoaded = (locale: Locale) => messages.has(chainOf(locale));
-
-	// ---- The first locale ----
-
-	// Until it is loaded, a missing message is only late, so it is not reported. Other errors are.
-	const ignoreMissing: Behaviour["onError"] = (error, context) => {
-		if (error.code !== "MISSING_MESSAGE") config.onError(error, context);
-	};
-
-	// "en", or the one given in the options.
-	const first = closest(options.locale ?? config.defaultLocale);
-
-	// "asia/tokyo" => "Asia/Tokyo". Without one, or with a wrong one, the one of the config.
-	const zoneOf = (locale: Locale, timeZone: string | undefined) =>
-		readerTimeZone(config, { locale, timeZone });
-
-	// The current state: { locale: "en", pending: undefined, timeZone: "Asia/Tokyo", t }
-	let ready = isLoaded(first);
-	const snapshotFor = (
-		locale: Locale,
-		timeZone: string | undefined,
-		pending?: Locale,
-	): Snapshot<Locale, Key, SourceFrom<Default, Sources>> =>
-		Object.freeze({
-			locale,
-			timeZone,
-			pending,
-			t: translatorFor<Locale, Key>({
-				config,
-				locale,
-				timeZone,
-				messages: snapshot(messages, chainOf(locale)),
-				onError: !ready && pending ? ignoreMissing : undefined,
-			}),
-		});
-	const state = createStore(
-		snapshotFor(
-			first,
-			zoneOf(first, options.timeZone),
-			ready ? undefined : first,
-		),
+	let active = fallbackChain<Locale>(
+		config,
+		options.locale ?? config.defaultLocale,
 	);
-
-	// ---- Changing the locale ----
-
-	const changes = createLocaleChanges(() => {
-		const { locale, pending } = state.get();
-		return pending ? undefined : chainOf(locale);
-	});
+	let ready = messages.has(active);
+	const zoneOf = (timeZone: string | undefined) =>
+		readerTimeZone(config, { locale: active[0], timeZone });
+	const snapshotFor = (timeZone: string | undefined, pending?: Locale) =>
+		createSnapshot<Locale, Source>(config, messages, active, timeZone, pending);
+	const state = createStore(
+		snapshotFor(zoneOf(options.timeZone), ready ? undefined : active[0]),
+	);
+	const changes = createLocaleChanges(() =>
+		state.get().pending ? undefined : active,
+	);
 
 	// The download of the `pending` locale.
 	let loading: Promise<void> | undefined;
 
-	const show = (locale: Locale) => {
-		ready = isLoaded(locale);
+	const show = (chain: LocaleChain<Locale>) => {
+		active = chain;
+		ready = messages.has(active);
 		changes.advance();
-		state.set(snapshotFor(locale, app.timeZone));
+		state.set(snapshotFor(app.timeZone));
 	};
 
 	// Downloads a locale, then shows it.
-	const loadThenShow = async (locale: Locale): Promise<void> => {
+	const loadThenShow = async (chain: LocaleChain<Locale>): Promise<void> => {
+		const [locale] = chain;
 		const request = changes.advance();
-		let target = locale;
+		let target = chain;
 		try {
-			await messages.load(chainOf(locale));
+			await messages.load(chain);
 		} catch (error) {
 			if (!changes.isCurrent(request)) return;
 			config.onError(asIntlstackError(error, locale), {
 				key: undefined,
 				locale,
 			});
-			target = app.locale;
+			target = active;
 		}
 
 		if (changes.isCurrent(request)) show(target);
@@ -165,18 +120,16 @@ export function createI18n<
 
 	// Starts a download, and keeps the old locale until it ends:
 	// { locale: "en", pending: undefined } => { locale: "en", pending: "fr" }
-	const load = (locale: Locale): Promise<void> => {
-		loading = loadThenShow(locale);
+	const load = (chain: LocaleChain<Locale>): Promise<void> => {
+		loading = loadThenShow(chain);
 
-		state.set(Object.freeze({ ...state.get(), pending: locale }));
+		state.set(Object.freeze({ ...state.get(), pending: chain[0] }));
 
 		return loading;
 	};
 
 	// ---- What the app uses ----
 
-	/** Default messages before adding further namespaces. */
-	type Source = SourceFrom<Default, Sources>;
 	const app: I18n<Locale, Source, AppFormats, Default> = {
 		config,
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
@@ -186,7 +139,7 @@ export function createI18n<
 				const updated = register(requested);
 				if (!updated) return;
 				messages = updated;
-				state.set(snapshotFor(app.locale, app.timeZone));
+				state.set(snapshotFor(app.timeZone));
 			});
 			return app as I18n<
 				Locale,
@@ -216,25 +169,26 @@ export function createI18n<
 
 		setLocale: async (requested) => {
 			// "fr-BE" => "fr"
-			const locale = closest(requested);
+			const chain = fallbackChain<Locale>(config, requested);
+			const [locale] = chain;
 
 			// Already being downloaded: waits for that download.
 			if (locale === app.pending) return loading;
 
 			// Not loaded yet: downloads it.
-			if (!isLoaded(locale)) return load(locale);
+			if (!messages.has(chain)) return load(chain);
 
 			// Loaded: shows it. When it is the current one, this only cancels the download of another.
-			if (!ready || locale !== app.locale || app.pending) show(locale);
+			if (!ready || locale !== app.locale || app.pending) show(chain);
 		},
 
 		setTimeZone: (requested) => {
-			const { locale, timeZone, pending } = state.get();
-			const next = zoneOf(locale, requested);
-			if (next !== timeZone) state.set(snapshotFor(locale, next, pending));
+			const { timeZone, pending } = state.get();
+			const next = zoneOf(requested);
+			if (next !== timeZone) state.set(snapshotFor(next, pending));
 		},
 	};
 	// The first locale can need a download too.
-	if (!ready) void load(first);
+	if (!ready) void load(active);
 	return app;
 }

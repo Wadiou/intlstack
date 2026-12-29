@@ -1,6 +1,9 @@
 import { hasLocale } from "./has-locale.ts";
 import type { CheckedLocales } from "./locales.types.ts";
 
+/** The default locale guarantees at least one entry. */
+export type LocaleChain<Locale extends string> = [Locale, ...Locale[]];
+
 /**
  * Finds the parent of a locale, which is the locale without its last part.
  *
@@ -44,7 +47,7 @@ function parentOf(locale: string): string | undefined {
 export function fallbackChain<Locale extends string>(
 	config: CheckedLocales<Locale>,
 	requested: string,
-): Locale[] {
+): LocaleChain<Locale> {
 	// A `Set`, so each locale is there once.
 	const chain = new Set<Locale>();
 
@@ -67,5 +70,5 @@ export function fallbackChain<Locale extends string>(
 	// "en" comes last, unless it is already there.
 	chain.add(config.defaultLocale);
 
-	return [...chain];
+	return [...chain] as LocaleChain<Locale>;
 }
