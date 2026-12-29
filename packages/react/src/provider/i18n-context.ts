@@ -1,6 +1,6 @@
 "use client";
 
-import { IntlstackError } from "intlstack";
+import { IntlstackError, type Messages } from "intlstack";
 import type { RegisteredI18n } from "intlstack/state";
 import { type Context, createContext, useContext } from "react";
 
@@ -34,7 +34,8 @@ export type LocaleControls = Pick<
 export type TimeZoneControls = Pick<RegisteredI18n, "timeZone" | "setTimeZone">;
 
 /** The active language tools stay together while a new language is pending. */
-type Tools = TimeZoneControls & Pick<RegisteredI18n, "config" | "locale" | "t">;
+type Tools = { readonly messages: Messages } & TimeZoneControls &
+	Pick<RegisteredI18n, "config" | "locale" | "t">;
 
 export const ToolsContext = /* @__PURE__ */ createContext<Tools | undefined>(
 	undefined,

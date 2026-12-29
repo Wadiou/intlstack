@@ -11,6 +11,57 @@ const en = { title: "Shop", cart: "Cart" };
 const fr = { title: "Boutique" };
 
 describe(createCatalog, () => {
+	it("invalidates lazy groups and leaves saved translators intact", async () => {
+		let version = 0;
+		const child = createCatalog({
+			config,
+			messages: {
+				en,
+				fr: async () => {
+					version += 1;
+					return { title: String(version) };
+				},
+			},
+		});
+		const parent = createCatalog({ config, bundles: { child } });
+		const first = await parent.forLocale("fr");
+		parent.invalidate("fr");
+		const [next, shared] = await Promise.all([
+			parent.forLocale("fr"),
+			child.forLocale("fr"),
+		]);
+		expect(first.t.raw("child.title")).toBe("1");
+		expect(next.t.raw("child.title")).toBe("2");
+		expect(shared.t.raw("cart")).toBe("Cart");
+		expect(version).toBe(2);
+	});
+
+	it("ignores stale results after invalidation during a download", async () => {
+		let finish!: (value: typeof fr) => void;
+		// oxlint-disable-next-line promise/avoid-new -- control the stale response ordering
+		const slow = new Promise<typeof fr>((resolve) => {
+			finish = resolve;
+		});
+		let first = true;
+		const catalog = createCatalog({
+			config,
+			messages: {
+				en,
+				fr: () => {
+					if (!first) return Promise.resolve(fr);
+					first = false;
+					return slow;
+				},
+			},
+		});
+		const stale = catalog.forLocale("fr");
+		catalog.invalidate();
+		const fresh = await catalog.forLocale("fr");
+		finish(en);
+		const previous = await stale;
+		expect(previous.t.raw("title")).toBe(fresh.t.raw("title"));
+	});
+
 	it("preserves a downloaded default group alongside other keys", async () => {
 		const source = { default: en, title: "Store" };
 		const catalog = createCatalog({

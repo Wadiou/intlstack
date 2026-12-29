@@ -1,6 +1,8 @@
 export * from "intlstack";
 export * from "intlstack/state";
 
+export { useMessages } from "./translations/use-messages.ts";
+export { useNow } from "./formatter/use-now.ts";
 export { useFormatter } from "./formatter/use-formatter.ts";
 export type {
 	LocaleControls,

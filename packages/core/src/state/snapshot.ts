@@ -49,8 +49,9 @@ export function createSnapshot<Locale extends string, Source>(
 					if (error.code !== "MISSING_MESSAGE") config.onError(error, context);
 				}
 			: undefined;
+	const loaded = snapshot(messages, chain);
 	const t = translatorFor<Locale, MessageKey<Source>>(
-		{ config, locale, messages: snapshot(messages, chain), onError },
+		{ config, locale, messages: loaded, onError },
 		chain,
 		timeZone,
 	);
@@ -58,6 +59,7 @@ export function createSnapshot<Locale extends string, Source>(
 		locale,
 		timeZone,
 		pending: request?.locale,
+		messages: loaded[locale] ?? {},
 		t,
 	});
 	return { messages, bundles, chain, ready, view, request };

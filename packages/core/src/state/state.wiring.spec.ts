@@ -221,6 +221,7 @@ describe("quick changes", () => {
 		const pending = app.getSnapshot();
 		expect(Object.keys(pending).sort()).toStrictEqual([
 			"locale",
+			"messages",
 			"pending",
 			"t",
 			"timeZone",

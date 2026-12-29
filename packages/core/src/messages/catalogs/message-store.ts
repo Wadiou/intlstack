@@ -20,6 +20,7 @@ export const catalogStore = Symbol("catalog");
  */
 export type MessageStore<Locale extends string> = {
 	/** Whether every source was included at creation, before any downloads. */
+	readonly invalidate: (locale?: Locale) => void;
 	readonly included: boolean;
 	/** Messages already loaded for one locale, before falling back. */
 	readonly get: (locale: Locale) => Messages | undefined;
@@ -114,6 +115,7 @@ export function createMessageStore<Locale extends string>(
 	// The locales still to download, with their function: "fr" => () => import("./fr.json")
 	const missing = new Map<Locale, () => Promise<void>>();
 
+	const resets = new Map<Locale, () => void>();
 	for (const locale of locales) {
 		const source: MessageSource | undefined = sources[locale];
 		if (!source) continue;
@@ -124,24 +126,47 @@ export function createMessageStore<Locale extends string>(
 
 		// Share this download until it succeeds or the next call retries it.
 		let pending: Promise<void> | undefined;
-		const download = async () => {
-			loaded[locale] = readFile(await source());
+		let generation = 0;
+		const download = async (version: number) => {
+			const value = readFile(await source());
+			// An older response must never overwrite a newer download.
+			if (generation !== version) {
+				await missing.get(locale)?.();
+				return;
+			}
+
+			loaded[locale] = value;
 			missing.delete(locale);
 		};
 
-		// Reset after the assignment even when the source throws synchronously.
-		const retryOnFailure = (error: unknown): never => {
-			pending = undefined;
-			throw new IntlstackError("LOAD_FAILED", { detail: locale, cause: error });
+		const load = () => {
+			const version = generation;
+			// A synchronous throw also needs to clear pending after the assignment.
+			const retryOnFailure = (cause: unknown): never => {
+				if (version === generation) pending = undefined;
+				throw new IntlstackError("LOAD_FAILED", { detail: locale, cause });
+			};
+
+			pending ??= download(version).catch(retryOnFailure);
+			return pending;
 		};
 
-		missing.set(locale, () => {
-			pending ??= download().catch(retryOnFailure);
-			return pending;
+		resets.set(locale, () => {
+			generation += 1;
+			pending = undefined;
+			missing.set(locale, load);
 		});
+		missing.set(locale, load);
 	}
 
 	return {
+		invalidate: (locale) => {
+			if (locale === undefined) {
+				for (const reset of resets.values()) reset();
+			} else {
+				resets.get(locale)?.();
+			}
+		},
 		included: missing.size === 0,
 		get: (locale) => loaded[locale],
 

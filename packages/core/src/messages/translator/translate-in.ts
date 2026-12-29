@@ -10,6 +10,7 @@ import type { Translate } from "./translator.types.ts";
 type AnyTranslate = {
 	(key: never, values?: Values): string;
 	readonly has: (key: string) => boolean;
+	readonly raw: (key: never) => string;
 	readonly rich: Translate<never>["rich"];
 };
 
@@ -57,7 +58,8 @@ export function translateIn(
 	// "items" => "cart.items"
 	const pathOf = (key: string) => `${namespace}.${key}`;
 
-	const inGroup: Pick<Translate<string>, "has" | "rich"> = {
+	const inGroup: Pick<Translate<string>, "has" | "rich" | "raw"> = {
+		raw: (key) => whole.raw(pathOf(key)),
 		has: (key): key is string => whole.has(pathOf(key)),
 		rich: (key, values) => whole.rich(pathOf(key), values),
 	};

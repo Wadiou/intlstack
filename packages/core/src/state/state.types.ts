@@ -79,7 +79,9 @@ export type Snapshot<
 > = {
 	/** The current locale. */
 	readonly locale: Locale;
-	/** The locale that is being downloaded, or undefined. */
+	/** The active locale tree without fallback merging. */
+	readonly messages: Messages;
+	/** The locale being loaded. */
 	readonly pending: Locale | undefined;
 	/** The time zone of the reader, or the one of the config. */
 	readonly timeZone: string | undefined;

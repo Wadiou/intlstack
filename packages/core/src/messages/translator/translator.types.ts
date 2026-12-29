@@ -29,7 +29,9 @@ export type Translate<
 > = {
 	/** The text of a key. `values` fills in the message. */
 	<K extends Key>(key: K, ...values: ArgumentsFor<Source, K, Values>): string;
-	/** Whether a key has a text, in this language or one it falls back to. */
+	/** The unformatted ICU source, including fallback lookup. */
+	readonly raw: (key: Key) => string;
+	/** Checks the active locale and fallbacks. */
 	readonly has: (key: string) => key is Key;
 	/**
 	 * The text of a key with tags, as parts: `["Read ", link, "."]`.

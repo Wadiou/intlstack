@@ -107,7 +107,8 @@ export type Catalog<
 > = {
 	/** The config of the app. */
 	readonly config: Config<Locale, Default, AppFormats>;
-	/** The messages, for `createI18n({ catalog })`. */
+	/** Reload lazy sources on next access. Existing snapshots remain unchanged. */
+	readonly invalidate: (locale?: Locale) => void;
 	readonly [catalogStore]: MessageStore<Locale>;
 	/** Gives `t` and `format` in one locale. `await` it when a locale is downloaded. */
 	readonly forLocale: (
@@ -244,6 +245,7 @@ export function createCatalog<
 	return {
 		config,
 		[catalogStore]: store,
+		invalidate: store.invalidate,
 		// The return type depends on the original sources, even after all downloads finish.
 		forLocale: ((locale, { timeZone: wantedZone } = {}) => {
 			const chain = fallbackChain(config, locale);

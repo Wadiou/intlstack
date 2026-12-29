@@ -79,6 +79,9 @@ export function bundleStore<Locale extends string>(
 	const stores = entries.map(([, catalog]) => catalog[catalogStore]);
 	if (base) stores.push(base);
 	return {
+		invalidate: (locale) => {
+			for (const store of stores) store.invalidate(locale);
+		},
 		included: stores.every((store) => store.included),
 		has: (wanted) => stores.every((store) => store.has(wanted)),
 		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
