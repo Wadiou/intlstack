@@ -17,7 +17,7 @@ import { LocaleContext, ToolsContext } from "./i18n-context.ts";
  * **Example** (A provider that also sets the direction of the page)
  *
  * ```tsx
- * function Page({ children, i18n }: I18nProviderProps) {
+ * function Page(props: I18nProviderProps) {
  * 	return (
  * 		<I18nProvider i18n={i18n}>
  * 			<main dir={textDirection(i18n.locale)}>{children}</main>
@@ -48,8 +48,23 @@ export type I18nProviderProps = {
  * @returns The app
  */
 export function I18nProvider(props: I18nProviderProps): ReactElement {
+	return useProvider(props, props.i18n.setLocale);
+}
+
+/**
+ * Reads page data from the original store. Routers supply their own navigation callback.
+ *
+ * @internal
+ * @param props - The store and its children
+ * @param setLocale - The action exposed by useLocale
+ * @returns The children with translation and locale controls
+ */
+export function useProvider(
+	props: I18nProviderProps,
+	setLocale: RegisteredI18n["setLocale"],
+): ReactElement {
 	const { children, i18n } = props;
-	const { config, getSnapshot, setLocale, setTimeZone, subscribe } = i18n;
+	const { config, getSnapshot, setTimeZone, subscribe } = i18n;
 	const { locale, pending, timeZone, t } = useSyncExternalStore(
 		subscribe,
 		getSnapshot,
