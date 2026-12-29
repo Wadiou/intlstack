@@ -45,16 +45,20 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 
 	const setLocale = useCallback(
 		async (locale: RegisteredLocale) => {
-			const { hash, search } = window.location;
-			const url = pathname + search + hash;
+			// Next supplies the app path without its basePath. Compare browser paths separately.
+			const current = window.location.pathname;
+			const target = await routing.client.changeLocale(pathname, locale);
+			if (window.location.pathname !== current) return;
 
-			// Saves "fr", and gives the page in it: "/about?page=2" => "/fr/about?page=2"
-			const localizedUrl = await routing.client.changeLocale(url, locale);
+			// An unprefixed route needs fresh server data even when its URL stays the same.
+			if (target === pathname) {
+				router.refresh();
+				return;
+			}
 
-			// With the prefix `never`, the URL is the same in every locale. The server reads the saved one again.
-			if (localizedUrl === url) router.refresh();
-			// The server sends the page with its messages. `replace`, so the back button does not return to English.
-			else router.replace(localizedUrl, { scroll: false });
+			// Search and hash can change while persistence is pending.
+			const { search, hash } = window.location;
+			router.replace(target + search + hash, { scroll: false });
 		},
 		[pathname, router, routing],
 	);

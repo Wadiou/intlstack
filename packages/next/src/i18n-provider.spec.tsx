@@ -127,6 +127,34 @@ describe("setLocale in Next", () => {
 		);
 	});
 
+	it.each([
+		["/about?q=a%23b&q=2#details", "/fr/about?q=a%23b&q=2#details"],
+		["/elsewhere", undefined],
+	] as const)(
+		"respects navigation to %s while saving the locale",
+		async (destination, expected) => {
+			const click = open("en", "/about?old=1", {
+				persist: [
+					{
+						server: false,
+						client: {
+							read: () => {},
+							write: async () => {
+								await Promise.resolve();
+								window.history.replaceState(null, "", destination);
+							},
+						},
+					},
+				],
+			});
+			await click();
+			expect(next.router.replace.mock.calls).toStrictEqual(
+				expected ? [[expected, { scroll: false }]] : [],
+			);
+			expect(next.router.refresh).not.toHaveBeenCalled();
+		},
+	);
+
 	it("removes the locale from the URL when it goes back to the default one", async () => {
 		const click = open("fr", "/fr/about");
 		await click();

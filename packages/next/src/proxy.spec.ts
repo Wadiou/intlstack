@@ -107,6 +107,15 @@ describe(createI18nProxy, () => {
 		expect(getRewrittenUrl(english)).toBe(`${site}/shop/en/about`);
 	});
 
+	it("keeps encoded delimiters and repeated query values under a base path", async () => {
+		const url = "/a%3Fb%23c?q=a%2Fb&q=2";
+		const response = await visit(`/shop${url}`, {
+			basePath: "/shop",
+			cookie: "fr",
+		});
+		expect(getRedirectUrl(response)).toBe(`${site}/shop/fr${url}`);
+	});
+
 	it("gives the page the headers that the app added before", async () => {
 		const headers = { "x-user": "42" };
 		const same = await visit("/fr/about", { headers });
