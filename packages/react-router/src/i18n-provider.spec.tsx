@@ -133,7 +133,14 @@ describe(I18nProvider, () => {
 					},
 				],
 				{
-					initialEntries: [`${start}?q=1#top`],
+					initialEntries: [
+						{
+							pathname: start,
+							search: "?q=1",
+							hash: "#top",
+							state: { from: "cart" },
+						},
+					],
 					basename: "/shop",
 					hydrationData: { loaderData: { root: { locale, messages } } },
 				},
@@ -144,6 +151,7 @@ describe(I18nProvider, () => {
 			expect(button.title).toBe("About");
 			expect(router.state.location).toMatchObject({
 				pathname: end,
+				state: { from: "cart" },
 				search: "?q=1",
 				hash: "#top",
 			});
