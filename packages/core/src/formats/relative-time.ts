@@ -110,8 +110,14 @@ export function createRelativeTimeFormat(
 				numeric: "auto",
 			});
 
-			return ({ count, unit }) =>
-				(count === 0 ? now : format).format(count, unit);
+			const select = (count: number) => (count === 0 ? now : format);
+			return Object.assign(
+				({ count, unit }: RelativeTime) => select(count).format(count, unit),
+				{
+					parts: ({ count, unit }: RelativeTime) =>
+						select(count).formatToParts(count, unit),
+				},
+			);
 		},
 	});
 }

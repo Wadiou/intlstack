@@ -105,3 +105,41 @@ describe("numberRange", () => {
 		}
 	});
 });
+
+describe("list and relative time parts", () => {
+	it("keeps list elements and locale punctuation", () => {
+		const items = ["A", "B", "C"];
+		expect(format.listToParts(items, "disjunction")).toStrictEqual(
+			new Intl.ListFormat("en", { type: "disjunction" }).formatToParts(items),
+		);
+		expect(format.listToParts([])).toStrictEqual([]);
+	});
+
+	it("keeps units and the special wording for now", () => {
+		const parts = format.relativeTimeToParts(0, 120_000, "short");
+		expect(parts.find((part) => part.type === "integer")?.unit).toBe("minute");
+		expect(parts.map((part) => part.value).join("")).toBe(
+			format.relativeTime(0, 120_000, "short"),
+		);
+		expect(format.relativeTimeToParts(0, 0)).toStrictEqual([
+			{ type: "literal", value: "now" },
+		]);
+	});
+
+	it("returns a literal for custom text and for invalid options", () => {
+		const custom = createFormatter({
+			config: defineConfig({
+				locales: ["en"],
+				defaultLocale: "en",
+				formats: { list: { slash: (items) => items.join("/") } },
+			}),
+			locale: "en",
+		});
+		expect(custom.listToParts(["A", "B"], "slash")).toStrictEqual([
+			{ type: "literal", value: "A/B" },
+		]);
+		expect(
+			format.listToParts(["A", "B"], { style: "bad" as "long" }),
+		).toStrictEqual([{ type: "literal", value: "A, B" }]);
+	});
+});

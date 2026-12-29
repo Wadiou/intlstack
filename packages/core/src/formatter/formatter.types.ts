@@ -48,6 +48,14 @@ type StyleArgs<Name extends string, Options> =
  */
 export type Formatter<AppFormats extends Formats = Formats> = {
 	/** Locale-aware parts use the same presets and overrides as the text methods. */
+	readonly listToParts: (
+		...args: Parameters<Formatter<AppFormats>["list"]>
+	) => readonly FormatPart[];
+	readonly relativeTimeToParts: (
+		...args: Parameters<Formatter<AppFormats>["relativeTime"]>
+	) => readonly (FormatPart & {
+		readonly unit?: Intl.RelativeTimeFormatUnit;
+	})[];
 	readonly numberToParts: (
 		...args: Parameters<Formatter<AppFormats>["number"]>
 	) => readonly FormatPart[];

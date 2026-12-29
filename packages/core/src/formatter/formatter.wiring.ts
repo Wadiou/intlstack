@@ -18,7 +18,7 @@ import {
 	createRelativeTimeFormat,
 	toRelativeTime,
 } from "../formats/relative-time.ts";
-import type { Formats } from "../formats/styles.types.ts";
+import type { Formats, RelativeTime } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import { memoize } from "../utils/memoize.ts";
 import { safe } from "../utils/safe.ts";
@@ -32,6 +32,7 @@ import type {
 /** Gives what is kept for each time zone. */
 type PerTimeZone<Made> = (timeZone: string | undefined) => Made;
 
+const joinList = (items: readonly string[]) => items.join(", ");
 /**
  * Gives the formats a message can use, with the styles of the app, for each time zone.
  *
@@ -149,13 +150,36 @@ export function createFormatter<AppFormats extends Formats>(
 		<Value, Options>(
 			name: string,
 			method: WithParts<Value, Options>["formatToParts"],
+			fallback: (value: Value) => string = String,
 		) =>
 		(value: Value, style?: string | Options, overrides?: Partial<Options>) =>
 			safe({
 				...reader,
 				name,
 				run: () => method(value, style, overrides),
-				fallback: () => [{ type: "literal", value: String(value) }],
+				fallback: () => [{ type: "literal", value: fallback(value) }],
+			});
+	const relative =
+		<Result>(
+			method: (
+				value: RelativeTime,
+				style?: string | Intl.RelativeTimeFormatOptions,
+				overrides?: Intl.RelativeTimeFormatOptions,
+			) => Result,
+			fallback: (day: Date | number) => Result,
+		) =>
+		(
+			day: Date | number,
+			now: Date | number,
+			style?: string | Intl.RelativeTimeFormatOptions,
+			overrides?: Intl.RelativeTimeFormatOptions,
+		) =>
+			safe({
+				...reader,
+				name: "relativeTime",
+				run: () =>
+					method(toRelativeTime(Number(day) - Number(now)), style, overrides),
+				fallback: () => fallback(day),
 			});
 	return {
 		numberToParts: parts("number", formats.number.formatToParts),
@@ -179,19 +203,11 @@ export function createFormatter<AppFormats extends Formats>(
 		time: wrap("time", formats.time),
 		dateRange: (start, end, ...[style, overrides]) =>
 			range([start, end], style, overrides),
-		list: wrap("list", extra.list, (items) => items.join(", ")),
-		relativeTime: (day, now, ...[style, overrides]) =>
-			safe({
-				...reader,
-				name: "relativeTime",
-				// Three days before `now` => { count: -3, unit: "day" } => "3 days ago"
-				run: () =>
-					extra.relativeTime(
-						toRelativeTime(Number(day) - Number(now)),
-						style,
-						overrides,
-					),
-				fallback: () => String(day),
-			}),
+		list: wrap("list", extra.list, joinList),
+		listToParts: parts("list", extra.list.formatToParts, joinList),
+		relativeTime: relative(extra.relativeTime, String),
+		relativeTimeToParts: relative(extra.relativeTime.formatToParts, (day) => [
+			{ type: "literal", value: String(day) },
+		]),
 	};
 }

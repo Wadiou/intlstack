@@ -9,7 +9,7 @@ export type StyledFormat<Value, Options> = (
 
 /** A single segment returned by Intl.formatToParts. */
 export type FormatPart = { readonly type: string; readonly value: string };
-/** Number and date formats expose their underlying Intl parts. */
+/** Styled formats expose their underlying Intl parts. */
 export type WithParts<Value, Options> = StyledFormat<Value, Options> & {
 	readonly formatToParts: (
 		...args: Parameters<StyledFormat<Value, Options>>
@@ -95,10 +95,7 @@ export type FormatDateRange = StyledFormat<
  * format(["a", "b"], "disjunction"); // => "a ou b"
  * ```
  */
-export type FormatList = StyledFormat<
-	readonly string[],
-	Intl.ListFormatOptions
->;
+export type FormatList = WithParts<readonly string[], Intl.ListFormatOptions>;
 
 /**
  * Writes a relative time in one locale. `style` accepts a preset name or inline options.
@@ -111,7 +108,7 @@ export type FormatList = StyledFormat<
  * format({ count: -3, unit: "day" }); // => "il y a 3 jours"
  * ```
  */
-export type FormatRelativeTime = StyledFormat<
+export type FormatRelativeTime = WithParts<
 	RelativeTime,
 	Intl.RelativeTimeFormatOptions
 >;
