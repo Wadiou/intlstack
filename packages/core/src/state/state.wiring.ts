@@ -11,9 +11,13 @@ import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { createBundleRegistry } from "./bundles.ts";
+import { registerBundles } from "./bundles.ts";
 import { createLocaleChanges } from "./locale-changes.ts";
-import { createSnapshot, type LocaleRequest } from "./snapshot.ts";
+import {
+	createSnapshot,
+	type LocaleRequest,
+	type LocaleState,
+} from "./snapshot.ts";
 import type { I18n, I18nOptions, WithBundles } from "./state.types.ts";
 import { createStore } from "./store.ts";
 
@@ -66,9 +70,6 @@ export function createI18n<
 		? createMessageStore<Locale>(config.locales, options.messages)
 		: options.catalog[catalogStore];
 
-	let messages = base;
-	const register = createBundleRegistry<Locale>(base, config.defaultLocale);
-
 	const first = fallbackChain<Locale>(
 		config,
 		options.locale ?? config.defaultLocale,
@@ -76,18 +77,18 @@ export function createI18n<
 	const zoneOf = (locale: Locale, timeZone?: string) =>
 		readerTimeZone(config, { locale, timeZone });
 	const snapshotFor = (
-		chain: LocaleChain<Locale>,
+		current: LocaleState<Locale>,
 		timeZone: string | undefined,
-		request?: LocaleRequest<Locale>,
-	) =>
-		createSnapshot<Locale, Source>(config, messages, chain, timeZone, request);
+	) => createSnapshot<Locale, Source>(config, current, timeZone);
 	const changes = createLocaleChanges<Locale>(() =>
 		state.get().request ? undefined : state.get().chain,
 	);
 
 	const activate = (chain: LocaleChain<Locale>) => {
 		changes.wake();
-		state.set(snapshotFor(chain, app.timeZone));
+		state.set(
+			snapshotFor({ ...state.get(), chain, request: undefined }, app.timeZone),
+		);
 	};
 
 	const startRequest = (chain: LocaleChain<Locale>): LocaleRequest<Locale> => {
@@ -98,7 +99,7 @@ export function createI18n<
 			await Promise.resolve();
 			let target = chain;
 			try {
-				await messages.load(chain);
+				await state.get().messages.load(chain);
 			} catch (error) {
 				if (state.get().request !== request) return;
 				config.onError(asIntlstackError(error, locale), {
@@ -116,9 +117,12 @@ export function createI18n<
 		return request;
 	};
 
-	const initial = messages.has(first) ? undefined : startRequest(first);
+	const initial = base.has(first) ? undefined : startRequest(first);
 	const state = createStore(
-		snapshotFor(first, zoneOf(first[0], options.timeZone), initial),
+		snapshotFor(
+			{ bundles: {}, messages: base, chain: first, request: initial },
+			zoneOf(first[0], options.timeZone),
+		),
 	);
 	const getSnapshot = () => state.get().view;
 
@@ -129,10 +133,15 @@ export function createI18n<
 			const requested = { ...parts };
 			const additions = bundleStore<Locale>(requested);
 			await changes.whenReady(additions, () => {
-				const updated = register(requested);
+				const { bundles, chain } = state.get();
+				const updated = registerBundles<Locale>(
+					base,
+					config.defaultLocale,
+					bundles,
+					requested,
+				);
 				if (!updated) return;
-				messages = updated;
-				state.set(snapshotFor(state.get().chain, app.timeZone));
+				state.set(snapshotFor({ ...updated, chain }, app.timeZone));
 			});
 			// Only the returned reference exposes the newly available keys to TypeScript.
 			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;
@@ -162,7 +171,7 @@ export function createI18n<
 			const current = state.get();
 			if (current.request?.locale === locale) return current.request.done;
 
-			if (!messages.has(chain)) {
+			if (!current.messages.has(chain)) {
 				// Keep the translator stable so only pending-state consumers update.
 				const request = startRequest(chain);
 				state.set({
@@ -179,9 +188,9 @@ export function createI18n<
 		},
 
 		setTimeZone: (requested) => {
-			const { chain, request, view } = state.get();
-			const next = zoneOf(view.locale, requested);
-			if (next !== view.timeZone) state.set(snapshotFor(chain, next, request));
+			const current = state.get();
+			const next = zoneOf(app.locale, requested);
+			if (next !== app.timeZone) state.set(snapshotFor(current, next));
 		},
 	};
 
