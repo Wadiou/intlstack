@@ -1,7 +1,6 @@
 import type { Behaviour } from "../config/config.types.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
-import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import {
@@ -10,7 +9,6 @@ import {
 	type BundleTree,
 } from "../messages/catalogs/bundles.ts";
 import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
-import { ownEntry } from "../messages/catalogs/find-message.ts";
 import {
 	catalogStore,
 	createMessageStore,
@@ -21,6 +19,7 @@ import type {
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
+import { createBundleRegistry } from "./bundles.ts";
 import { createLocaleChanges } from "./locale-changes.ts";
 import type { I18n, I18nOptions, Snapshot } from "./state.types.ts";
 import { createStore } from "./store.ts";
@@ -75,7 +74,7 @@ export function createI18n<
 		: options.catalog[catalogStore];
 
 	let messages = base;
-	let bundles: Bundles<Locale> = {};
+	const register = createBundleRegistry<Locale>(base, config.defaultLocale);
 
 	// ---- Helpers ----
 
@@ -184,23 +183,10 @@ export function createI18n<
 			const requested = { ...parts };
 			const additions = bundleStore<Locale>(requested);
 			await changes.whenReady(additions, () => {
-				let changed = false;
-				const existing = base.get(config.defaultLocale) ?? {};
-				for (const [name, catalog] of Object.entries(requested)) {
-					const previous = ownEntry(bundles, name);
-					if (previous === catalog) continue;
-					if (previous || ownEntry(existing, name) !== undefined) {
-						throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
-					}
-
-					changed = true;
-				}
-
-				if (changed) {
-					bundles = { ...bundles, ...requested };
-					messages = bundleStore(bundles, base);
-					state.set(snapshotFor(app.locale, app.timeZone));
-				}
+				const updated = register(requested);
+				if (!updated) return;
+				messages = updated;
+				state.set(snapshotFor(app.locale, app.timeZone));
 			});
 			return app as I18n<
 				Locale,
