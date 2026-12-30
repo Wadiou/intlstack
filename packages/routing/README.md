@@ -96,5 +96,9 @@ if (links.length) {
 }
 ```
 
+With `prefix: "never"` on a single domain, a path that belongs to exactly one
+locale selects that locale even if the browser previously saved a different one.
+Shared paths still use saved preferences and language detection.
+
 Ignored pages return an empty array. So do pages where multiple languages share
 the same URL, for example when the only language signal is a cookie.

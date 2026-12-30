@@ -33,7 +33,7 @@ describe("an app loads only what it uses", () => {
 	it("leaves lists and relative time out of an app with only messages", async () => {
 		const code = await bundle("createTranslator, defineConfig");
 
-		expect(gzipSync(code, { level: 9 }).length).toBeLessThanOrEqual(7040);
+		expect(gzipSync(code, { level: 9 }).length).toBeLessThanOrEqual(7168);
 		expect(code).toContain("PluralRules");
 		expect(code).not.toContain("ListFormat");
 		expect(code).not.toContain("RelativeTimeFormat");

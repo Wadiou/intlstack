@@ -19,8 +19,9 @@ export const catalogStore = Symbol("catalog");
  * ```
  */
 export type MessageStore<Locale extends string> = {
-	/** Whether every source was included at creation, before any downloads. */
+	/** Mark lazy sources for the next reader to reload. */
 	readonly invalidate: (locale?: Locale) => void;
+	/** Whether every source was included at creation, before any downloads. */
 	readonly included: boolean;
 	/** A monotonic count for the selected locales, including their child bundles. */
 	readonly revision: (wanted: readonly Locale[]) => number;

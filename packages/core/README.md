@@ -223,6 +223,22 @@ Adding the same catalog under the same name again is a no-op. Choose names disti
 other bundles, or the call rejects with `DUPLICATE_BUNDLE`. If a download fails, the call rejects with `LOAD_FAILED`
 and adds none of the requested bundles. Call it again to retry.
 
+### Refresh downloaded messages
+
+Use `catalog.invalidate("fr")` after publishing new French translations. The next
+reader that needs French loads the latest messages. Readers that already hold a
+translator keep their original snapshot.
+
+```ts
+catalog.invalidate("fr");
+const updated = await catalog.forLocale("fr");
+```
+
+For an app created with `createI18n({ catalog })`, call
+`await i18n.setLocale(i18n.locale)` to refresh the current language and its
+fallbacks. This also picks up changes downloaded by another reader of the same
+catalog. A failed switch clears `pending` so the app can retry.
+
 ### The time zone of the reader
 
 Give it at the start, or change it later. `t` and dates follow it. Without one, the `timeZone` of the config is used.

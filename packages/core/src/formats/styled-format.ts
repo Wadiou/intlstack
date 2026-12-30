@@ -87,17 +87,10 @@ export function createStyledFormat<Options extends object, Value>(
 	const formatOf = memoize((name: string) => resolve(name));
 
 	// Parsed skeletons are frozen. A discarded message can release its native formatter.
-	const compiled = new WeakMap<Options, Format<Value>>();
+	const compiled = memoize(build, new WeakMap<Options, Format<Value>>());
 	const select = (style?: string | Options, overrides?: Partial<Options>) => {
-		if (typeof style === "object") {
-			if (!Object.isFrozen(style)) return build(style);
-			const existing = compiled.get(style);
-			if (existing) return existing;
-			const format = build(style);
-			compiled.set(style, format);
-			return format;
-		}
-
+		if (typeof style === "object")
+			return Object.isFrozen(style) ? compiled(style) : build(style);
 		const name = style ?? unnamed;
 		return overrides ? resolve(name, overrides) : formatOf(name);
 	};

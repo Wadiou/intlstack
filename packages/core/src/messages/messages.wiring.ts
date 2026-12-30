@@ -86,21 +86,12 @@ const pluralOf = /* @__PURE__ */ perLocale((_, locale) =>
 );
 
 // A server config can outlive thousands of catalogs. Only live source trees own parsed text.
-const writersOf = /* @__PURE__ */ perLocale((config, locale) => {
-	const sources = new WeakMap<
-		object,
-		ReturnType<typeof createMessageWriters>
-	>();
-	return (source: object) => {
-		let writers = sources.get(source);
-		if (!writers) {
-			writers = createMessageWriters(locale, config);
-			sources.set(source, writers);
-		}
-
-		return writers;
-	};
-});
+const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
+	memoize(
+		() => createMessageWriters(locale, config),
+		new WeakMap<object, ReturnType<typeof createMessageWriters>>(),
+	),
+);
 
 /**
  * Joins everything a translator needs. The caller says what its keys are.
