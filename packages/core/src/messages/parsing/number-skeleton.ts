@@ -3,6 +3,12 @@ import type { Reader } from "./reader.ts";
 /** Scale is applied to the input. All other fields are passed to Intl.NumberFormat. */
 export type NumberSkeleton = Intl.NumberFormatOptions & { scale?: number };
 
+const increments = [
+	1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000,
+] as const;
+const part = /[^\s{}/]+/uy;
+const spaces = /\s*/uy;
+
 // Each alias has the same effect as the spelled-out stem.
 const stems = /* @__PURE__ */ buildStems();
 
@@ -101,10 +107,9 @@ function increment(value: string): NumberSkeleton | undefined {
 	if (!/^(?:\d+|\d*\.\d+)$/u.test(value)) return;
 	const places = value.split(".")[1]?.length ?? 0;
 	const amount = Number(value.replace(".", ""));
-	const allowed = [
-		1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000,
-	] as const;
-	const roundingIncrement = allowed.find((candidate) => candidate === amount);
+	const roundingIncrement = increments.find(
+		(candidate) => candidate === amount,
+	);
 	if (!roundingIncrement || places > 100) return;
 	return {
 		roundingIncrement,
@@ -118,14 +123,13 @@ function increment(value: string): NumberSkeleton | undefined {
  * @param stem - Precision name or pattern
  * @returns Options for a valid precision
  */
-function precision(stem: string): NumberSkeleton | undefined {
+function fraction(stem: string): NumberSkeleton | undefined {
 	if (stem === "." || stem === "precision-integer")
 		return { maximumFractionDigits: 0 };
 	if (stem === ".*" || stem === "precision-unlimited")
 		return { minimumFractionDigits: 0, maximumFractionDigits: 100 };
 	if (stem === "precision-currency-standard") return {};
 
-	if (stem.startsWith("@")) return significant(stem);
 	if (!/^\.(?:0+[*+]?|0*#+)$/u.test(stem)) return;
 	const minimum = stem.lastIndexOf("0");
 	const options: NumberSkeleton = {};
@@ -191,6 +195,12 @@ export function numberSkeleton(reader: Reader): NumberSkeleton {
 	 */
 	function add(options: NumberSkeleton | undefined): void {
 		if (!options) return reader.fail("invalid number token");
+		// Accounting and sign display belong to a single sign stem.
+		if (
+			(options.signDisplay || options.currencySign) &&
+			(result.signDisplay || result.currencySign)
+		)
+			reader.fail("conflicting signs");
 		if (Object.keys(options).some((key) => key in result))
 			reader.fail("conflicting number tokens");
 		Object.assign(result, options);
@@ -210,52 +220,77 @@ export function numberSkeleton(reader: Reader): NumberSkeleton {
 		} else add({ style: "unit", unit });
 	}
 
-	const part = /[^\s{}/]+/uy;
-	const spaces = /\s*/uy;
 	const option = () => reader.take(part) || reader.fail("empty number option");
 
-	/** Consume only the slash options belonging to this stem.
-	 * @param stem - Token before any slashes
+	// Some precision stems set no Intl options, so property checks alone miss duplicates.
+	let hasFraction = false;
+
+	/** Read a precision stem and its significant-digit or trailing-zero modifiers.
+	 * @param stem - The first part of the precision token
+	 * @returns Nothing
+	 */
+	function readPrecision(stem: string): void {
+		if (stem.startsWith("@")) add(significant(stem));
+		else {
+			if (hasFraction) reader.fail("conflicting fraction precision");
+			hasFraction = true;
+			if (stem === "precision-increment") {
+				reader.expect("/");
+				add(increment(option()));
+			} else add(fraction(stem));
+		}
+
+		while (reader.skip("/")) {
+			const modifier = option();
+			add(
+				modifier === "w"
+					? { trailingZeroDisplay: "stripIfInteger" }
+					: significant(modifier),
+			);
+		}
+	}
+
+	/** Read sign modifiers and check the exponent width, which Intl cannot set.
+	 * @param notation - Exponential notation style
+	 * @returns Nothing
+	 */
+	function readNotation(notation: "scientific" | "engineering"): void {
+		add({ notation });
+		let width = false;
+		while (reader.skip("/")) {
+			const modifier = option();
+			if (/^\+e+$/u.test(modifier)) {
+				if (width) reader.fail("duplicate exponent width");
+				width = true;
+				continue;
+			}
+
+			const sign = stems.get(modifier);
+			if (!sign?.signDisplay && !sign?.currencySign)
+				reader.fail("invalid notation option");
+			add(sign);
+		}
+	}
+
+	/** Read a single stem and its slash options.
+	 * @param stem - The first part of a number token
 	 * @returns Nothing
 	 */
 	function token(stem: string): void {
 		const fixed = stems.get(stem);
 		if (fixed) return add(fixed);
-		if (/^(?:[.@]|precision-)/u.test(stem)) {
-			if (stem === "precision-increment") {
-				reader.expect("/");
-				add(increment(option()));
-			} else add(precision(stem));
-			while (reader.skip("/")) {
-				const modifier = option();
-				add(
-					modifier === "w"
-						? { trailingZeroDisplay: "stripIfInteger" }
-						: significant(modifier),
-				);
-			}
-		} else if (stem === "scientific" || stem === "engineering") {
-			add({ notation: stem });
-			while (reader.skip("/")) {
-				const modifier = option();
-				// Intl has no exponent-width option.
-				if (/^\+e+$/u.test(modifier)) continue;
-				const sign = stems.get(modifier);
-				if (!sign?.signDisplay && !sign?.currencySign)
-					reader.fail("invalid notation option");
-				add(sign);
-			}
-		} else if (/^(?:EE?(?:\+[!?])?)?0+$/u.test(stem)) add(concise(stem));
-		else {
-			reader.expect("/");
-			if (
-				stem === "per-measure-unit" ||
-				stem === "measure-unit" ||
-				stem === "unit"
-			)
-				readUnit(stem, option());
-			else add(parameter(stem, option()));
-		}
+		if (/^(?:[.@]|precision-)/u.test(stem)) return readPrecision(stem);
+		if (stem === "scientific" || stem === "engineering")
+			return readNotation(stem);
+		if (/^(?:EE?(?:\+[!?])?)?0+$/u.test(stem)) return add(concise(stem));
+		reader.expect("/");
+		if (
+			stem === "per-measure-unit" ||
+			stem === "measure-unit" ||
+			stem === "unit"
+		)
+			readUnit(stem, option());
+		else add(parameter(stem, option()));
 	}
 
 	reader.take(spaces);
