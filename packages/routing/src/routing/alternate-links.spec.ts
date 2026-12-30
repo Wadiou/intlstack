@@ -1,0 +1,98 @@
+import { defineConfig } from "intlstack";
+import { describe, it, expect } from "vitest";
+
+import { defineRouting } from "./define-routing.ts";
+
+const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
+const pathnames = { "/about": { fr: "/à-propos" } };
+const alternate = (hrefLang: string, href: string) => ({
+	rel: "alternate",
+	hrefLang,
+	href,
+});
+describe("alternate links", () => {
+	it("returns the same links from every translation and keeps the query without the fragment", () => {
+		const routing = defineRouting({
+			config,
+			pathnames,
+			prefixes: { fr: "france" },
+		});
+		const en = "https://example.org:8080/about/42?p=2";
+		const fr = "https://example.org:8080/france/%C3%A0-propos/42?p=2";
+		const expected = [
+			alternate("en", en),
+			alternate("fr", fr),
+			alternate("x-default", en),
+		];
+		expect(routing.alternateLinks(en)).toStrictEqual(expected);
+		const url = new URL(`${fr}#reviews`);
+		expect(routing.alternateLinks(url)).toStrictEqual(expected);
+		expect(url.hash).toBe("#reviews");
+	});
+
+	it("uses an unprefixed default-language path for language detection", () => {
+		const routing = defineRouting({
+			config,
+			prefix: "always",
+			pathnames: { "/about": { en: "/about-us", fr: "/a-propos" } },
+		});
+		expect(
+			routing.alternateLinks("https://example.org/fr/a-propos"),
+		).toStrictEqual([
+			alternate("en", "https://example.org/en/about-us"),
+			alternate("fr", "https://example.org/fr/a-propos"),
+			alternate("x-default", "https://example.org/about-us"),
+		]);
+	});
+
+	it("uses configured domain origins, ports and deployment paths", () => {
+		const routing = defineRouting({
+			config,
+			pathnames,
+			domains: { en: "example.org", fr: "https://example.fr:8443/shop" },
+		});
+		const en = "https://example.org/about";
+		const fr = "https://example.fr:8443/shop/%C3%A0-propos";
+		expect(routing.alternateLinks(fr)).toStrictEqual([
+			alternate("en", en),
+			alternate("fr", fr),
+			alternate("x-default", en),
+		]);
+	});
+
+	it("combines custom prefixes and domains on the home page", () => {
+		const routing = defineRouting({
+			config,
+			prefix: "always",
+			prefixes: { en: "us" },
+			domains: { en: "example.org", fr: "example.fr" },
+		});
+		expect(routing.alternateLinks("https://example.org/us")).toStrictEqual([
+			alternate("en", "https://example.org/us"),
+			alternate("fr", "https://example.fr/fr"),
+			alternate("x-default", "https://example.org/"),
+		]);
+	});
+
+	it("omits ignored pages and pages without distinct URLs", () => {
+		const routing = defineRouting({
+			config,
+			ignore: ["/api"],
+			prefix: "never",
+			pathnames,
+		});
+		expect(
+			routing.alternateLinks("https://example.org/api/users"),
+		).toStrictEqual([]);
+		expect(routing.alternateLinks("https://example.org/")).toStrictEqual([]);
+		expect(routing.alternateLinks("https://example.org/about")).toHaveLength(3);
+	});
+
+	it("requires an absolute HTTP or HTTPS page URL", () => {
+		const routing = defineRouting({ config });
+		expect(() => routing.alternateLinks("/about")).toThrow(TypeError);
+		expect(() => routing.alternateLinks("file:///about")).toThrow(
+			"INVALID_VALUE",
+		);
+	});
+});

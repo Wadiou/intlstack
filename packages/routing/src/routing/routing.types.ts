@@ -155,6 +155,14 @@ export type Routing<Locale extends string = string> = {
 	 * ```
 	 */
 	readonly localizeUrl: (path: string, locale: Locale) => string;
+	/** Absolute links for the current page, including x-default. Pass a public HTTP(S) URL.
+	 * Ignored pages and pages with indistinguishable language URLs have no alternates.
+	 */
+	readonly alternateLinks: (url: string | URL) => readonly {
+		readonly rel: "alternate";
+		readonly hrefLang: Locale | "x-default";
+		readonly href: string;
+	}[];
 	/** What only a server can do: it has the request. */
 	readonly server: {
 		/**

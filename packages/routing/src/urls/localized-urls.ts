@@ -90,7 +90,11 @@ export type LocalizedUrls<Locale extends string> = {
 	/** Takes the language out of a URL: a text, with or without its host, or `window.location`. */
 	readonly delocalize: (url: string | UrlParts) => DelocalizedParts<Locale>;
 	/** Puts a language in the URL of a page. A language the page already has is replaced. */
-	readonly localize: (path: string, locale: Locale) => string;
+	readonly localize: (
+		path: string,
+		locale: Locale,
+		includePrefix?: boolean,
+	) => string;
 };
 
 /**
@@ -164,14 +168,18 @@ export function createLocalizedUrls<Locale extends string>(
 				domainBase,
 			};
 		},
-		localize: (localized, locale) => {
+		localize: (
+			localized,
+			locale,
+			includePrefix = settings.hasPrefix(locale),
+		) => {
 			const { pathname, rest } = splitPath(localized);
 			// A language that is already there is taken out first: "/en/about" becomes "/about".
 			const { path, canHaveLocale } = readPath(pathname);
 			// No prefix to add: the path is ignored, or the language has none, such as the default one.
 			if (!canHaveLocale) return path + rest;
 			const visible = names?.localize(path, locale) ?? path;
-			if (!settings.hasPrefix(locale)) return visible + rest;
+			if (!includePrefix) return visible + rest;
 			// "/about" becomes "/fr/about". The home page "/" becomes "/fr", and not "/fr/".
 			return `/${prefixes.of(locale)}${visible === "/" ? "" : visible}${rest}`;
 		},

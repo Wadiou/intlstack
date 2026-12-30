@@ -91,6 +91,37 @@ export function defineRouting<Locale extends string>(
 		},
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
+		alternateLinks: (url) => {
+			const page = new URL(url);
+			if (page.protocol !== "https:" && page.protocol !== "http:")
+				throw new IntlstackError("INVALID_VALUE", { detail: page.protocol });
+			const { path, canHaveLocale } = urls.delocalize(page);
+			if (!canHaveLocale) return [];
+			// The search identifies the page. A fragment only points inside it.
+			const destination = (locale: Locale, includePrefix?: boolean) => {
+				const target = urls.localize(path, locale, includePrefix) + page.search;
+				return domains
+					? domains.switchTo(target, locale)
+					: new URL(target, page.origin).href;
+			};
+
+			const links = config.locales.map((locale) => ({
+				rel: "alternate" as const,
+				hrefLang: locale,
+				href: destination(locale),
+			}));
+			// A cookie alone cannot identify a translation to a crawler.
+			if (new Set(links.map((link) => link.href)).size !== links.length)
+				return [];
+			return [
+				...links,
+				{
+					rel: "alternate",
+					hrefLang: "x-default",
+					href: destination(config.defaultLocale, false),
+				},
+			];
+		},
 		server: {
 			findLocale: (request) => {
 				const { locale: url, path } = urls.delocalize(request.url);

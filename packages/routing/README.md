@@ -68,3 +68,33 @@ routing.delocalizeUrl("https://example.fr/shop/a-propos");
 Pass the full request URL or `window.location` to detect the host. A matching domain
 takes precedence over saved preferences. Use `localizeUrl` for app paths and navigate
 to the absolute URL returned by `client.changeLocale` when switching hosts.
+
+## Alternate links for search engines
+
+Pass the absolute public URL to `routing.alternateLinks()`. The result includes the
+current language and every other translation in configuration order. The final
+`x-default` link uses the default locale’s domain and translated path without a
+language prefix. Query parameters stay in the links. Fragments are dropped.
+
+```tsx
+const links = routing.alternateLinks("https://example.fr/shop/a-propos");
+// en         https://example.com/about
+// fr         https://example.fr/shop/a-propos
+// x-default  https://example.com/about
+
+// Render inside the document head.
+links.map((link) => <link key={link.hrefLang} {...link} />);
+```
+
+For an HTTP response, use the same links to build a `Link` header.
+
+```ts
+if (links.length) {
+	headers.append("Link", links.map(({ href, hrefLang }) =>
+		`<${href}>; rel="alternate"; hreflang="${hrefLang}"`
+	).join(", "));
+}
+```
+
+Ignored pages return an empty array. So do pages where multiple languages share
+the same URL, for example when the only language signal is a cookie.
