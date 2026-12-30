@@ -60,6 +60,28 @@ describe("the current language", () => {
 		expect(original.cart.title).toBe("Cart");
 	});
 
+	it("uses the same translation across dotted and nested fallback shapes", () => {
+		const { config } = setup();
+		const app = createI18n({
+			config,
+			locale: "ca",
+			messages: {
+				en: {
+					cart: { label: "Checkout", other: "Other" },
+					"menu.title": "Menu",
+				},
+				fr: { "cart.label": "Payer", menu: { title: "Titre" } },
+				ca: { "cart.label": "" },
+			},
+		});
+		const tree = app.getSnapshot().messages;
+		expect(tree).toMatchObject({
+			cart: { label: app.t.raw("cart.label"), other: "Other" },
+			"menu.title": app.t.raw("menu.title"),
+		});
+		expect(tree["cart.label"]).toBe("");
+	});
+
 	it("only walks fallback groups when the resolved tree is requested", () => {
 		const { config } = setup();
 		const read = vi.fn<() => Messages>(() => ({ label: "Pay" }));

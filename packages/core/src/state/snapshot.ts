@@ -4,7 +4,7 @@ import type {
 	Messages,
 	MessageKey,
 } from "../messages/catalogs/catalogs.types.ts";
-import { ownEntry } from "../messages/catalogs/find-message.ts";
+import { findMessage, ownEntry } from "../messages/catalogs/find-message.ts";
 import { snapshot } from "../messages/catalogs/message-store.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
 import type { BundleRegistry } from "./bundles.ts";
@@ -14,23 +14,34 @@ import type { Snapshot } from "./state.types.ts";
  * Fill gaps without copying already complete groups or mutating a catalog.
  * @param active - Higher-priority messages
  * @param fallback - The next language's messages
+ * @param root - Higher-priority tree for dotted lookups across groups
+ * @param prefix - Path to the current group
  * @returns A tree for reading raw messages only
  */
-function fillMissing(active: Messages, fallback?: Messages): Messages {
-	if (!fallback) return active;
+function fillMissing(
+	active: Messages | undefined,
+	fallback?: Messages,
+	root = active,
+	prefix = "",
+): Messages {
+	if (!fallback || !root) return active ?? fallback ?? {};
 	const additions: [string, Messages | string][] = [];
+	const base = active ?? fallback;
 	for (const [key, value] of Object.entries(fallback)) {
-		const current = ownEntry(active, key);
-		if (current === undefined) additions.push([key, value]);
-		else if (typeof current === "object" && typeof value === "object") {
-			const group = fillMissing(current, value);
-			if (group !== current) additions.push([key, group]);
-		}
+		const current = active && ownEntry(active, key);
+		if (typeof current === "string") continue;
+		const path = prefix + key;
+		// A literal "cart.title" may already supply a nested fallback, or vice versa.
+		const next =
+			typeof value === "object"
+				? fillMissing(current, value, root, `${path}.`)
+				: (current ?? findMessage(root, path) ?? value);
+		if (next !== (active ? current : value)) additions.push([key, next]);
 	}
 
 	return additions.length
-		? { ...active, ...Object.fromEntries(additions) }
-		: active;
+		? { ...base, ...Object.fromEntries(additions) }
+		: base;
 }
 
 /** Keep a pending language and the promise shared by its callers together. */
