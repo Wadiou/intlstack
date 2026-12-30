@@ -95,6 +95,7 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
 export function syncLocale(options: SetupI18nOptions): void {
 	const { i18n, router, routing } = options;
 	let lastLocale = i18n.locale;
+	let latest: Promise<string> | undefined;
 
 	i18n.subscribe(() => {
 		const { locale } = i18n;
@@ -111,11 +112,16 @@ export function syncLocale(options: SetupI18nOptions): void {
 
 		// Saves "fr". Not awaited: a slow account must not delay the URL.
 		const save = async () => {
-			const target = await routing.client.changeLocale(
-				getCurrentUrl(router) ?? "/",
-				locale,
-			);
-			if (locale === i18n.locale && !target.startsWith("/"))
+			const url = getCurrentUrl(router);
+			const saving = routing.client.changeLocale(url ?? "/", locale);
+			latest = saving;
+			const target = await saving;
+			// A slow save must not take the user back to the page they left.
+			if (
+				saving === latest &&
+				url === getCurrentUrl(router) &&
+				!target.startsWith("/")
+			)
 				window.location.replace(target);
 		};
 

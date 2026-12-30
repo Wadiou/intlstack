@@ -7,7 +7,7 @@ import type {
 import { usePageProvider } from "@intlstack/react/adapter";
 import type { Routing } from "@intlstack/routing";
 import { usePathname, useRouter } from "next/navigation.js";
-import { type ReactElement, useCallback } from "react";
+import { type ReactElement, useCallback, useEffect, useRef } from "react";
 
 /**
  * What `I18nProvider` needs in Next.
@@ -43,11 +43,22 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	// Without the `basePath`, which the router adds again: "/fr/about"
 	const pathname = usePathname();
 
+	// A later switch, a new page or unmount supersedes a pending navigation.
+	const latest = useRef<Promise<string> | undefined>(undefined);
+	useEffect(
+		() => () => {
+			latest.current = undefined;
+		},
+		[],
+	);
 	const setLocale = useCallback(
 		async (locale: RegisteredLocale) => {
 			// Next supplies the app path without its basePath. Compare browser paths separately.
 			const current = window.location.pathname;
-			const target = await routing.client.changeLocale(pathname, locale);
+			const saving = routing.client.changeLocale(pathname, locale);
+			latest.current = saving;
+			const target = await saving;
+			if (latest.current !== saving) return;
 			if (window.location.pathname !== current) return;
 
 			// An unprefixed route needs fresh server data even when its URL stays the same.

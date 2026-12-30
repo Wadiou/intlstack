@@ -117,6 +117,22 @@ describe("setLocale in Next", () => {
 		next.router.replace.mockClear();
 	});
 
+	it("ignores the earlier navigation if a second switch finishes first", async () => {
+		const slow = Promise.withResolvers<undefined>();
+		const write = vi
+			.fn<() => Promise<void>>()
+			.mockReturnValueOnce(slow.promise)
+			.mockResolvedValue(undefined);
+		const click = open("en", "/about", {
+			persist: [{ server: false, client: { read: () => {}, write } }],
+		});
+		await click();
+		await click();
+		await act(async () => slow.resolve(undefined));
+		expect(write).toHaveBeenCalledTimes(2);
+		expect(next.router.replace).toHaveBeenCalledOnce();
+	});
+
 	it("saves the locale, and opens the same page in it", async () => {
 		const click = open("en", "/about?page=2#prices");
 		await click();

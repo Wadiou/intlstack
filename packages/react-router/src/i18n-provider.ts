@@ -4,7 +4,7 @@ import type {
 } from "@intlstack/react";
 import { usePageProvider } from "@intlstack/react/adapter";
 import type { Routing } from "@intlstack/routing";
-import { type ReactElement, useCallback } from "react";
+import { type ReactElement, useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useRevalidator } from "react-router";
 
 /** The page state built from loader data and the routing used by the server. */
@@ -33,10 +33,23 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const navigate = useNavigate();
 	const { revalidate } = useRevalidator();
 
+	// A later switch, a new page or unmount supersedes a pending navigation.
+	const latest = useRef<{ key: string; saving: Promise<string> } | undefined>(
+		undefined,
+	);
+	useEffect(
+		() => () => {
+			if (latest.current?.key === location.key) latest.current = undefined;
+		},
+		[location.key],
+	);
 	const setLocale = useCallback(
 		async (locale: RegisteredLocale) => {
 			// React Router removes the basename in useLocation and restores it on navigation.
-			const url = await routing.client.changeLocale(location, locale);
+			const saving = routing.client.changeLocale(location, locale);
+			latest.current = { key: location.key, saving };
+			const url = await saving;
+			if (latest.current?.saving !== saving) return;
 			if (!url.startsWith("/")) {
 				window.location.replace(url);
 				return;

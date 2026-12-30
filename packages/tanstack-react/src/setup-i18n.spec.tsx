@@ -15,6 +15,7 @@ import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { checkout, config, createAppI18n, fr } from "../tests/app.ts";
+import { syncLocale } from "./client-locale.ts";
 import {
 	custom,
 	defineRouting,
@@ -381,6 +382,31 @@ describe("changing the locale with a button", () => {
 			expect(getHref("About")).toBe("/fr/about?page=2#team"),
 		);
 		expect(history.location.href).toBe("/api/docs");
+	});
+
+	it("discards a delayed domain navigation after a page change", async () => {
+		const history = createMemoryHistory({ initialEntries: ["/about"] });
+		const router = createRouter({ history, routeTree: createRootRoute() });
+		const i18n = createAppI18n();
+		const saving = Promise.withResolvers<undefined>();
+		const replace = vi
+			.spyOn(window.location, "replace")
+			.mockImplementation(() => {});
+		const routing = defineRouting({
+			config,
+			domains: { en: "example.org", fr: "example.fr" },
+			persist: [
+				{
+					server: false,
+					client: { read: () => {}, write: () => saving.promise },
+				},
+			],
+		});
+		syncLocale({ router, i18n, routing });
+		await i18n.setLocale("fr");
+		history.push("/cart");
+		await act(async () => saving.resolve(undefined));
+		expect(replace).not.toHaveBeenCalled();
 	});
 
 	it("adds no history entry", async () => {
