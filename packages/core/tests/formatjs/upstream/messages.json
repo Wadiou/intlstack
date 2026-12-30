@@ -1,0 +1,380 @@
+[
+	{
+		"name": "date_arg_skeleton_1",
+		"message": "{0, date, ::yyyy.MM.dd G 'at' HH:mm:ss vvvv}",
+		"error": false
+	},
+	{
+		"name": "date_arg_skeleton_2",
+		"message": "{0, date, ::EEE, MMM d, ''yy}",
+		"error": false
+	},
+	{
+		"name": "date_arg_skeleton_3",
+		"message": "{0, date, ::h:mm a}",
+		"error": false
+	},
+	{
+		"name": "date_arg_skeleton_locale_en-GB-u-hc-h12",
+		"message": "{0, date, ::j}",
+		"locale": "en-GB-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_locale_en-GB",
+		"message": "{0, date, ::j}",
+		"locale": "en-GB",
+		"error": false,
+		"options": {
+			"hourCycle": "h23",
+			"hour": "numeric"
+		}
+	},
+	{
+		"name": "date_arg_skeleton_locale_fr-CA-u-hc-h11",
+		"message": "{0, date, ::j}",
+		"locale": "fr-CA-u-hc-h11",
+		"error": false,
+		"options": {
+			"hourCycle": "h11",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_locale_fr-CA-u-hc-h12",
+		"message": "{0, date, ::j}",
+		"locale": "fr-CA-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_locale_fr-CA",
+		"message": "{0, date, ::j}",
+		"locale": "fr-CA",
+		"error": false,
+		"options": {
+			"hourCycle": "h23",
+			"hour": "numeric"
+		}
+	},
+	{
+		"name": "date_arg_skeleton_locale_zh-TW-u-hc-h24",
+		"message": "{0, date, ::j}",
+		"locale": "zh-TW-u-hc-h24",
+		"error": false,
+		"options": {
+			"hourCycle": "h24",
+			"hour": "numeric"
+		}
+	},
+	{
+		"name": "date_arg_skeleton_locale_zh-TW",
+		"message": "{0, date, ::j}",
+		"locale": "zh-TW",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_capital_J",
+		"message": "{0, date, ::J}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h23",
+			"hour": "numeric"
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_capital_JJ",
+		"message": "{0, date, ::JJ}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h23",
+			"hour": "2-digit"
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_j",
+		"message": "{0, date, ::j}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_jj",
+		"message": "{0, date, ::jj}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "2-digit",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_jjj",
+		"message": "{0, date, ::jjj}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_jjjj",
+		"message": "{0, date, ::jjjj}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "2-digit",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_jjjjj",
+		"message": "{0, date, ::jjjjj}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "numeric",
+			"hour12": true
+		}
+	},
+	{
+		"name": "date_arg_skeleton_with_jjjjjj",
+		"message": "{0, date, ::jjjjjj}",
+		"locale": "und-u-hc-h12",
+		"error": false,
+		"options": {
+			"hourCycle": "h12",
+			"hour": "2-digit",
+			"hour12": true
+		}
+	},
+	{
+		"name": "expect_date_arg_skeleton_whitespace_only",
+		"message": "{0, date, ::   }",
+		"error": true
+	},
+	{
+		"name": "expect_number_arg_skeleton_double_slash",
+		"message": "{0, number, ::currency//USD}",
+		"error": true
+	},
+	{
+		"name": "expect_number_arg_skeleton_empty_stem",
+		"message": "{0, number, ::/USD}",
+		"error": false
+	},
+	{
+		"name": "expect_number_arg_skeleton_token_1",
+		"message": "{0, number, ::}",
+		"error": true
+	},
+	{
+		"name": "expect_number_arg_skeleton_token_option_1",
+		"message": "{0, number, ::currency/}",
+		"error": true
+	},
+	{
+		"name": "expect_number_arg_skeleton_whitespace_only",
+		"message": "{0, number, ::   }",
+		"error": true
+	},
+	{
+		"name": "number_arg_skeleton_2",
+		"message": "{0, number, :: currency/GBP}",
+		"error": false
+	},
+	{
+		"name": "number_arg_skeleton_3",
+		"message": "{0, number, ::currency/GBP compact-short}",
+		"error": false
+	},
+	{
+		"name": "number_skeleton_1",
+		"message": "{0, number, ::compact-short currency/GBP}",
+		"error": false,
+		"options": {
+			"notation": "compact",
+			"compactDisplay": "short",
+			"style": "currency",
+			"currency": "GBP"
+		}
+	},
+	{
+		"name": "number_skeleton_10",
+		"message": "{0, number, ::currency/GBP .00##/@@@ unit-width-full-name}",
+		"error": false,
+		"options": {
+			"style": "currency",
+			"currency": "GBP",
+			"minimumFractionDigits": 2,
+			"maximumFractionDigits": 4,
+			"minimumSignificantDigits": 3,
+			"maximumSignificantDigits": 3,
+			"currencyDisplay": "name",
+			"unitDisplay": "long"
+		}
+	},
+	{
+		"name": "number_skeleton_11",
+		"message": "{0, number, ::measure-unit/length-meter .00##/@@@ unit-width-full-name}",
+		"error": false,
+		"options": {
+			"style": "unit",
+			"unit": "meter",
+			"minimumFractionDigits": 2,
+			"maximumFractionDigits": 4,
+			"minimumSignificantDigits": 3,
+			"maximumSignificantDigits": 3,
+			"currencyDisplay": "name",
+			"unitDisplay": "long"
+		}
+	},
+	{
+		"name": "number_skeleton_12",
+		"message": "{0, number, ::scientific/+ee/sign-always}",
+		"error": false,
+		"options": {
+			"notation": "scientific",
+			"signDisplay": "always"
+		}
+	},
+	{
+		"name": "number_skeleton_2",
+		"message": "{0, number, ::@@#}",
+		"error": false,
+		"options": {
+			"minimumSignificantDigits": 2,
+			"maximumSignificantDigits": 3
+		}
+	},
+	{
+		"name": "number_skeleton_3",
+		"message": "{0, number, ::currency/CAD unit-width-narrow}",
+		"error": false,
+		"options": {
+			"style": "currency",
+			"currency": "CAD",
+			"currencyDisplay": "narrowSymbol",
+			"unitDisplay": "narrow"
+		}
+	},
+	{
+		"name": "number_skeleton_4",
+		"message": "{0, number, ::percent .##}",
+		"error": false,
+		"options": {
+			"style": "percent",
+			"maximumFractionDigits": 2
+		}
+	},
+	{
+		"name": "number_skeleton_5",
+		"message": "{0, number, ::percent .000*}",
+		"error": false,
+		"options": {
+			"style": "percent",
+			"minimumFractionDigits": 3
+		}
+	},
+	{
+		"name": "number_skeleton_6",
+		"message": "{0, number, ::percent .0###}",
+		"error": false,
+		"options": {
+			"style": "percent",
+			"minimumFractionDigits": 1,
+			"maximumFractionDigits": 4
+		}
+	},
+	{
+		"name": "number_skeleton_7",
+		"message": "{0, number, ::percent .00/@##}",
+		"error": false,
+		"options": {
+			"style": "percent",
+			"minimumFractionDigits": 2,
+			"maximumFractionDigits": 2,
+			"minimumSignificantDigits": 1,
+			"maximumSignificantDigits": 3
+		}
+	},
+	{
+		"name": "number_skeleton_8",
+		"message": "{0, number, ::percent .00/@@@}",
+		"error": false,
+		"options": {
+			"style": "percent",
+			"minimumFractionDigits": 2,
+			"maximumFractionDigits": 2,
+			"minimumSignificantDigits": 3,
+			"maximumSignificantDigits": 3
+		}
+	},
+	{
+		"name": "number_skeleton_9",
+		"message": "{0, number, ::percent .00/@@@@*}",
+		"error": false,
+		"options": {
+			"style": "percent",
+			"minimumFractionDigits": 2,
+			"maximumFractionDigits": 2,
+			"minimumSignificantDigits": 4
+		}
+	},
+	{
+		"name": "number_skeleton_many_tokens",
+		"message": "{0, number, ::compact-short unit-width-narrow notation-scientific}",
+		"error": false
+	},
+	{
+		"name": "number_skeleton_multiple_spaces",
+		"message": "{0, number, ::   percent   scale/100   }",
+		"error": false
+	},
+	{
+		"name": "number_skeleton_trailing_slash",
+		"message": "{0, number, ::compact-short/}",
+		"error": true
+	},
+	{
+		"name": "number_skeleton_with_tab",
+		"message": "{0, number, ::currency/USD\tcompact-short}",
+		"error": false
+	},
+	{
+		"name": "plural_with_number_skeleton",
+		"message": "{0, plural, one {You have {1, number, ::currency/USD}} other {You have {1, number, ::currency/USD}}}",
+		"error": false
+	},
+	{
+		"name": "select_with_number_skeleton",
+		"message": "{0, select, female {{1, number, ::currency/EUR} paid} male {{1, number, ::currency/EUR} paid} other {{1, number, ::currency/EUR} paid}}",
+		"error": false
+	}
+]
