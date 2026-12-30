@@ -580,6 +580,35 @@ describe("sharing a catalog", () => {
 		expect(listener).toHaveBeenCalledOnce();
 	});
 
+	it("refreshes active and fallback bundles loaded by another reader only on reselect", async () => {
+		const { config } = setup();
+		let version = 0;
+		const shared = createCatalog({
+			config,
+			messages: {
+				en,
+				fr: async () => {
+					version += 1;
+					return { hello: String(version) };
+				},
+			},
+		});
+		const app = createI18n({
+			catalog: createCatalog({ config, bundles: { shared } }),
+		});
+		await app.setLocale("ca");
+		const previous = app.getSnapshot();
+		shared.invalidate("fr");
+		await shared.forLocale("fr");
+		expect(app.getSnapshot()).toBe(previous);
+		await app.setLocale("ca");
+		expect(previous.t("shared.hello")).toBe("1");
+		expect(app.t("shared.hello")).toBe("2");
+		const latest = app.getSnapshot();
+		await app.setLocale("ca");
+		expect(app.getSnapshot()).toBe(latest);
+	});
+
 	it("refreshes a failed initial snapshot when another reader retries", async () => {
 		const { config } = setup();
 		const source = vi

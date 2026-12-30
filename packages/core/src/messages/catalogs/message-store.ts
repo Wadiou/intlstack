@@ -22,6 +22,8 @@ export type MessageStore<Locale extends string> = {
 	/** Whether every source was included at creation, before any downloads. */
 	readonly invalidate: (locale?: Locale) => void;
 	readonly included: boolean;
+	/** A monotonic count for the selected locales, including their child bundles. */
+	readonly revision: (wanted: readonly Locale[]) => number;
 	/** Messages already loaded for one locale, before falling back. */
 	readonly get: (locale: Locale) => Messages | undefined;
 	/** True when none of these locales has to be downloaded. */
@@ -120,6 +122,7 @@ export function createMessageStore<Locale extends string>(
 	// The locales still to download, with their function: "fr" => () => import("./fr.json")
 	const missing = new Map<Locale, () => Promise<void>>();
 
+	const revisions = new Map<Locale, number>();
 	const resets = new Map<Locale, () => void>();
 	for (const locale of locales) {
 		const source: MessageSource | undefined = sources[locale];
@@ -141,6 +144,7 @@ export function createMessageStore<Locale extends string>(
 			}
 
 			loaded[locale] = value;
+			revisions.set(locale, version + 1);
 			missing.delete(locale);
 		};
 
@@ -165,6 +169,9 @@ export function createMessageStore<Locale extends string>(
 	}
 
 	return {
+		// Only successful downloads advance the revision of the affected chain.
+		revision: (wanted) =>
+			wanted.reduce((total, key) => total + (revisions.get(key) ?? 0), 0),
 		invalidate: (locale) => {
 			if (locale === undefined) {
 				for (const reset of resets.values()) reset();

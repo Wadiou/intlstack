@@ -192,8 +192,12 @@ export function createI18n<
 				return request.done;
 			}
 
-			// Reselecting the visible locale cancels a pending switch or refreshes a failed start.
-			if (!current.ready || locale !== current.view.locale || current.request)
+			// A different reader may have refreshed part of this chain since publication.
+			if (
+				locale !== current.view.locale ||
+				current.request ||
+				current.revision !== current.messages.revision(chain)
+			)
 				activate(chain);
 		},
 

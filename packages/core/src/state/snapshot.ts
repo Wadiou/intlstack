@@ -47,7 +47,7 @@ export type LocaleState<Locale extends string> = BundleRegistry<Locale> & {
 
 /** The public snapshot stays stable until the instance publishes a new value. */
 type Published<Locale extends string, Source> = LocaleState<Locale> & {
-	readonly ready: boolean;
+	readonly revision: number;
 	readonly view: Snapshot<Locale, MessageKey<Source>, Source>;
 	readonly viewFor: (
 		pending?: Locale,
@@ -106,7 +106,7 @@ export function createSnapshot<Locale extends string, Source>(
 		messages,
 		bundles,
 		chain,
-		ready,
+		revision: messages.revision(chain),
 		view: viewFor(request?.locale),
 		viewFor,
 		request,

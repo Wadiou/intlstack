@@ -82,6 +82,8 @@ export function bundleStore<Locale extends string>(
 		invalidate: (locale) => {
 			for (const store of stores) store.invalidate(locale);
 		},
+		revision: (wanted) =>
+			stores.reduce((sum, store) => sum + store.revision(wanted), 0),
 		included: stores.every((store) => store.included),
 		has: (wanted) => stores.every((store) => store.has(wanted)),
 		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
