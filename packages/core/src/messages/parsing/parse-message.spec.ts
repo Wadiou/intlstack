@@ -240,6 +240,19 @@ describe("ICU skeletons", () => {
 		]);
 	});
 
+	it("reads quoted literals, flexible hours and explicit cycles", () => {
+		expect(
+			parseMessage(
+				"{a, time, ::K 'o''clock'}{b, time, ::kk}{c, time, ::jjjj}{d, time, ::J}",
+			),
+		).toMatchObject([
+			{ style: { hour: "numeric", hourCycle: "h11" } },
+			{ style: { hour: "2-digit", hourCycle: "h24" } },
+			{ style: { hour: "2-digit" } },
+			{ style: { hour: "numeric", hourCycle: "h23" } },
+		]);
+	});
+
 	it("keeps field widths and the requested hour cycle", () => {
 		expect(
 			parseMessage("{d, date, ::EEEE yyyyMMdd}{d, time, ::hhmmss}"),
@@ -285,6 +298,11 @@ describe("ICU skeletons", () => {
 		"number, ::.00 precision-increment/0.05",
 		"number, ::precision-increment/0.05 @@",
 		"date, ::MMMMMM",
+		"date, ::yyyy 'unfinished",
+		"date, ::---",
+		"time, ::HH a",
+		"time, ::SSS S",
+		"time, ::vvvv O",
 		"date, ::ddddd",
 		"date, ::MM L",
 		"time, ::HHhh",

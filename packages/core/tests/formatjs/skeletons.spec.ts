@@ -37,12 +37,18 @@ describe("FormatJS skeletons", () => {
 		expect(parse("number", skeleton)).toStrictEqual(options);
 	});
 
-	it.each(Object.entries(dateTimeSkeletonResults))(
-		"date %s",
-		(skeleton, options) => {
-			expect(parse("date", skeleton)).toStrictEqual(options);
-		},
-	);
+	// An empty style is a message syntax error even though the standalone parser returns {}.
+	it("rejects an empty date skeleton", () => {
+		expect(() => parse("date", "")).toThrow(/INVALID_MESSAGE/u);
+	});
+
+	it.each(
+		Object.entries(dateTimeSkeletonResults).filter(
+			([pattern]) => pattern !== "",
+		),
+	)("date %s", (skeleton, options) => {
+		expect(parse("date", skeleton)).toStrictEqual(options);
+	});
 
 	it.each(invalidDates)("rejects date %s", (skeleton) => {
 		expect(() => parse("date", skeleton)).toThrow(/INVALID_MESSAGE/u);
