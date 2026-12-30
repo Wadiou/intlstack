@@ -53,7 +53,7 @@ export function createMessageWriters(
 	options: FormatSettings = {},
 ): (timeZone: string | undefined) => MessageWriter {
 	const formatsOf = localeFormats(options, locale);
-	const plural = createPluralSelect(locale);
+	const plural = pluralOf(options, locale);
 
 	// Parsing is slow, so each message is parsed once. There are two parsers: "<b>" is plain text for the first, and a
 	// tag for the second.
@@ -81,10 +81,26 @@ export function createMessageWriters(
 	});
 }
 
-/** Gives the writers of a locale, with what they already parsed. */
-const writersOf = /* @__PURE__ */ perLocale((config, locale) =>
-	createMessageWriters(locale, config),
+const pluralOf = /* @__PURE__ */ perLocale((_, locale) =>
+	createPluralSelect(locale),
 );
+
+// A server config can outlive thousands of catalogs. Only live source trees own parsed text.
+const writersOf = /* @__PURE__ */ perLocale((config, locale) => {
+	const sources = new WeakMap<
+		object,
+		ReturnType<typeof createMessageWriters>
+	>();
+	return (source: object) => {
+		let writers = sources.get(source);
+		if (!writers) {
+			writers = createMessageWriters(locale, config);
+			sources.set(source, writers);
+		}
+
+		return writers;
+	};
+});
 
 /**
  * Joins everything a translator needs. The caller says what its keys are.
@@ -117,7 +133,8 @@ export function translatorFor<Locale extends string, Key extends string>(
 		messages,
 		namespace,
 		// A fallback message follows the plural rules of the language it was written in.
-		writerOf: (candidate) => writersOf(config, candidate)(timeZone),
+		writerOf: (candidate) =>
+			writersOf(config, candidate)(messages[candidate] ?? messages)(timeZone),
 		onError: options.onError ?? config.onError,
 		onMissing: config.onMissing,
 	});

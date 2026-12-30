@@ -84,6 +84,24 @@ describe(createTranslator, () => {
 		);
 	});
 
+	it("shares parsed skeletons only while readers share their source catalog", () => {
+		const first = { price: "{amount, number, ::currency/USD}" };
+		const build = vi.spyOn(Intl, "NumberFormat");
+		try {
+			for (const en of [first, first, { ...first }]) {
+				const price = createTranslator({
+					config,
+					locale: "en",
+					messages: { en },
+				});
+				expect(price("price", { amount: 1 })).toBe("$1.00");
+			}
+			expect(build).toHaveBeenCalledTimes(2);
+		} finally {
+			build.mockRestore();
+		}
+	});
+
 	it("builds formats once for a config, however many requests there are", () => {
 		const own = defineConfig({ locales: ["en"], defaultLocale: "en" });
 		const build = vi.spyOn(Intl, "NumberFormat");
