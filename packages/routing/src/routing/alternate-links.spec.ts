@@ -88,6 +88,27 @@ describe("alternate links", () => {
 		expect(routing.alternateLinks("https://example.org/about")).toHaveLength(3);
 	});
 
+	it("resolves each prefixless translation even with a different saved language", async () => {
+		const routing = defineRouting({ config, prefix: "never", pathnames });
+		const links = routing.alternateLinks("https://example.org/about/42?p=2");
+		expect(links).toHaveLength(3);
+		for (const { href, hrefLang } of links.slice(0, 2)) {
+			const headers = new Headers({
+				accept: "text/html",
+				cookie: hrefLang === "fr" ? "LOCALE=en" : "LOCALE=fr",
+			});
+			await expect(
+				routing.server.resolveRequest({ url: href, headers, method: "GET" }),
+			).resolves.toMatchObject({
+				locale: hrefLang,
+				path: "/about/42?p=2",
+				redirect: undefined,
+			});
+		}
+
+		expect(routing.delocalizeUrl("/other").locale).toBeUndefined();
+	});
+
 	it("requires an absolute HTTP or HTTPS page URL", () => {
 		const routing = defineRouting({ config });
 		expect(() => routing.alternateLinks("/about")).toThrow(TypeError);

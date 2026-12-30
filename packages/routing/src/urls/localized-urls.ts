@@ -16,6 +16,7 @@ type UrlSettings<Locale extends string> = {
 	readonly domain?:
 		| ((url: string | UrlParts) => { locale: Locale; base: string } | undefined)
 		| undefined;
+	readonly inferPathLocale?: boolean;
 	readonly pathnames?: Pathnames<Locale> | undefined;
 	readonly ignore: Paths;
 };
@@ -160,11 +161,20 @@ export function createLocalizedUrls<Locale extends string>(
 				domainBase = "";
 			const pathname = domainBase ? full.slice(domainBase.length) || "/" : full;
 			const parts = readPath(pathname);
+			let locale = domain?.locale ?? parts.locale;
+			// A translated path can identify a language by itself. Shared paths still use preferences.
+			if (settings.inferPathLocale && names && !locale && parts.canHaveLocale) {
+				const matches = settings.locales.filter(
+					(candidate) => names.localize(parts.path, candidate) === pathname,
+				);
+				if (matches.length === 1) [locale] = matches;
+			}
+
 			return {
 				pathname,
 				rest,
 				...parts,
-				locale: domain?.locale ?? parts.locale,
+				locale,
 				domainBase,
 			};
 		},
