@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+
+import { ToolsContext } from "../provider/i18n-context.ts";
 
 /**
  * Reads the current time, optionally ticking while mounted.
@@ -12,16 +14,17 @@ export function useNow(
 	options: { readonly now?: Date; readonly updateInterval?: number } = {},
 ): Date {
 	const { updateInterval, now } = options;
-	const [value, setValue] = useState(() => now ?? new Date());
+	const ticking =
+		updateInterval !== undefined &&
+		updateInterval > 0 &&
+		Number.isFinite(updateInterval);
+	const serverTime = useContext(ToolsContext)?.now;
+	const initial = now ?? serverTime;
+	const [value, setValue] = useState(() => initial ?? new Date());
 	useEffect(() => {
-		if (
-			!updateInterval ||
-			updateInterval < 0 ||
-			!Number.isFinite(updateInterval)
-		)
-			return;
+		if (!ticking) return;
 		const timer = setInterval(() => setValue(new Date()), updateInterval);
 		return () => clearInterval(timer);
-	}, [updateInterval]);
-	return value;
+	}, [ticking, updateInterval]);
+	return ticking ? value : (initial ?? value);
 }

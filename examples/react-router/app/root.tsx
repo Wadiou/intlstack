@@ -39,7 +39,7 @@ export function loader({ context, params }: Route.LoaderArgs) {
 	}
 
 	const { locale, messages } = context.get(i18n);
-	return { locale, messages };
+	return { locale, messages, now: Date.now() };
 }
 
 function createPage(data: ReturnType<typeof loader>) {
@@ -73,7 +73,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
 				<Links />
 			</head>
 			<body>
-				<I18nProvider i18n={page} routing={routing}>
+				<I18nProvider i18n={page} now={loaderData.now} routing={routing}>
 					<main>
 						<LanguagePicker />
 						<Menu />

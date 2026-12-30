@@ -101,3 +101,13 @@ From the repository root, run `pnpm example:react-native` and open the QR code i
 Tap the language button. The item count, fruit list, price range and update time should
 switch together. On devices without `Intl.NumberFormat.prototype.formatRange`, intlstack
 formats the two prices separately and joins them with a dash.
+
+## Server time and hydration
+
+For server rendering, capture `Date.now()` once per request and pass that same number
+to `<I18nProvider i18n={i18n} now={timestamp}>` on the server and in the browser.
+Then `useNow()` has the same initial value in both renders. TanStack Start transfers
+this timestamp automatically. In other setups, include it in your serialized page data.
+
+Use `useNow({ updateInterval: 60000 })` to start ticking after mount. A hook's own
+`now` date takes precedence. Without either value, the hook reads the local clock.

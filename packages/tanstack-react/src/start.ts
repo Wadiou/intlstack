@@ -91,7 +91,7 @@ export function i18nMiddleware<Locale extends string>(
  * **Example** (A French page, in an app with its own data)
  *
  * ```ts
- * const data: HydrationData = { app: { cart: 1 }, isStatic: false, locale: "fr" };
+ * const data: HydrationData = { app: { cart: 1 }, now: 1000, isStatic: false, locale: "fr" };
  * ```
  *
  * @internal
@@ -99,6 +99,7 @@ export function i18nMiddleware<Locale extends string>(
 type HydrationData = {
 	/** What the `dehydrate` option of the app returned, if it has one. */
 	readonly app: unknown;
+	readonly now: number;
 	/** The locale of the page. */
 	readonly locale: RegisteredLocale;
 	/** `true` for a file made by `vite build`, `false` for a page that a server rendered for this reader. */
@@ -157,7 +158,8 @@ export async function setupI18n(options: SetupI18nOptions): Promise<void> {
 	const { dehydrate, hydrate } = router.options;
 
 	// 1. Adds the locale to links, and `I18nProvider` around the router. Start waits before rendering.
-	connectRouter(options);
+	const page = { ...options, now: Date.now() };
+	connectRouter(page);
 
 	// `getRouter` runs on the server for each request, and once in the browser.
 	if (router.isServer) {
@@ -175,6 +177,7 @@ export async function setupI18n(options: SetupI18nOptions): Promise<void> {
 		// { app: …, isStatic: false, locale: "fr" }
 		router.options.dehydrate = async (): Promise<HydrationData> => ({
 			app: await dehydrate?.(),
+			now: page.now,
 			// TanStack sets `isPrerendering` while `vite build` writes "about.html".
 			isStatic: router.options.isPrerendering === true,
 			locale: i18n.locale,
@@ -185,7 +188,13 @@ export async function setupI18n(options: SetupI18nOptions): Promise<void> {
 
 	// 4. In the browser: TanStack calls this with the same data, before the first render. So React starts with the
 	// texts that are already in the HTML.
-	router.options.hydrate = async ({ app, isStatic, locale }: HydrationData) => {
+	router.options.hydrate = async ({
+		app,
+		isStatic,
+		locale,
+		now,
+	}: HydrationData) => {
+		page.now = now;
 		await setInitialLocale(i18n, locale);
 		await hydrate?.(app);
 

@@ -1,4 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createApp, en, fr } from "../../tests/app.ts";
@@ -9,9 +11,39 @@ import {
 	useTranslations,
 } from "../index.ts";
 
+/** Shows the exact clock sample rendered during hydration. */
+function Clock() {
+	return <span>{useNow().getTime()}</span>;
+}
+
 describe(useNow, () => {
 	afterEach(() => {
 		vi.useRealTimers();
+	});
+
+	it("hydrates a bare useNow from the provider even when the browser clock differs", async () => {
+		const i18n = createApp();
+		const errors = vi.fn<() => void>();
+		const container = document.createElement("div");
+
+		const page = (now: number) => (
+			<I18nProvider i18n={i18n} now={now}>
+				<Clock />
+			</I18nProvider>
+		);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(1000);
+		const stamp = Date.now();
+		container.innerHTML = renderToString(page(stamp));
+		vi.setSystemTime(5000);
+		const root = await act(async () =>
+			hydrateRoot(container, page(stamp), { onRecoverableError: errors }),
+		);
+		expect(container.textContent).toBe("1000");
+		expect(errors).not.toHaveBeenCalled();
+		act(() => root.render(page(6000)));
+		expect(container.textContent).toBe("6000");
+		act(() => root.unmount());
 	});
 
 	it("starts at server time and stops ticking on unmount", () => {

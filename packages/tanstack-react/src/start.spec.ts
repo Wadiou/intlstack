@@ -200,6 +200,7 @@ describe("setupI18n on a server", () => {
 		await expect(english.router.options.dehydrate?.()).resolves.toStrictEqual({
 			app: { cart: 1 },
 			isStatic: false,
+			now: expect.any(Number),
 			locale: "en",
 		});
 	});
@@ -217,6 +218,7 @@ describe("setupI18n on a server", () => {
 		await expect(router.options.dehydrate?.()).resolves.toStrictEqual({
 			app: { cart: 1 },
 			isStatic: false,
+			now: expect.any(Number),
 			locale: "fr",
 		});
 	});

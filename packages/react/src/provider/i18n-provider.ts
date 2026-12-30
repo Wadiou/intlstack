@@ -29,6 +29,8 @@ import { LocaleContext, ToolsContext } from "./i18n-context.ts";
 export type I18nProviderProps = {
 	/** The state of the app, from `createI18n`. On a server, make one for each request. */
 	readonly i18n: RegisteredI18n;
+	/** The same request timestamp on the server and during hydration, in milliseconds. */
+	readonly now?: number | undefined;
 	/** The app. */
 	readonly children?: ReactNode;
 };
@@ -63,7 +65,7 @@ export function useProvider(
 	props: I18nProviderProps,
 	setLocale: RegisteredI18n["setLocale"],
 ): ReactElement {
-	const { children, i18n } = props;
+	const { children, i18n, now } = props;
 	const { config, getSnapshot, setTimeZone, subscribe } = i18n;
 	const { locale, pending, timeZone, t, messages } = useSyncExternalStore(
 		subscribe,
@@ -73,8 +75,16 @@ export function useProvider(
 
 	// Pending changes keep the tools of the active locale.
 	const tools = useMemo(
-		() => ({ messages, t, config, locale, timeZone, setTimeZone }),
-		[messages, t, config, locale, timeZone, setTimeZone],
+		() => ({
+			messages,
+			t,
+			config,
+			locale,
+			timeZone,
+			setTimeZone,
+			now: now === undefined ? undefined : new Date(now),
+		}),
+		[messages, t, config, locale, timeZone, setTimeZone, now],
 	);
 	const controls = useMemo(
 		() => ({ locale, pending, setLocale }),

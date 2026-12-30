@@ -34,7 +34,10 @@ export type LocaleControls = Pick<
 export type TimeZoneControls = Pick<RegisteredI18n, "timeZone" | "setTimeZone">;
 
 /** The active language tools stay together while a new language is pending. */
-type Tools = { readonly messages: Messages } & TimeZoneControls &
+type Tools = {
+	readonly messages: Messages;
+	readonly now: Date | undefined;
+} & TimeZoneControls &
 	Pick<RegisteredI18n, "config" | "locale" | "t">;
 
 export const ToolsContext = /* @__PURE__ */ createContext<Tools | undefined>(
