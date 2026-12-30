@@ -42,3 +42,30 @@ export function missingBundles<Locale extends string>(
 
 	return missing;
 }
+
+/**
+ * A locale switch or competing registration can make a download obsolete.
+ * Subscribe before invoking loaders because they can change the store synchronously.
+ * @param subscribe - Listen for a new snapshot of this instance
+ * @param stores - Catalogs still missing from the instance
+ * @param chain - Current fallback chain, absent while a switch is pending
+ * @returns A wait that ends on either a state change or download completion
+ */
+export function waitForBundles<Locale extends string>(
+	subscribe: (listener: () => void) => () => void,
+	stores: readonly MessageStore<Locale>[],
+	chain: readonly Locale[] | undefined,
+): Promise<unknown> {
+	let unsubscribe: () => void;
+	// oxlint-disable-next-line promise/avoid-new -- the store has a callback subscription
+	const changed = new Promise<void>((resolve) => {
+		unsubscribe = subscribe(resolve);
+	});
+	const ready = chain
+		? Promise.race([
+				changed,
+				Promise.all(stores.map((store) => store.load(chain))),
+			])
+		: changed;
+	return ready.finally(() => unsubscribe());
+}

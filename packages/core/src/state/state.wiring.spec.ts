@@ -810,7 +810,7 @@ describe("adding bundles", () => {
 		expect(page.t("cart.hello")).toBe("Hello");
 	});
 
-	it("checks namespace conflicts again when a slow batch is ready", async () => {
+	it("rejects a conflicting batch even if its download never finishes", async () => {
 		const { config } = setup();
 		const slow = download(en);
 		const app = createI18n({ config, messages: { en } });
@@ -820,8 +820,8 @@ describe("adding bundles", () => {
 		const page = await app.addBundles({ cart });
 		const before = page.getSnapshot();
 
-		slow.finish();
 		await expect(adding).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+		slow.finish();
 		expect(page.getSnapshot()).toBe(before);
 		// A rejected batch must leave its uncontested names available to other routes.
 		const next = await page.addBundles({ account: delayed });

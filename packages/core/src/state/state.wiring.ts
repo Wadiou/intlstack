@@ -11,8 +11,7 @@ import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { missingBundles } from "./bundles.ts";
-import { createLocaleChanges } from "./locale-changes.ts";
+import { missingBundles, waitForBundles } from "./bundles.ts";
 import {
 	createSnapshot,
 	type LocaleRequest,
@@ -80,12 +79,8 @@ export function createI18n<
 		current: LocaleState<Locale>,
 		timeZone: string | undefined,
 	) => createSnapshot<Locale, Source>(config, current, timeZone);
-	const changes = createLocaleChanges<Locale>(() =>
-		state.get().request ? undefined : state.get().chain,
-	);
 
 	const activate = (chain: LocaleChain<Locale>) => {
-		changes.wake();
 		state.set(
 			snapshotFor({ ...state.get(), chain, request: undefined }, app.timeZone),
 		);
@@ -93,7 +88,6 @@ export function createI18n<
 
 	const startRequest = (chain: LocaleChain<Locale>): LocaleRequest<Locale> => {
 		const [locale] = chain;
-		changes.wake();
 		// Publish the request before invoking a loader that might trigger another switch.
 		const complete = async () => {
 			await Promise.resolve();
@@ -132,27 +126,32 @@ export function createI18n<
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
 			// Capture the names now so the same catalogs are loaded and registered.
 			const requested = Object.entries(parts);
-			const missing = () =>
-				missingBundles<Locale>(
-					state.get().bundles,
+			// Every await can change the language or let another route claim a name.
+			while (true) {
+				const current = state.get();
+				const missing = missingBundles<Locale>(
+					current.bundles,
 					requested,
 					base,
 					config.defaultLocale,
 				);
-			await changes.whenReady(missing, () => {
-				const current = state.get();
+				if (!missing.length) break;
+				const chain = current.request ? undefined : current.chain;
+				if (!chain || !missing.every((store) => store.has(chain))) {
+					await waitForBundles(state.subscribe, missing, chain);
+					continue;
+				}
+
+				// Check and publish in one turn. A failed batch never exposes partial groups.
 				const bundles = {
 					...current.bundles,
 					...Object.fromEntries(requested),
 				};
 				const messages = bundleStore<Locale>(bundles, base);
-				state.set(
-					snapshotFor(
-						{ bundles, messages, chain: current.chain },
-						app.timeZone,
-					),
-				);
-			});
+				state.set(snapshotFor({ bundles, messages, chain }, app.timeZone));
+				break;
+			}
+
 			// Only the returned reference exposes the newly available keys to TypeScript.
 			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;
 		},
