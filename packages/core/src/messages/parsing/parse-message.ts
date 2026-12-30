@@ -1,8 +1,9 @@
+import { numberSkeleton } from "./number-skeleton.ts";
 import type { MessageNode, ParseOptions } from "./parsing.types.ts";
 import { readApostrophe } from "./read-apostrophe.ts";
 import { readCases, readName, readOffset } from "./read-cases.ts";
 import { createReader, type Reader } from "./reader.ts";
-import { numberSkeleton, dateSkeleton } from "./skeleton.ts";
+import { dateSkeleton } from "./skeleton.ts";
 
 /** Real messages nest two or three levels. A limit stops a broken one from overflowing the stack. */
 const maxDepth = 20;

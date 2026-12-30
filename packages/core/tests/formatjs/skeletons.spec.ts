@@ -14,13 +14,28 @@ function parse(type: "number" | "date", skeleton: string) {
 	return node.style;
 }
 
+// Unlike FormatJS, reject unknown tokens and incomplete compound units.
+const malformed = new Set([
+	"#",
+	"###",
+	"r",
+	"s",
+	"measure-unit/length-meter per-measure-unit",
+	"measure-unit/length-meter per-measure-unit/duration-",
+	"measure-unit/length- per-measure-unit/duration-second",
+]);
 describe("FormatJS skeletons", () => {
-	it.each(Object.entries(numberSkeletonResults))(
-		"number %s",
-		(skeleton, options) => {
-			expect(parse("number", skeleton)).toStrictEqual(options);
-		},
-	);
+	it.each([...malformed])("rejects malformed %s", (skeleton) => {
+		expect(() => parse("number", skeleton)).toThrow(/INVALID_MESSAGE/u);
+	});
+
+	it.each(
+		Object.entries(numberSkeletonResults).filter(
+			([stem]) => !malformed.has(stem),
+		),
+	)("number %s", (skeleton, options) => {
+		expect(parse("number", skeleton)).toStrictEqual(options);
+	});
 
 	it.each(Object.entries(dateTimeSkeletonResults))(
 		"date %s",

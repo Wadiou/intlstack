@@ -1,3 +1,5 @@
+import type { NumberSkeleton } from "./number-skeleton.ts";
+
 /**
  * One case of a plural or select, such as `one {# item}`.
  *
@@ -47,7 +49,7 @@ export type MessageNode =
 	| {
 			readonly type: "number";
 			readonly name: string;
-			readonly style?: string | Intl.NumberFormatOptions;
+			readonly style?: string | NumberSkeleton;
 	  }
 	| {
 			readonly type: "date" | "time";

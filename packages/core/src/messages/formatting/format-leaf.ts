@@ -1,3 +1,4 @@
+import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import type { MessageNode } from "../parsing/parsing.types.ts";
 import type { MessageFormats } from "./formatting.types.ts";
 import { readDate, readNumber, readValue } from "./read-value.ts";
@@ -54,7 +55,15 @@ export function formatLeaf(
 
 		// "{price, number, money}"
 		case "number": {
-			return formats.number(readNumber(values, node.name), node.style);
+			const value = readNumber(values, node.name);
+			const scale =
+				typeof node.style === "object" ? node.style.scale : undefined;
+			if (!scale) return formats.number(value, node.style);
+			if (typeof value === "number")
+				return formats.number(value * scale, node.style);
+			if (!Number.isSafeInteger(scale))
+				throw new IntlstackError("INVALID_VALUE", { detail: node.name });
+			return formats.number(value * BigInt(scale), node.style);
 		}
 
 		// "{day, date, long}"

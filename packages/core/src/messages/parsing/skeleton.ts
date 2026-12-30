@@ -1,61 +1,6 @@
 import type { Reader } from "./reader.ts";
 
 const spaces = /\s*/uy;
-const tokens = new Map<string, Intl.NumberFormatOptions>([
-	["percent", { style: "percent" }],
-	["%", { style: "percent" }],
-	["precision-integer", { maximumFractionDigits: 0 }],
-	["group-off", { useGrouping: false }],
-	["sign-always", { signDisplay: "always" }],
-	["compact-short", { notation: "compact", compactDisplay: "short" }],
-	["compact-long", { notation: "compact", compactDisplay: "long" }],
-]);
-
-/**
- * Read a single stem. Fraction precision uses required zeros followed by optional digits.
- * @param reader - Position of the next number token
- * @returns Options set by this token
- */
-function numberToken(reader: Reader): Intl.NumberFormatOptions {
-	if (reader.skip("currency/")) {
-		const currency =
-			reader.take(/[a-z]{3}/iuy) || reader.fail("expected a currency code");
-		return { style: "currency", currency };
-	}
-
-	if (reader.skip(".")) {
-		const minimumFractionDigits = reader.take(/0*/uy).length;
-		const maximumFractionDigits =
-			minimumFractionDigits + reader.take(/#*/uy).length;
-		if (!maximumFractionDigits || maximumFractionDigits > 100)
-			reader.fail("invalid fraction precision");
-		return { minimumFractionDigits, maximumFractionDigits };
-	}
-
-	const stem = reader.take(/[^\s{}]+/uy);
-	return tokens.get(stem) ?? reader.fail(`invalid number token "${stem}"`);
-}
-
-/**
- * Read space-separated tokens until the argument's closing brace.
- * @param reader - Position after the double colon
- * @returns Number options for the parsed message
- */
-export function numberSkeleton(reader: Reader): Intl.NumberFormatOptions {
-	const options: Intl.NumberFormatOptions = {};
-	reader.take(spaces);
-	do {
-		const token = numberToken(reader);
-		// Two tokens setting the same option conflict regardless of their order.
-		if (Object.keys(token).some((key) => key in options))
-			reader.fail("conflicting number tokens");
-		Object.assign(options, token);
-		if (!reader.take(spaces)) break;
-	} while (!reader.done() && !reader.sees("}"));
-
-	return options;
-}
-
 const digits = ["numeric", "2-digit"];
 const month = [...digits, "short", "long", "narrow"];
 // Index by run length minus one. Aliases share the same field for duplicate checks.

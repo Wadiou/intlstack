@@ -60,6 +60,23 @@ describe(createFormatter, () => {
 		);
 	});
 
+	it("applies a skeleton scale exactly once and preserves integer precision", () => {
+		const t = createTranslator({
+			config,
+			locale: "en",
+			messages: {
+				en: {
+					percent: "{n, number, ::percent scale/0.01}",
+					amount: "{n, number, ::scale/2 group-off}",
+				},
+			},
+		});
+		expect(t("percent", { n: 25 })).toBe("25%");
+		expect(t("amount", { n: 9_007_199_254_740_993n })).toBe(
+			"18014398509481986",
+		);
+	});
+
 	it("compiles common number and date skeletons and rejects unknown fields", () => {
 		const t = createTranslator({
 			config,
