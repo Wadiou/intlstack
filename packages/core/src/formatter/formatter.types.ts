@@ -10,10 +10,8 @@ import type {
 	FormatPart,
 	FormatDate,
 	FormatDisplayName,
-	FormatDateRange,
 	FormatList,
 	FormatNumber,
-	FormatNumberRange,
 	FormatRelativeTime,
 } from "../formats/formats.types.ts";
 import type { ListStyleName } from "../formats/list.ts";
@@ -170,7 +168,6 @@ export type LocaleFormats = {
  * ```ts
  * const formats: ExtraFormats = {
  * 	displayName: createDisplayNameFormat("en"),
- * 	dateRange: createDateRangeFormat("en"),
  * 	list: createListFormat("en"),
  * 	relativeTime: createRelativeTimeFormat("en"),
  * };
@@ -178,8 +175,6 @@ export type LocaleFormats = {
  */
 export type ExtraFormats = {
 	readonly displayName: FormatDisplayName;
-	readonly dateRange: FormatDateRange;
-	readonly numberRange: FormatNumberRange;
 	readonly list: FormatList;
 	readonly relativeTime: FormatRelativeTime;
 };

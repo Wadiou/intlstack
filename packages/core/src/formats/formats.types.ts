@@ -9,23 +9,29 @@ export type StyledFormat<Value, Options> = (
 
 /** A single segment returned by Intl.formatToParts. */
 export type FormatPart = { readonly type: string; readonly value: string };
+/** Common native operations. Some engines only format individual values. */
+export type NativeFormat<Value> = {
+	readonly format: (value: Value) => string;
+	readonly formatToParts: (value: Value) => readonly FormatPart[];
+	readonly formatRange?: (start: Value, end: Value) => string;
+};
+
+/** One resolved preset. Only native number and date formatters can collapse a range. */
+export type Format<Value> = ((value: Value) => string) & {
+	readonly parts?: (value: Value) => readonly FormatPart[];
+	readonly native?: NativeFormat<Value>;
+};
+
 /** Styled formats expose their underlying Intl parts. */
 export type WithParts<Value, Options> = StyledFormat<Value, Options> & {
+	readonly select: (
+		style?: string | Options,
+		overrides?: Partial<Options>,
+	) => Format<Value>;
 	readonly formatToParts: (
 		...args: Parameters<StyledFormat<Value, Options>>
 	) => readonly FormatPart[];
 };
-
-/** Endpoints for a number range. */
-export type NumberRange = readonly [
-	start: number | bigint,
-	end: number | bigint,
-];
-/** Writes a range using a number style. */
-export type FormatNumberRange = StyledFormat<
-	NumberRange,
-	Intl.NumberFormatOptions
->;
 
 /**
  * Writes a number in one locale. `style` accepts a preset name or inline options.
@@ -53,35 +59,6 @@ export type FormatNumber = WithParts<number | bigint, Intl.NumberFormatOptions>;
  * ```
  */
 export type FormatDate = WithParts<Date | number, Intl.DateTimeFormatOptions>;
-
-/**
- * The first and last date of a range. A number is milliseconds.
- *
- * **Example** (A trip)
- *
- * ```ts
- * const trip: DateRange = [new Date("2026-01-05"), new Date("2026-01-08")];
- * ```
- */
-export type DateRange = readonly [start: Date | number, end: Date | number];
-
-/**
- * Writes a range of dates in one locale. `style` is the name of a date style.
- *
- * **Example** (A trip in German)
- *
- * ```ts
- * const format: FormatDateRange = createDateRangeFormat("de", {
- * 	timeZone: "UTC",
- * });
- *
- * format([Date.UTC(2026, 0, 5), Date.UTC(2026, 0, 8)], "long"); // => "5.–8. Januar 2026"
- * ```
- */
-export type FormatDateRange = StyledFormat<
-	DateRange,
-	Intl.DateTimeFormatOptions
->;
 
 /**
  * Writes a list in one locale. `style` accepts a preset name or inline options.

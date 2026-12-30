@@ -1,0 +1,11 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"allowImportingTsExtensions": true,
+		"paths": {
+			"intlstack": ["../../packages/core/src/index.ts"],
+			"intlstack/state": ["../../packages/core/src/state/index.ts"],
+			"@intlstack/react": ["../../packages/react/src/index.ts"]
+		}
+	}
+}

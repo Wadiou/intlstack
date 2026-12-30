@@ -1,19 +1,11 @@
 import { perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import {
-	createDateFormat,
-	createDateRangeFormat,
-	createTimeFormat,
-	joinRange,
-} from "../formats/date.ts";
+import { createDateFormat, createTimeFormat } from "../formats/date.ts";
 import { createDisplayNameFormat } from "../formats/display-name.ts";
 import { formatDuration } from "../formats/duration.ts";
 import type { StyledFormat, WithParts } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
-import {
-	createNumberFormat,
-	createNumberRangeFormat,
-} from "../formats/number.ts";
+import { createNumberFormat } from "../formats/number.ts";
 import {
 	createRelativeTimeFormat,
 	toRelativeTime,
@@ -60,25 +52,12 @@ export const localeFormats = /* @__PURE__ */ perLocale<
 });
 
 /** Gives the other formats. They are apart, so an app that only shows messages does not load them. */
-const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
-	({ formats = {} }, locale) => {
-		// The same in every time zone, so they are made once.
-		const displayName = createDisplayNameFormat(locale, formats.displayName);
-		const numberRange = createNumberRangeFormat(locale, formats.number);
-		const list = createListFormat(locale, formats.list);
-		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
-
-		return memoize((timeZone) => ({
-			numberRange,
-			displayName,
-			list,
-			relativeTime,
-			dateRange: createDateRangeFormat(locale, {
-				timeZone,
-				styles: formats.date,
-			}),
-		}));
-	},
+const extraFormats = /* @__PURE__ */ perLocale<ExtraFormats>(
+	({ formats = {} }, locale) => ({
+		displayName: createDisplayNameFormat(locale, formats.displayName),
+		list: createListFormat(locale, formats.list),
+		relativeTime: createRelativeTimeFormat(locale, formats.relativeTime),
+	}),
 );
 
 /**
@@ -121,7 +100,7 @@ export function createFormatter<AppFormats extends Formats>(
 
 	// Both are kept with the config, so they are only built once.
 	const formats = localeFormats(config, best)(timeZone);
-	const extra = extraFormats(config, best)(timeZone);
+	const extra = extraFormats(config, best);
 
 	const reader = { locale, hooks: { error: config.onError } };
 
@@ -139,12 +118,26 @@ export function createFormatter<AppFormats extends Formats>(
 				run: () => format(value, style, overrides),
 				fallback: () => fallback(value),
 			});
-	const numberRange = wrap("numberRange", extra.numberRange, (values) =>
-		values.join(" – "),
-	);
-	const range = wrap("dateRange", extra.dateRange, (dates) =>
-		joinRange(dates, String),
-	);
+	const range =
+		<Value, Options>(name: string, format: WithParts<Value, Options>) =>
+		(
+			start: Value,
+			end: Value,
+			style?: string | Options,
+			overrides?: Partial<Options>,
+		) =>
+			safe({
+				...reader,
+				name,
+				run: () => {
+					const write = format.select(style, overrides);
+					return (
+						write.native?.formatRange?.(start, end) ??
+						`${write(start)} – ${write(end)}`
+					);
+				},
+				fallback: () => `${String(start)} – ${String(end)}`,
+			});
 
 	const parts =
 		<Value, Options>(
@@ -197,12 +190,10 @@ export function createFormatter<AppFormats extends Formats>(
 			}),
 		displayName: wrap("displayName", extra.displayName),
 		number: wrap("number", formats.number),
-		numberRange: (start, end, ...[style, overrides]) =>
-			numberRange([start, end], style, overrides),
+		numberRange: range("numberRange", formats.number),
 		date: wrap("date", formats.date),
 		time: wrap("time", formats.time),
-		dateRange: (start, end, ...[style, overrides]) =>
-			range([start, end], style, overrides),
+		dateRange: range("dateRange", formats.date),
 		list: wrap("list", extra.list, joinList),
 		listToParts: parts("list", extra.list.formatToParts, joinList),
 		relativeTime: relative(extra.relativeTime, String),

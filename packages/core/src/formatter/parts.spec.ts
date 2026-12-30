@@ -12,6 +12,28 @@ const config = defineConfig({
 });
 const format = createFormatter({ config, locale: "en" });
 describe(createFormatter, () => {
+	it("reuses a single native formatter per preset for text, parts and ranges", () => {
+		const local = createFormatter({
+			config: defineConfig({ locales: ["en"], defaultLocale: "en" }),
+			locale: "en",
+		});
+		const numbers = vi.spyOn(Intl, "NumberFormat");
+		const dates = vi.spyOn(Intl, "DateTimeFormat");
+		try {
+			local.number(1, "percent");
+			local.numberToParts(1, "percent");
+			local.numberRange(1, 2, "percent");
+			local.date(0, "short");
+			local.dateToParts(0, "short");
+			local.dateRange(0, 1, "short");
+			expect(numbers).toHaveBeenCalledOnce();
+			expect(dates).toHaveBeenCalledOnce();
+		} finally {
+			numbers.mockRestore();
+			dates.mockRestore();
+		}
+	});
+
 	it("splits named styles and reader dates into renderable parts", () => {
 		const price = format.numberToParts(42, "price");
 		expect(price.find((part) => part.type === "currency")?.value).toBe("$");

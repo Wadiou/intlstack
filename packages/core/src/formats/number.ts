@@ -1,10 +1,6 @@
-import type {
-	FormatNumber,
-	FormatNumberRange,
-	NumberRange,
-} from "./formats.types.ts";
-import { createStyledFormat } from "./styled-format.ts";
-import type { Formats, StyleContext } from "./styles.types.ts";
+import type { FormatNumber } from "./formats.types.ts";
+import { createStyledFormat, nativeFormat } from "./styled-format.ts";
+import type { Formats } from "./styles.types.ts";
 
 /** The built-in styles. */
 const numberStyles = {
@@ -55,48 +51,7 @@ export function createNumberFormat(
 		locale,
 		styles: { "": {}, ...numberStyles, ...styles },
 		unnamed: "",
-		build: (options) => {
-			const format = new Intl.NumberFormat(locale, options);
-
-			return Object.assign((value: number | bigint) => format.format(value), {
-				parts: (value: number | bigint) => format.formatToParts(value),
-			});
-		},
-	});
-}
-
-/**
- * Format a range with a single number style, including user-defined functions.
- * @param locale - Locale for both endpoints
- * @param styles - Named number styles
- * @returns A formatter for pairs of numbers
- */
-export function createNumberRangeFormat(
-	locale: string,
-	styles?: Formats["number"],
-): FormatNumberRange {
-	const presets = Object.entries(styles ?? {}).map(
-		([name, style]) =>
-			[
-				name,
-				typeof style === "function"
-					? (range: NumberRange, context: StyleContext) =>
-							range.map((value) => style(value, context)).join(" – ")
-					: style,
-			] as const,
-	);
-	return createStyledFormat<Intl.NumberFormatOptions, NumberRange>({
-		locale,
-		styles: { "": {}, ...numberStyles, ...Object.fromEntries(presets) },
-		unnamed: "",
-		build: (options) => {
-			const formatter: Intl.NumberFormat & {
-				formatRange?: (...values: NumberRange) => string;
-			} = new Intl.NumberFormat(locale, options);
-			return ([start, end]) =>
-				typeof formatter.formatRange === "function"
-					? formatter.formatRange(start, end)
-					: [formatter.format(start), formatter.format(end)].join(" – ");
-		},
+		build: (options) =>
+			nativeFormat<number | bigint>(new Intl.NumberFormat(locale, options)),
 	});
 }

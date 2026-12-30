@@ -1,12 +1,7 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import { memoize } from "../utils/memoize.ts";
-import type { FormatPart, WithParts } from "./formats.types.ts";
+import type { Format, NativeFormat, WithParts } from "./formats.types.ts";
 import type { StyleContext } from "./styles.types.ts";
-
-/** Writes one value as text. */
-type Format<Value> = ((value: Value) => string) & {
-	readonly parts?: (value: Value) => readonly FormatPart[];
-};
 
 /** A function of the app that writes a value. */
 type StyleFunction<Value> = (value: Value, context: StyleContext) => string;
@@ -111,6 +106,20 @@ export function createStyledFormat<Options extends object, Value>(
 	return Object.assign(
 		(value: Value, style?: string | Options, overrides?: Partial<Options>) =>
 			select(style, overrides)(value),
-		{ formatToParts },
+		{ select, formatToParts },
 	);
+}
+
+/**
+ * Reuse the same native formatter for a single value, its parts and ranges.
+ * @param formatter - The resolved number or date preset
+ * @returns A writer with the operations provided by this runtime
+ */
+export function nativeFormat<Value>(
+	formatter: NativeFormat<Value>,
+): Format<Value> {
+	return Object.assign((value: Value) => formatter.format(value), {
+		parts: (value: Value) => formatter.formatToParts(value),
+		native: formatter,
+	});
 }

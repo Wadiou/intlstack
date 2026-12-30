@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
@@ -12,6 +13,8 @@ async function bundle(names: string): Promise<string> {
 	const { outputFiles } = await build({
 		bundle: true,
 		format: "esm",
+		minify: true,
+		target: "es2020",
 		stdin: {
 			contents: `import { ${names} } from ${JSON.stringify(entry)}; console.log(${names});`,
 			resolveDir: "/",
@@ -30,6 +33,7 @@ describe("an app loads only what it uses", () => {
 	it("leaves lists and relative time out of an app with only messages", async () => {
 		const code = await bundle("createTranslator, defineConfig");
 
+		expect(gzipSync(code, { level: 9 }).length).toBeLessThanOrEqual(5504);
 		expect(code).toContain("PluralRules");
 		expect(code).not.toContain("ListFormat");
 		expect(code).not.toContain("RelativeTimeFormat");
@@ -38,6 +42,7 @@ describe("an app loads only what it uses", () => {
 	it("leaves messages out of an app with only a formatter", async () => {
 		const code = await bundle("createFormatter, defineConfig");
 
+		expect(gzipSync(code, { level: 9 }).length).toBeLessThanOrEqual(3200);
 		expect(code).toContain("ListFormat");
 		expect(code).not.toContain("PluralRules");
 	});

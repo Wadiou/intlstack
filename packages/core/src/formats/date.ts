@@ -1,10 +1,6 @@
-import type {
-	DateRange,
-	FormatDate,
-	FormatDateRange,
-} from "./formats.types.ts";
-import { createStyledFormat } from "./styled-format.ts";
-import type { DateStyle, StyleContext } from "./styles.types.ts";
+import type { FormatDate } from "./formats.types.ts";
+import { createStyledFormat, nativeFormat } from "./styled-format.ts";
+import type { DateStyle } from "./styles.types.ts";
 
 /** Settings of a date or time format. */
 type DateFormatOptions = {
@@ -66,51 +62,9 @@ function createFormat(
 				...style,
 			});
 
-			return Object.assign((value: Date | number) => format.format(value), {
-				parts: (value: Date | number) => format.formatToParts(value),
-			});
+			return nativeFormat<Date | number>(format);
 		},
 	});
-}
-
-/**
- * Writes each date of a range on its own.
- *
- * **Example** (Two days, each written as a number)
- *
- * ```ts
- * joinRange([new Date(2026, 0, 5), new Date(2026, 0, 8)], (date) =>
- * 	String(new Date(date).getDate()),
- * ); // => "5 – 8"
- * ```
- *
- * @internal
- * @param range - The two dates
- * @param write - Writes one date
- * @returns Both texts, with a dash between them
- */
-export function joinRange(
-	range: DateRange,
-	write: (date: Date | number) => string,
-): string {
-	return range.map((date) => write(date)).join(" – ");
-}
-
-/**
- * Makes a style for one date work for two.
- *
- * @param style - The style of the app
- * @returns The same `Intl` options, or a function that writes both dates
- */
-function toRangeStyle(
-	style: DateStyle,
-):
-	| Intl.DateTimeFormatOptions
-	| ((range: DateRange, context: StyleContext) => string) {
-	// `Intl` options work for two dates as they are. A function is called for each date.
-	return typeof style === "function"
-		? (range, context) => joinRange(range, (date) => style(date, context))
-		: style;
 }
 
 /**
@@ -173,59 +127,4 @@ export function createTimeFormat(
 	options: DateFormatOptions = {},
 ): FormatDate {
 	return createFormat(locale, options, timeStyles);
-}
-
-/**
- * Creates the format of one locale for two dates, such as "Jan 5 – 8, 2026".
- *
- * **Details**
- *
- * The styles are those of a date, and what both dates share is written once. A style that is a function of the
- * app writes each date, and so does a runtime that cannot write ranges.
- *
- * **Example** (Three days in January)
- *
- * ```ts
- * const format = createDateRangeFormat("en", { timeZone: "UTC" });
- * const start = Date.UTC(2026, 0, 5);
- * const end = Date.UTC(2026, 0, 8);
- *
- * format([start, end]); // => "Jan 5 – 8, 2026"
- * format([start, start]); // => "Jan 5, 2026"
- * ```
- *
- * @internal
- * @param locale - Locale that decides how a range looks
- * @param options - Time zone and styles of the app
- * @returns The format function
- */
-export function createDateRangeFormat(
-	locale: string,
-	options: DateFormatOptions = {},
-): FormatDateRange {
-	// The styles of the app, changed to take two dates.
-	const styles = Object.entries(options.styles ?? {}).map(
-		([name, style]) => [name, toRangeStyle(style)] as const,
-	);
-
-	return createStyledFormat<Intl.DateTimeFormatOptions, DateRange>({
-		locale,
-		timeZone: options.timeZone,
-		styles: { ...dateStyles, ...Object.fromEntries(styles) },
-		unnamed: "medium",
-		build: (style) => {
-			const format = new Intl.DateTimeFormat(locale, {
-				timeZone: options.timeZone,
-				...style,
-			});
-
-			// Some runtimes have no `formatRange`. There, each date is written alone.
-			const write = (date: Date | number) => format.format(date);
-
-			return ([start, end]) =>
-				"formatRange" in format
-					? format.formatRange(start, end)
-					: joinRange([start, end], write);
-		},
-	});
 }
