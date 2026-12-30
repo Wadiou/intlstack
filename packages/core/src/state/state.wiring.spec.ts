@@ -316,6 +316,24 @@ describe("quick changes", () => {
 });
 
 describe("a failed download", () => {
+	it("can retry after the error reporter throws", async () => {
+		const { config, onError } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValue(fr);
+		onError.mockImplementationOnce((problem) => {
+			throw problem;
+		});
+		const app = createI18n({ config, messages: { en, fr: source } });
+		await expect(app.setLocale("fr")).rejects.toThrow("LOAD_FAILED");
+		expect(app.pending).toBeUndefined();
+		expect(app.locale).toBe("en");
+		await app.setLocale("fr");
+		expect(app.locale).toBe("fr");
+		expect(source).toHaveBeenCalledTimes(2);
+	});
+
 	it("is reported, and the old language stays", async () => {
 		const { config, onError } = setup();
 		const cause = new Error("offline");

@@ -92,20 +92,21 @@ export function createI18n<
 		const complete = async () => {
 			await Promise.resolve();
 			if (state.get().request !== request) return;
-			let target = chain;
 			try {
 				await state.get().messages.load(chain);
 			} catch (error) {
 				if (state.get().request !== request) return;
+				// Clear pending before user code can throw or start a retry.
+				activate(state.get().chain);
 				config.onError(asIntlstackError(error, locale), {
 					key: undefined,
 					locale,
 				});
-				target = state.get().chain;
+				return;
 			}
 
 			// A later request can target the same language. Only this request may publish its result.
-			if (state.get().request === request) activate(target);
+			if (state.get().request === request) activate(chain);
 		};
 
 		const request = { locale, done: complete() };
