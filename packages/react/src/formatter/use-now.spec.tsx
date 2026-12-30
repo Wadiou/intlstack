@@ -62,6 +62,24 @@ describe(useNow, () => {
 	});
 });
 describe(useMessages, () => {
+	it("fills missing groups and individual keys without replacing localized text", () => {
+		const app = createApp({
+			locale: "fr",
+			french: { title: "", cart: { items: fr.cart.items } },
+		});
+		const { result } = renderHook(useMessages, {
+			wrapper: ({ children }) => (
+				<I18nProvider i18n={app}>{children}</I18nProvider>
+			),
+		});
+		expect(result.current).toStrictEqual({
+			title: "",
+			cart: { items: fr.cart.items, total: en.cart.total },
+			terms: en.terms,
+		});
+		expect(result.current).toBe(app.getSnapshot().messages);
+	});
+
 	it("follows the active locale and preserves raw ICU in groups", async () => {
 		const app = createApp();
 		const { result } = renderHook(

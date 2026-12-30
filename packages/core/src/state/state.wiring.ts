@@ -187,7 +187,7 @@ export function createI18n<
 				state.set({
 					...current,
 					request,
-					view: Object.freeze({ ...current.view, pending: locale }),
+					view: current.viewFor(locale),
 				});
 				return request.done;
 			}

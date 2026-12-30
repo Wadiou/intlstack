@@ -9,7 +9,11 @@ import {
 	useSyncExternalStore,
 } from "react";
 
-import { LocaleContext, ToolsContext } from "./i18n-context.ts";
+import {
+	LocaleContext,
+	ToolsContext,
+	MessagesContext,
+} from "./i18n-context.ts";
 
 /**
  * What `I18nProvider` needs.
@@ -67,16 +71,12 @@ export function useProvider(
 ): ReactElement {
 	const { children, i18n, now } = props;
 	const { config, getSnapshot, setTimeZone, subscribe } = i18n;
-	const { locale, pending, timeZone, t, messages } = useSyncExternalStore(
-		subscribe,
-		getSnapshot,
-		getSnapshot,
-	);
+	const view = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
+	const { locale, pending, timeZone, t } = view;
 	// Pending changes keep the tools of the active locale.
 	const tools = useMemo(
 		() => ({
-			messages,
 			t,
 			config,
 			locale,
@@ -84,7 +84,7 @@ export function useProvider(
 			setTimeZone,
 			now: now === undefined ? undefined : new Date(now),
 		}),
-		[messages, t, config, locale, timeZone, setTimeZone, now],
+		[t, config, locale, timeZone, setTimeZone, now],
 	);
 	const controls = useMemo(
 		() => ({ locale, pending, setLocale }),
@@ -94,6 +94,10 @@ export function useProvider(
 	return createElement(
 		LocaleContext.Provider,
 		{ value: controls },
-		createElement(ToolsContext.Provider, { value: tools }, children),
+		createElement(
+			ToolsContext.Provider,
+			{ value: tools },
+			createElement(MessagesContext.Provider, { value: view }, children),
+		),
 	);
 }

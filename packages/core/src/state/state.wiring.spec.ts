@@ -35,6 +35,53 @@ function setup() {
 }
 
 describe("the current language", () => {
+	it("resolves raw messages in chain order without changing the source plural rules", async () => {
+		const { config } = setup();
+		const original = {
+			cart: { items: "{n, plural, one {one} other {many}}", title: "Cart" },
+		};
+		const app = createI18n({
+			config,
+			locale: "ca",
+			messages: {
+				en: original,
+				fr: { cart: { title: "Panier" } },
+				ca: { heading: "Hola" },
+			},
+		});
+		const saved = app.getSnapshot();
+		await app.setLocale("fr");
+		expect(saved.messages).toStrictEqual({
+			heading: "Hola",
+			cart: { title: "Panier", items: original.cart.items },
+		});
+		expect(saved.messages).toBe(saved.messages);
+		expect(app.t("cart.items", { n: 0 })).toBe("many");
+		expect(original.cart.title).toBe("Cart");
+	});
+
+	it("only walks fallback groups when the resolved tree is requested", () => {
+		const { config } = setup();
+		const read = vi.fn<() => Messages>(() => ({ label: "Pay" }));
+		const app = createI18n({
+			config,
+			locale: "fr",
+			messages: {
+				en: {
+					get checkout() {
+						return read();
+					},
+				},
+				fr,
+			},
+		});
+		expect(read).not.toHaveBeenCalled();
+		expect(app.getSnapshot().messages).toMatchObject({
+			checkout: { label: "Pay" },
+		});
+		expect(read).toHaveBeenCalledOnce();
+	});
+
 	it("is the default one when none is given", () => {
 		const { config } = setup();
 		const i18n = createI18n({ config, messages: { en, fr } });

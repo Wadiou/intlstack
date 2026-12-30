@@ -79,7 +79,7 @@ export type Snapshot<
 > = {
 	/** The current locale. */
 	readonly locale: Locale;
-	/** The active locale tree without fallback merging. */
+	/** Raw messages from the active locale, filled from its fallback chain. */
 	readonly messages: Messages;
 	/** The locale being loaded. */
 	readonly pending: Locale | undefined;

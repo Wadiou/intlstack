@@ -1,10 +1,37 @@
 import type { Behaviour, Config } from "../config/config.types.ts";
 import type { LocaleChain } from "../locales/fallback-chain.ts";
-import type { MessageKey } from "../messages/catalogs/catalogs.types.ts";
+import type {
+	Messages,
+	MessageKey,
+} from "../messages/catalogs/catalogs.types.ts";
+import { ownEntry } from "../messages/catalogs/find-message.ts";
 import { snapshot } from "../messages/catalogs/message-store.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
 import type { BundleRegistry } from "./bundles.ts";
 import type { Snapshot } from "./state.types.ts";
+
+/**
+ * Fill gaps without copying already complete groups or mutating a catalog.
+ * @param active - Higher-priority messages
+ * @param fallback - The next language's messages
+ * @returns A tree for reading raw messages only
+ */
+function fillMissing(active: Messages, fallback?: Messages): Messages {
+	if (!fallback) return active;
+	const additions: [string, Messages | string][] = [];
+	for (const [key, value] of Object.entries(fallback)) {
+		const current = ownEntry(active, key);
+		if (current === undefined) additions.push([key, value]);
+		else if (typeof current === "object" && typeof value === "object") {
+			const group = fillMissing(current, value);
+			if (group !== current) additions.push([key, group]);
+		}
+	}
+
+	return additions.length
+		? { ...active, ...Object.fromEntries(additions) }
+		: active;
+}
 
 /** Keep a pending language and the promise shared by its callers together. */
 export type LocaleRequest<Locale extends string> = {
@@ -22,6 +49,9 @@ export type LocaleState<Locale extends string> = BundleRegistry<Locale> & {
 type Published<Locale extends string, Source> = LocaleState<Locale> & {
 	readonly ready: boolean;
 	readonly view: Snapshot<Locale, MessageKey<Source>, Source>;
+	readonly viewFor: (
+		pending?: Locale,
+	) => Snapshot<Locale, MessageKey<Source>, Source>;
 };
 
 /**
@@ -55,12 +85,30 @@ export function createSnapshot<Locale extends string, Source>(
 		chain,
 		timeZone,
 	);
-	const view: Snapshot<Locale, MessageKey<Source>, Source> = Object.freeze({
-		locale,
-		timeZone,
-		pending: request?.locale,
-		messages: loaded[locale] ?? {},
-		t,
-	});
-	return { messages, bundles, chain, ready, view, request };
+	// Keep the original language of each text for plural selection in t().
+	let resolved: Messages | undefined;
+	const viewFor = (pending?: Locale) =>
+		Object.freeze({
+			locale,
+			timeZone,
+			pending,
+			t,
+			get messages() {
+				if (resolved) return resolved;
+				let tree = loaded[locale] ?? {};
+				for (const next of chain.slice(1))
+					tree = fillMissing(tree, loaded[next]);
+				resolved = tree;
+				return tree;
+			},
+		});
+	return {
+		messages,
+		bundles,
+		chain,
+		ready,
+		view: viewFor(request?.locale),
+		viewFor,
+		request,
+	};
 }
