@@ -12,6 +12,37 @@ const config = defineConfig({
 });
 const format = createFormatter({ config, locale: "en" });
 describe(createFormatter, () => {
+	it("reuses parsed skeletons while honoring edits to caller options", () => {
+		const local = defineConfig({
+			locales: ["en"],
+			defaultLocale: "en",
+			timeZone: "UTC",
+		});
+		const t = createTranslator({
+			config: local,
+			locale: "en",
+			messages: {
+				en: {
+					line: "{n, number, ::currency/USD .00} {d, date, ::yMMMd} {d, time, ::HHmm}",
+				},
+			},
+		});
+		const numbers = vi.spyOn(Intl, "NumberFormat");
+		const dates = vi.spyOn(Intl, "DateTimeFormat");
+		try {
+			for (let n = 1; n <= 3; n += 1) t("line", { n, d: 0 });
+			expect(numbers).toHaveBeenCalledOnce();
+			expect(dates).toHaveBeenCalledTimes(2);
+			const options = { minimumFractionDigits: 1 };
+			expect(format.number(1, options)).toBe("1.0");
+			options.minimumFractionDigits = 2;
+			expect(format.number(1, options)).toBe("1.00");
+		} finally {
+			numbers.mockRestore();
+			dates.mockRestore();
+		}
+	});
+
 	it("reuses a single native formatter per preset for text, parts and ranges", () => {
 		const local = createFormatter({
 			config: defineConfig({ locales: ["en"], defaultLocale: "en" }),

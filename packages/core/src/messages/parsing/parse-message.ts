@@ -65,8 +65,8 @@ function readArgument(reader: Reader, place: Place): MessageNode {
 			reader.take(spaces);
 			if (reader.skip("::")) {
 				return type === "number"
-					? { type, name, style: numberSkeleton(reader) }
-					: { type, name, style: dateSkeleton(reader) };
+					? { type, name, style: Object.freeze(numberSkeleton(reader)) }
+					: { type, name, style: Object.freeze(dateSkeleton(reader)) };
 			}
 
 			const preset =

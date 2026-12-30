@@ -69,7 +69,7 @@ export function createStyledFormat<Options extends object, Value>(
 	// A Map, so a name such as "constructor" finds nothing.
 	const styles = new Map(Object.entries(options.styles));
 
-	// Only named styles are retained. Options supplied by a caller can change on each call.
+	// Named presets live for the lifetime of this locale.
 	const resolve = (
 		name: string,
 		overrides?: Partial<Options>,
@@ -86,8 +86,17 @@ export function createStyledFormat<Options extends object, Value>(
 
 	const formatOf = memoize((name: string) => resolve(name));
 
+	// Parsed skeletons are frozen. A discarded message can release its native formatter.
+	const compiled = new WeakMap<Options, Format<Value>>();
 	const select = (style?: string | Options, overrides?: Partial<Options>) => {
-		if (typeof style === "object") return build(style);
+		if (typeof style === "object") {
+			if (!Object.isFrozen(style)) return build(style);
+			const existing = compiled.get(style);
+			if (existing) return existing;
+			const format = build(style);
+			compiled.set(style, format);
+			return format;
+		}
 
 		const name = style ?? unnamed;
 		return overrides ? resolve(name, overrides) : formatOf(name);
