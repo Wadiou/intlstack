@@ -2,6 +2,7 @@
 	"repository": "https://github.com/formatjs/formatjs",
 	"commit": "9dc9ef38386ae8eca87d1d800b5aa75263b013c9",
 	"files": {
-		"LICENSE.md": "b1cc980e28e9e48f377db191578a9361494ca7117185b69dd66cabaf5b460fb7"
+		"LICENSE.md": "b1cc980e28e9e48f377db191578a9361494ca7117185b69dd66cabaf5b460fb7",
+		"skeletons.ts": "8660e3156a6e2a77d8cb1fb189ae73d664a4bbc2e009d6c9b6b397858f080ac1"
 	}
 }

@@ -25,6 +25,27 @@ function save(name: string, contents: string): void {
 }
 
 save("LICENSE.md", source("packages/icu-skeleton-parser/LICENSE.md"));
+// Copy only the literal test tables. The assertions run through Intlstack's message reader.
+const suite = source("packages/icu-skeleton-parser/tests/index.test.ts");
+const tables = suite.match(
+	/^const (?:dateTime|number)SkeletonResults = \{[\s\S]*?^\}/gmu,
+);
+const invalid = Array.from(
+	suite.matchAll(/test\.each\((?<cases>\[[\s\S]*?\])\)/gu),
+	(match) => match.groups?.cases,
+);
+if (tables?.length !== 2 || invalid.length !== 2)
+	throw new Error("Review the upstream skeleton test structure");
+save(
+	"skeletons.ts",
+	[
+		"// Generated from FormatJS tests/index.test.ts. See LICENSE.md.",
+		...tables.map((table) => `export ${table}`),
+		`export const invalidDates = ${invalid[0]}`,
+		`export const invalidNumbers = ${invalid[1]}`,
+		"",
+	].join("\n"),
+);
 writeFileSync(
 	`${directory}/lock.json`,
 	`${JSON.stringify({ repository, commit, files }, null, "\t")}\n`,

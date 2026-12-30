@@ -4,6 +4,7 @@ import ultracite from "ultracite/oxfmt";
 export default defineConfig({
 	...ultracite,
 	ignorePatterns: [
+		"packages/core/tests/formatjs/upstream/**",
 		...(ultracite.ignorePatterns ?? []),
 		// Prose, YAML and lock files are left alone.
 		"**/*.{md,mdx,yml,yaml}",
