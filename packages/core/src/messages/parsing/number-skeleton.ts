@@ -116,17 +116,15 @@ function increment(value: string): NumberSkeleton | undefined {
 /**
  * Read the precision before any optional rounding modifiers.
  * @param stem - Precision name or pattern
- * @param parts - Slash options, including the increment if present
  * @returns Options for a valid precision
-
  */
-function precision(stem: string, parts: string[]): NumberSkeleton | undefined {
+function precision(stem: string): NumberSkeleton | undefined {
 	if (stem === "." || stem === "precision-integer")
 		return { maximumFractionDigits: 0 };
 	if (stem === ".*" || stem === "precision-unlimited")
 		return { minimumFractionDigits: 0, maximumFractionDigits: 100 };
 	if (stem === "precision-currency-standard") return {};
-	if (stem === "precision-increment") return increment(parts.shift() ?? "");
+
 	if (stem.startsWith("@")) return significant(stem);
 	if (!/^\.(?:0+[*+]?|0*#+)$/u.test(stem)) return;
 	const minimum = stem.lastIndexOf("0");
@@ -155,7 +153,7 @@ function parameter(stem: string, arg: string): NumberSkeleton | undefined {
 		return { numberingSystem: arg };
 	if (
 		stem === "scale" &&
-		/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu.test(arg) &&
+		/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(arg) &&
 		Number.isFinite(Number(arg)) &&
 		Number(arg) > 0
 	)
@@ -200,59 +198,70 @@ export function numberSkeleton(reader: Reader): NumberSkeleton {
 
 	/** A denominator can appear before its numerator.
 	 * @param stem - Unit or per-unit name
-	 * @param parts - One unit identifier
+	 * @param arg - Unit identifier
 	 * @returns Nothing
 	 */
-	function readUnit(stem: string, parts: string[]): void {
-		const [arg = ""] = parts;
+	function readUnit(stem: string, arg: string): void {
 		const unit = stem === "unit" ? arg : arg.slice(arg.indexOf("-") + 1);
-		if (parts.length !== 1 || !/^[a-z]+(?:-[a-z]+)*$/u.test(unit))
-			reader.fail("invalid unit");
+		if (!/^[a-z]+(?:-[a-z]+)*$/u.test(unit)) reader.fail("invalid unit");
 		if (stem === "per-measure-unit") {
 			if (denominator) reader.fail("duplicate per unit");
 			denominator = unit;
 		} else add({ style: "unit", unit });
 	}
 
-	/** Apply the modifiers belonging to one stem.
+	const part = /[^\s{}/]+/uy;
+	const spaces = /\s*/uy;
+	const option = () => reader.take(part) || reader.fail("empty number option");
+
+	/** Consume only the slash options belonging to this stem.
 	 * @param stem - Token before any slashes
-	 * @param parts - Remaining options
 	 * @returns Nothing
 	 */
-	function token(stem: string, parts: string[]): void {
-		const [arg = ""] = parts;
-		if (parts.includes("")) reader.fail("empty number option");
-		if (["per-measure-unit", "measure-unit", "unit"].includes(stem)) {
-			readUnit(stem, parts);
+	function token(stem: string): void {
+		const fixed = stems.get(stem);
+		if (fixed) return add(fixed);
+		if (/^(?:[.@]|precision-)/u.test(stem)) {
+			if (stem === "precision-increment") {
+				reader.expect("/");
+				add(increment(option()));
+			} else add(precision(stem));
+			while (reader.skip("/")) {
+				const modifier = option();
+				add(
+					modifier === "w"
+						? { trailingZeroDisplay: "stripIfInteger" }
+						: significant(modifier),
+				);
+			}
 		} else if (stem === "scientific" || stem === "engineering") {
 			add({ notation: stem });
-			for (const option of parts) {
+			while (reader.skip("/")) {
+				const modifier = option();
 				// Intl has no exponent-width option.
-				if (/^\+e+$/u.test(option)) continue;
-				const sign = stems.get(option);
+				if (/^\+e+$/u.test(modifier)) continue;
+				const sign = stems.get(modifier);
 				if (!sign?.signDisplay && !sign?.currencySign)
 					reader.fail("invalid notation option");
 				add(sign);
 			}
-		} else if (/^(?:EE?(?:\+[!?])?)?0+$/u.test(stem) && !parts.length) {
-			add(concise(stem));
-		} else if (/^(?:[.@]|precision-)/u.test(stem)) {
-			add(precision(stem, parts));
-			for (const option of parts)
-				add(
-					option === "w"
-						? { trailingZeroDisplay: "stripIfInteger" }
-						: significant(option),
-				);
-		} else if (parts.length === 1) add(parameter(stem, arg));
-		else add(parts.length ? undefined : stems.get(stem));
+		} else if (/^(?:EE?(?:\+[!?])?)?0+$/u.test(stem)) add(concise(stem));
+		else {
+			reader.expect("/");
+			if (
+				stem === "per-measure-unit" ||
+				stem === "measure-unit" ||
+				stem === "unit"
+			)
+				readUnit(stem, option());
+			else add(parameter(stem, option()));
+		}
 	}
 
-	reader.take(/\s*/uy);
+	reader.take(spaces);
 	do {
-		const [stem = "", ...parts] = reader.take(/[^\s{}]*/uy).split("/");
-		token(stem, parts);
-		if (!reader.take(/\s+/uy)) break;
+		token(option());
+		if (!reader.take(spaces)) break;
 	} while (!reader.done() && !reader.sees("}"));
 
 	if (denominator) {

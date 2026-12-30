@@ -64,32 +64,44 @@ describe("FormatJS message skeletons", () => {
 });
 
 describe("ICU4J 79.1 number formatting", () => {
-	it("matches all upstream locale, skeleton and value combinations", () => {
-		const rows = readFileSync(
-			new URL("upstream/numbers.tsv", import.meta.url),
-			"utf-8",
-		)
-			.trimEnd()
-			.split("\n")
-			.slice(1);
-		expect(rows).toHaveLength(2864);
-		const errors: string[] = [];
-		for (const row of rows) {
+	const rows = readFileSync(
+		new URL("upstream/numbers.tsv", import.meta.url),
+		"utf-8",
+	)
+		.trimEnd()
+		.split("\n")
+		.slice(1)
+		.map((row) => {
 			const [locale = "", skeleton = "", value = "", expected] =
 				row.split("\t");
+			return { locale, skeleton, value: Number(value), expected };
+		});
+
+	it("includes every generated row", () => {
+		expect(rows).toHaveLength(2864);
+	});
+
+	it.each([...new Set(rows.map((row) => row.locale))])(
+		"formats %s",
+		(locale) => {
+			const samples = rows.filter((row) => row.locale === locale);
 			const config = defineConfig({ locales: [locale], defaultLocale: locale });
+			const messages = Object.fromEntries(
+				samples.map(({ skeleton }, index) => [
+					`case${index}`,
+					`{n, number, ::${skeleton}}`,
+				]),
+			);
 			const t = createTranslator<
 				string,
 				string,
-				Record<string, { value: string }>
-			>({
-				config,
-				locale,
-				messages: { [locale]: { value: `{n, number, ::${skeleton}}` } },
-			});
-			const actual = t("value", { n: Number(value) });
-			if (actual !== expected) errors.push(`${row} received ${actual}`);
-		}
-		expect(errors).toStrictEqual([]);
-	});
+				Record<string, Record<string, string>>
+			>({ config, locale, messages: { [locale]: messages } });
+			for (const [index, { skeleton, value, expected }] of samples.entries()) {
+				expect(t(`case${index}`, { n: value }), `${skeleton} at ${value}`).toBe(
+					expected,
+				);
+			}
+		},
+	);
 });

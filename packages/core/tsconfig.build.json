@@ -2,7 +2,7 @@
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"target": "es2020",
-		"lib": ["es2020", "es2021.intl"],
+		"lib": ["es2020", "es2021.intl", "es2023.intl"],
 		"types": [],
 		"noEmit": false,
 		"declaration": true,

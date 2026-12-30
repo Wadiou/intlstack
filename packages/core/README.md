@@ -123,6 +123,24 @@ For `dateRange` and `relativeTime`, pass the style or options after both values.
 styles. Overriding a custom function reports `INVALID_VALUE` and returns the plain value. Custom date and time
 functions receive the reader's `timeZone` alongside `locale`.
 
+### Format values inside messages
+
+Use `::` to describe the fields or precision for a single argument.
+
+```ts
+const messages = {
+  total: "{amount, number, ::currency/EUR .00 sign-accounting}",
+  distance: "{km, number, ::unit/kilometer unit-width-full-name}",
+  progress: "{percent, number, ::percent scale/0.01}",
+  appointment: "{when, date, ::yMMMd} at {when, time, ::jm}",
+};
+```
+
+With `scale/0.01`, a value of `25` becomes `25%` in English. A BigInt needs a positive safe integer scale.
+Use `j` for the locale’s preferred hour cycle, `h` for a 12-hour clock or `H` for a 24-hour clock.
+The runtime’s `Intl` implementation supplies field order, separators and support for newer rounding options.
+Unknown fields and conflicting styles report `INVALID_MESSAGE`.
+
 ### Use it in your own functions
 
 `LocaleTools` is the type of what `forLocale` gives:
