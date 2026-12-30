@@ -22,7 +22,6 @@ type Place = {
 	readonly inPlural: boolean;
 	/** Whether `<b>` is a tag. */
 	readonly tags: boolean;
-	readonly rawSkeletons: boolean;
 };
 
 /**
@@ -54,7 +53,6 @@ function readArgument(reader: Reader, place: Place): MessageNode {
 			inside: "case",
 			inPlural,
 			tags: place.tags,
-			rawSkeletons: place.rawSkeletons,
 		});
 
 	switch (type) {
@@ -65,12 +63,6 @@ function readArgument(reader: Reader, place: Place): MessageNode {
 			if (!reader.skip(",")) return { type, name };
 			reader.take(spaces);
 			if (reader.skip("::")) {
-				if (place.rawSkeletons) {
-					const pattern =
-						reader.take(style).trim() || reader.fail("expected a skeleton");
-					return { type: "skeleton", kind: type, name, pattern };
-				}
-
 				return type === "number"
 					? { type, name, style: numberSkeleton(reader) }
 					: { type, name, style: dateSkeleton(reader) };
@@ -236,6 +228,5 @@ export function parseMessage(
 		inside: "message",
 		inPlural: false,
 		tags: options.tags ?? false,
-		rawSkeletons: options.rawSkeletons ?? false,
 	});
 }

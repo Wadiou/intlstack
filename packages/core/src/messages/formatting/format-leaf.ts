@@ -1,4 +1,3 @@
-import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import type { MessageNode } from "../parsing/parsing.types.ts";
 import type { MessageFormats } from "./formatting.types.ts";
 import { readDate, readNumber, readValue } from "./read-value.ts";
@@ -51,17 +50,6 @@ export function formatLeaf(
 			const value = readValue(values, node.name);
 
 			return value instanceof Date ? formats.date(value) : String(value);
-		}
-
-		// The configured formatter receives the original ICU skeleton.
-		case "skeleton": {
-			if (!formats.skeleton)
-				throw new IntlstackError("INVALID_MESSAGE", { detail: node.pattern });
-			const value =
-				node.kind === "number"
-					? readNumber(values, node.name)
-					: Number(readDate(values, node.name));
-			return formats.skeleton(node.kind, node.pattern, value);
 		}
 
 		// "{price, number, money}"

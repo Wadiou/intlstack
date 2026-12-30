@@ -12,7 +12,7 @@ import type { Behaviour } from "./config.types.ts";
  * };
  * ```
  */
-export type FormatSettings = Partial<Pick<Behaviour, "formats" | "skeletons">>;
+export type FormatSettings = Partial<Pick<Behaviour, "formats">>;
 
 /**
  * Makes something once for each locale of a config, and keeps it.

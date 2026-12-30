@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 
+import manifest from "../package.json";
+
 const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
 
 /** Bundles an app that imports only some names, and gives its code. */
@@ -20,11 +22,15 @@ async function bundle(names: string): Promise<string> {
 }
 
 describe("an app loads only what it uses", () => {
+	it("ships the engine with no runtime or peer dependencies", () => {
+		expect(manifest).not.toHaveProperty("dependencies");
+		expect(manifest).not.toHaveProperty("peerDependencies");
+	});
+
 	it("leaves lists and relative time out of an app with only messages", async () => {
 		const code = await bundle("createTranslator, defineConfig");
 
 		expect(code).toContain("PluralRules");
-		expect(code).not.toContain("unumf_");
 		expect(code).not.toContain("ListFormat");
 		expect(code).not.toContain("RelativeTimeFormat");
 	});

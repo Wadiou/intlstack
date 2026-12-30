@@ -71,13 +71,6 @@ export type RichValues<T> = Readonly<Record<string, Value | RenderTag<T>>>;
  * ```
  */
 export type MessageFormats = {
-	readonly skeleton?:
-		| ((
-				kind: "number" | "date" | "time",
-				pattern: string,
-				value: number | bigint,
-		  ) => string)
-		| undefined;
 	readonly number: (...args: Parameters<FormatNumber>) => string;
 	readonly date: (...args: Parameters<FormatDate>) => string;
 	readonly time: (...args: Parameters<FormatDate>) => string;

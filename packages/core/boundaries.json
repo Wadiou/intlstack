@@ -1,6 +1,5 @@
 {
 	"core": [],
-	"icu": ["core", "config", "koffi"],
 	"utils": ["core"],
 	"locales": ["core"],
 	"formats": ["core", "utils", "locales"],

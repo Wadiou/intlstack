@@ -89,7 +89,6 @@ export function defineConfig<
 	return Object.freeze({
 		// { locales, defaultLocale, fallback }
 		...checkLocales(settings),
-		skeletons: settings.skeletons,
 		formats: settings.formats ?? {},
 		timeZone: settings.timeZone,
 		onError: settings.onError ?? defaults.onError,
