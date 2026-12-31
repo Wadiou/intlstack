@@ -43,13 +43,21 @@ type Quoted<Text extends string> =
 			: Rest
 		: "";
 
-/** Skip offsets and case labels. The next closing brace ends the choice. */
-type Branch<Text extends string, Tag, Args> =
+/** Each case has its own inputs. Only keys required by every case remain required. */
+type Branch<
+	Text extends string,
+	Tag,
+	Args,
+	All = unknown,
+	Common extends PropertyKey = PropertyKey,
+> =
 	Trim<Text> extends `}${infer After}`
-		? Scan<After, Tag, Args>
+		? Scan<After, Tag, Args & Partial<All> & Pick<All, Common & keyof All>>
 		: Text extends `${string}{${infer Body}`
-			? Scan<Body, Tag, Args>
-			: Args;
+			? Scan<Body, Tag> extends [infer Inputs, infer Rest extends string]
+				? Branch<Rest, Tag, Args, All & Inputs, Common & keyof Inputs>
+				: never
+			: [Args, ""];
 
 /** For a choice the first closing brace belongs to a branch. Put it back before walking the cases. */
 type Argument<
@@ -83,8 +91,8 @@ type Markup<
 					Tag,
 					Args & Record<Trim<Name extends `${infer Self}/` ? Self : Name>, Tag>
 				>
-			: Args
-	: Args;
+			: [Args, ""]
+	: [Args, ""];
 
 /** The next special character can start a tag only when rich values are enabled. */
 type RichMark<Tag> = [Tag] extends [never] ? never : "<" | ">";
@@ -100,17 +108,17 @@ type ReadText<Text extends string, Tag, Args> = Text extends `''${infer More}`
 				: Markup<Content, Tag, Args>
 			: Text extends `${infer _First}${infer Tail}`
 				? Scan<Next<Tail, Tag>, Tag, Args>
-				: Args;
+				: [Args, ""];
 
-/** Walk only the selected message. Each closing case brace leads to another case or the end of its choice. */
+/** Return the inputs and the remaining text at the end of this case or message. */
 type Scan<Text extends string, Tag, Args = unknown> = string extends Text
-	? unknown
+	? [unknown, ""]
 	: Text extends ""
-		? Args
+		? [Args, ""]
 		: Text extends `{${infer Head}}${infer Rest}`
 			? Argument<Head, Rest, Tag, Args>
 			: Text extends `}${infer After}`
-				? Branch<After, Tag, Args>
+				? [Args, After]
 				: ReadText<Text, Tag, Args>;
 
 /** A message without known inputs keeps the optional values bag. */
@@ -139,6 +147,6 @@ export type ArgumentsFor<
 			? [Text] extends [never]
 				? [values?: Bag]
 				: [Text] extends [string]
-					? ValuesFor<Scan<Text & string, Tag>, Bag>
+					? ValuesFor<Scan<Text & string, Tag>[0], Bag>
 					: [values?: Bag]
 			: never;

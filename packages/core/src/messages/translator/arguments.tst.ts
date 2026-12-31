@@ -11,6 +11,8 @@ import { createI18n, translateIn } from "../../state/index.ts";
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = {
 	title: "Shop",
+	notice: "{kind, select, named {Hi {name}} other {Hi}}",
+	shared: "{n, plural, one {{user}} other {{user} <b>{price, number}</b>}}",
 	hello: "Hello { name }",
 	amount: "{price, number, integer}",
 	meeting: "{start, date, long} at {start, time, short}",
@@ -49,14 +51,14 @@ it("checks number, date and time inputs", () => {
 it("walks choice bodies without mistaking labels or text for arguments", () => {
 	expect(t).type.toBeCallableWith("count", { count: 2, name: "Jo" });
 	expect(t).type.not.toBeCallableWith("count", { count: false, name: "Jo" });
-	expect(t).type.not.toBeCallableWith("count", { count: 2 });
+	expect(t).type.toBeCallableWith("count", { count: 2 });
 	expect(t).type.toBeCallableWith("choice", {
 		role: "staff",
 		count: 2,
 		user: "Jo",
 	});
 	expect(t).type.not.toBeCallableWith("choice", { role: "staff", count: 2 });
-	expect(t).type.not.toBeCallableWith("choice", { role: "staff", user: "Jo" });
+	expect(t).type.toBeCallableWith("choice", { role: "guest", user: "Jo" });
 });
 
 it("understands quoted braces and rich tags", () => {
@@ -165,4 +167,21 @@ it("checks scoped rich tags and still accepts runtime namespaces", () => {
 	expect(scoped.rich).type.toBeCallableWith("terms", { link: () => "link" });
 	const group = String("page");
 	expect(translateIn(page.t, group)).type.toBeCallableWith("dynamic");
+});
+
+it("requires shared inputs but allows unused branch inputs to be omitted", () => {
+	expect(t).type.toBeCallableWith("notice", { kind: "anonymous" });
+	expect(t).type.not.toBeCallableWith("notice", { name: "Jo" });
+	expect(t).type.not.toBeCallableWith("choice", {
+		role: "staff",
+		user: "Jo",
+		count: "two",
+	});
+	expect(t.rich).type.toBeCallableWith("shared", { n: 1, user: "Jo" });
+	expect(t.rich).type.not.toBeCallableWith("shared", { n: 1 });
+	expect(t.rich).type.not.toBeCallableWith("shared", {
+		n: 2,
+		user: "Jo",
+		price: "two",
+	});
 });
