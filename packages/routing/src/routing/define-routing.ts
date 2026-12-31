@@ -1,11 +1,11 @@
 import { IntlstackError } from "intlstack";
 
 import { acceptLanguage } from "../locale/accept-language.ts";
+import { createClientPersistence } from "../locale/client-persistence.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
-import { createClientPersistence } from "../locale/save-locale.ts";
-import { clientSources, serverSources } from "../locale/sources.ts";
+import { createClientSources, createServerSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
 import { createDomains } from "../urls/domains.ts";
@@ -84,8 +84,8 @@ export function defineRouting<Locale extends string>(
 	};
 
 	// A newer navigation supersedes a lookup even if it needs no write.
-	let navigation = 0;
-	const { read, save } = createClientPersistence(config);
+	let latestRequestId = 0;
+	const persistence = createClientPersistence(config);
 
 	return {
 		delocalizeUrl: (url) => {
@@ -132,50 +132,60 @@ export function defineRouting<Locale extends string>(
 		},
 		server: {
 			findLocale: (request) => {
-				const { locale: url, path } = urls.delocalize(request.url);
-				const forPath = settingsFor(path);
-				return findLocale(forPath, { url, ...serverSources(forPath, request) });
+				const { locale, path } = urls.delocalize(request.url);
+				const pathSettings = settingsFor(path);
+				return findLocale(
+					pathSettings,
+					createServerSources(pathSettings, request),
+					locale,
+				);
 			},
 			resolveRequest: (request) => {
 				const page = urls.delocalize(request.url);
-				const forPath = settingsFor(page.path);
+				const pathSettings = settingsFor(page.path);
+				const sources = createServerSources(pathSettings, request);
 				return resolveRequest(request, page, {
 					config,
-					persist: forPath.persist,
+					persist: pathSettings.persist,
 					urls,
-					findLocale: (url) =>
-						findLocale(forPath, { url, ...serverSources(forPath, request) }),
+					findLocale: (urlLocale) =>
+						findLocale(pathSettings, sources, urlLocale),
 				});
 			},
 		},
 		client: {
-			findLocale: (opened) => {
-				// The same order as on the server. Only what is read changes.
-				const { locale: url, path } = urls.delocalize(opened);
-				const forPath = settingsFor(path);
-				return findLocale(forPath, { url, ...clientSources(forPath) });
+			findLocale: (url) => {
+				const { locale, path } = urls.delocalize(url);
+				const pathSettings = settingsFor(path);
+				return findLocale(
+					pathSettings,
+					createClientSources(pathSettings),
+					locale,
+				);
 			},
-			resolveUrl: async (opened) => {
-				navigation += 1;
-				const current = navigation;
-				const url = urls.delocalize(opened);
-				const forPath = settingsFor(url.path);
-				return resolveUrl(url, {
+			resolveUrl: async (url) => {
+				latestRequestId += 1;
+				const requestId = latestRequestId;
+				const page = urls.delocalize(url);
+				const pathSettings = settingsFor(page.path);
+				const sources = createClientSources(
+					pathSettings,
+					persistence.readAfterWrite,
+				);
+				return resolveUrl(page, {
 					urls,
-					findLocale: (locale) =>
-						findLocale(forPath, {
-							url: locale,
-							...clientSources(forPath, read),
-						}),
+					findLocale: (urlLocale) =>
+						findLocale(pathSettings, sources, urlLocale),
 					saveLocale: (locale) =>
-						current === navigation && save(forPath.persist, locale),
+						requestId === latestRequestId &&
+						persistence.saveLocale(pathSettings.persist, locale),
 				});
 			},
 			changeLocale: async (url, locale) => {
-				navigation += 1;
+				latestRequestId += 1;
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
 				const { path, rest } = urls.delocalize(url);
-				await save(settingsFor(path).persist, locale);
+				await persistence.saveLocale(settingsFor(path).persist, locale);
 				const target = urls.localize(path + rest, locale);
 				return domains ? domains.switchTo(target, locale) : target;
 			},

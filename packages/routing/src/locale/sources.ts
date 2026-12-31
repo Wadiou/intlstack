@@ -7,17 +7,17 @@ import type {
 } from "./locale.types.ts";
 
 /**
- * What to ask for the language when the URL has none.
+ * Locale readers in priority order for a browser or one request.
  *
  * **Example** (A reader who saved French, on a browser in English)
  *
  * ```ts
- * const sources: Sources = { persist: [() => "fr"], infer: [() => ["en"]] };
+ * const sources: LocaleSources = { persist: [() => "fr"], infer: [() => ["en"]] };
  * ```
  *
  * @internal
  */
-export type Sources = {
+export type LocaleSources = {
 	/** Each gives a saved language. */
 	readonly persist: readonly (() => Awaitable<string | undefined>)[];
 	/** Each gives the languages of a guess, best first. */
@@ -26,37 +26,37 @@ export type Sources = {
 	>)[];
 };
 
-/** The places of an app. */
-type Places = {
+/** Providers selected by the routing rules for the current path. */
+type LocaleProviders = {
 	readonly persist: readonly Persist[];
 	readonly infer: readonly Infer[];
 };
 
 /**
- * Gives what to ask on a server. Places that are only in the browser are left out.
+ * Bind server providers to this request. Skip providers that only run in the browser.
  *
  * **Example** (A cookie)
  *
  * ```ts
  * const headers = new Headers({ cookie: "LOCALE=fr" });
- * const places = { persist: [localStorage(), cookie()], infer: [] };
- * const { persist } = serverSources(places, { url: "/", method: "GET", headers });
+ * const providers = { persist: [localStorage(), cookie()], infer: [] };
+ * const { persist } = createServerSources(providers, { url: "/", method: "GET", headers });
  *
  * persist.length; // => 1
  * persist[0]?.(); // => "fr"
  * ```
  *
  * @internal
- * @param places - The places of the app
- * @param places.persist - Where a choice is saved
- * @param places.infer - How one is guessed
+ * @param providers - Providers for the matched path
+ * @param providers.persist - Where a choice is saved
+ * @param providers.infer - How one is guessed
  * @param request - The request they read
  * @returns What to ask, in order
  */
-export function serverSources(
-	{ persist, infer }: Places,
+export function createServerSources(
+	{ persist, infer }: LocaleProviders,
 	request: RoutingRequest,
-): Sources {
+): LocaleSources {
 	return {
 		// [localStorage(), cookie()] becomes one function, which reads the cookie.
 		persist: persist.flatMap(({ server }) =>
@@ -69,31 +69,32 @@ export function serverSources(
 }
 
 /**
- * Gives what to ask in a browser. Places that are only on a server are left out.
+ * Build the browser readers for one lookup. Skip providers that only run on the server.
  *
  * **Example** (The settings of the browser)
  *
  * ```ts
- * const { infer } = clientSources({ persist: [], infer: [acceptLanguage()] });
+ * const { infer } = createClientSources({ persist: [], infer: [acceptLanguage()] });
  *
  * infer.length; // => 1
  * ```
  *
  * @internal
- * @param places - The places of the app
- * @param places.persist - Where a choice is saved
- * @param places.infer - How one is guessed
- * @param read - Wait for outstanding writes when resolving a navigation
+ * @param providers - Providers for the matched path
+ * @param providers.persist - Where a choice is saved
+ * @param providers.infer - How one is guessed
+ * @param readPreference - Navigation waits for pending writes. A lookup reads immediately.
  * @returns What to ask, in order
  */
-export function clientSources(
-	{ persist, infer }: Places,
-	read: (client: PersistClient) => Awaitable<string | undefined> = (client) =>
-		client.read(),
-): Sources {
+export function createClientSources(
+	{ persist, infer }: LocaleProviders,
+	readPreference: (client: PersistClient) => Awaitable<string | undefined> = (
+		client,
+	) => client.read(),
+): LocaleSources {
 	return {
 		persist: persist.flatMap(({ client }) =>
-			client === false ? [] : [() => read(client)],
+			client === false ? [] : [() => readPreference(client)],
 		),
 		infer: infer.flatMap(({ client }) =>
 			client === false ? [] : [() => client.read()],

@@ -5,7 +5,7 @@ import type {
 	RoutingRequest,
 	Persist,
 } from "../locale/locale.types.ts";
-import { saveServerLocale } from "../locale/save-locale.ts";
+import { saveServerLocale } from "../locale/server-persistence.ts";
 import type {
 	LocalizedUrls,
 	DelocalizedParts,
@@ -73,7 +73,7 @@ export async function resolveRequest<Locale extends string>(
 		readonly persist: readonly Persist[];
 		readonly urls: LocalizedUrls<Locale>;
 		readonly findLocale: (
-			url: Locale | undefined,
+			urlLocale: Locale | undefined,
 		) => Promise<FoundLocale<Locale>>;
 	},
 ): Promise<ResolvedRequest<Locale>> {

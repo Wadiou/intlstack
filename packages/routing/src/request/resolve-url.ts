@@ -41,11 +41,12 @@ export type ResolvedUrl<Locale extends string = string> =
  * **Example** (Someone with French saved, in a browser)
  *
  * ```ts
- * const { read, save } = createClientPersistence(config);
+ * const persistence = createClientPersistence(config);
+ * const sources = createClientSources(providers, persistence.readAfterWrite);
  * const tools: ResolveTools<"en" | "fr"> = {
  * 	urls,
- * 	findLocale: (url) => findLocale(settings, { url, ...clientSources(places, read) }),
- * 	saveLocale: (locale) => save(places.persist, locale),
+ * 	findLocale: (urlLocale) => findLocale(settings, sources, urlLocale),
+ * 	saveLocale: (locale) => persistence.saveLocale(providers.persist, locale),
  * };
  * ```
  *
@@ -57,9 +58,9 @@ export type ResolveTools<Locale extends string> = {
 	readonly urls: LocalizedUrls<Locale>;
 	/** Finds the language of the reader. Takes the one of the URL, or undefined to know what they get without it. */
 	readonly findLocale: (
-		url: Locale | undefined,
+		urlLocale: Locale | undefined,
 	) => Promise<FoundLocale<Locale>>;
-	/** Saves a language, and tells whether every place did. */
+	/** Saves a language, and tells whether every provider succeeded. */
 	readonly saveLocale: (locale: Locale) => Awaitable<boolean>;
 };
 
@@ -100,66 +101,41 @@ export async function resolveUrl<Locale extends string>(
 ): Promise<ResolvedUrl<Locale>> {
 	const { findLocale, saveLocale, urls } = tools;
 
-	// The comments follow one reader. English is the default language, and has no prefix. The reader saved French
-	// before, and now opens "/en/about?page=2".
-
-	// { pathname: "/en/about", locale: "en", path: "/about", rest: "?page=2" }
-	// "/about?page=2": the page, without its language.
 	const path = url.path + url.rest;
-	// `true` for "/api/users", when the app ignores "/api".
 	const isIgnored = !url.canHaveLocale;
-
-	// Gives the right URL of this page in a language, or undefined when the reader is already there.
-	// - redirectFor("en") is "/about?page=2", because English has no prefix.
-	// - redirectFor("fr") is "/fr/about?page=2".
 	const redirectFor = (locale: Locale) => {
-		// "/about" for "en", and "/fr/about" for "fr".
 		const target = urls.localize(url.path, locale);
-		// The query is added back, so "?page=2" is not lost.
 		return isSamePath(target, url.pathname)
 			? undefined
 			: (url.domainBase ?? "") + target + url.rest;
 	};
 
-	// { locale: "en", from: "url" }: the URL comes before the French they saved.
 	const found = await findLocale(url.locale);
 	const { locale } = found;
 
-	// Case 1: no language in the URL, such as "/about". Our reader has "en", so this is skipped.
-	// "/about" goes to "/fr/about". Nothing to save: the language comes from what is saved, or is only a guess.
+	// Only a locale in the URL represents a new choice to persist.
 	if (found.from !== "url") {
 		return { ...found, path, isIgnored, redirect: redirectFor(locale) };
 	}
 
-	// Case 2: a language in the URL. Which one would they get without it? { locale: "fr", from: "persist" }
-	const usual = await findLocale(undefined);
+	const withoutUrl = await findLocale(undefined);
+	const sameLocale = withoutUrl.locale === locale;
+	const saved = !sameLocale && (await saveLocale(locale));
 
-	// Step 1: save English, unless they would get it anyway. Here, they would get French, so it is saved.
-	const isKnown = usual.locale === locale;
-	const isSaved = isKnown || (await saveLocale(locale));
-
-	// Step 2: the right URL. "/about?page=2", because English has no prefix.
 	const redirect = redirectFor(locale);
-	// True: "/about" does not say "en" anymore. False for "/FR/about", which only becomes "/fr/about".
 	const losesLocale =
 		url.domainBase === undefined &&
 		redirect !== undefined &&
 		urls.delocalize(redirect).locale === undefined;
 
-	// Step 3: would they still get English on "/about"? Yes, in two cases:
-	// - They already did, before the URL said so.
-	// - English was saved, and replaced another saved language. So we know that saving works for them.
-	// If nothing was saved before, their browser may refuse cookies. Then "/about" could lead back to French.
-	const keepsLocale = isKnown || (isSaved && usual.from === "persist");
-
+	// A first cookie write can appear to succeed even if the browser refuses it.
+	// Drop the locale only if the next request can recover it without the prefix.
+	const canOmitLocale = sameLocale || (saved && withoutUrl.from === "persist");
 	return {
 		...found,
-		// "/en/about" in the default language, and nothing was chosen: another language can still be offered.
-		// "/ar/about" was opened in Arabic, so nothing is.
-		suggested: isKnown ? usual.suggested : undefined,
+		suggested: sameLocale ? withoutUrl.suggested : undefined,
 		path,
 		isIgnored,
-		// Our reader goes to "/about?page=2". Without step 3, they stay on "/en/about", so they can read English.
-		redirect: losesLocale && !keepsLocale ? undefined : redirect,
+		redirect: losesLocale && !canOmitLocale ? undefined : redirect,
 	};
 }

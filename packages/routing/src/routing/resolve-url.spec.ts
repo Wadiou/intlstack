@@ -277,7 +277,7 @@ function blockedAccount() {
 	const slow = gate();
 	const writes: string[] = [];
 	const provider = {
-		read: () => "en",
+		read: () => writes.at(-1) ?? "en",
 		write: async (locale: string) => {
 			if (locale === "fr") {
 				started.release();
@@ -303,6 +303,28 @@ describe("independent preferences", () => {
 		defaultLocale: "en",
 	});
 	afterEach(() => vi.unstubAllGlobals());
+
+	it("reads the last saved locale immediately but resolves a navigation after the write", async () => {
+		const { account, started, release } = blockedAccount();
+		const { client } = defineRouting({ config, persist: [account] });
+		const saving = client.changeLocale("/", "fr");
+		await started;
+		const resolving = client.resolveUrl("/");
+		try {
+			await expect(client.findLocale("/")).resolves.toMatchObject({
+				locale: "en",
+				from: "persist",
+			});
+		} finally {
+			release();
+			await saving;
+		}
+
+		await expect(resolving).resolves.toMatchObject({
+			locale: "fr",
+			redirect: "/fr",
+		});
+	});
 
 	it.each(["resolveUrl", "changeLocale"])(
 		"lets a cookie-only override finish %s while an account is blocked",
