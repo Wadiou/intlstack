@@ -1,8 +1,13 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import type { MessageStore } from "./message-store.ts";
 
-/** Shared by compatible installations. Change the version when the store contract breaks. */
-export const catalogStore = Symbol.for("intlstack.catalog.v1");
+/** Bump only for incompatible changes to the internal store contract. */
+const CATALOG_STORE_VERSION = 1;
+
+/** Compatible installations share the same catalog key. */
+export const catalogStore = Symbol.for(
+	`intlstack.catalog.v${CATALOG_STORE_VERSION}`,
+);
 
 /** Internal part of a catalog that owns its downloads. */
 export type StoredCatalog<Locale extends string> = {

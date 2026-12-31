@@ -110,17 +110,15 @@ export function bundleStore<Locale extends string>(
 	bundles: Bundles<Locale>,
 	base?: MessageStore<Locale>,
 ): MessageStore<Locale> {
-	const entries = Object.entries(bundles).map(
-		([name, catalog]) => [name, storeOf(catalog)] as const,
-	);
-	const names = Object.keys(bundles);
-	if (!base)
-		for (const [index, name] of names.entries()) {
-			if (overlaps(name, names.slice(0, index)))
-				throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
-		}
-
+	const names: string[] = [];
+	const entries = Object.entries(bundles).map(([name, catalog]) => {
+		if (!base && overlaps(name, names))
+			throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+		names.push(name);
+		return [name, storeOf(catalog)] as const;
+	});
 	const stores = entries.map(([, store]) => store);
+
 	if (base) stores.push(base);
 	return {
 		names,
