@@ -1,7 +1,7 @@
 import type { Config } from "intlstack";
 import { attempt } from "intlstack/utils";
 
-import type { Persist, PersistClient } from "./locale.types.ts";
+import type { InferClient, Persist, PersistClient } from "./locale.types.ts";
 
 /**
  * Keep writes ordered for each browser provider shared by this router's paths.
@@ -11,32 +11,35 @@ import type { Persist, PersistClient } from "./locale.types.ts";
 export function createClientPersistence<Locale extends string>(
 	config: Config<Locale>,
 ) {
-	const lastWriteByProvider = new WeakMap<PersistClient, Promise<unknown>>();
+	const lastWriteByProvider = new WeakMap<InferClient, Promise<unknown>>();
 
-	const readAfterWrite = async (client: PersistClient) => {
-		await lastWriteByProvider.get(client);
+	const readAfterWrite = async (client: InferClient) => {
+		const pending = lastWriteByProvider.get(client);
+		if (pending) await pending;
 		return client.read();
 	};
 
-	const saveLocale = async (providers: readonly Persist[], locale: Locale) => {
-		const outcomes = await Promise.all(
-			providers.map(({ client }) => {
-				if (!client) return true;
-				// Only writes to the same provider need to wait for each other.
-				const previousWrite = lastWriteByProvider.get(client);
-				const write = attempt(config, "PERSIST_FAILED", async () => {
-					await previousWrite;
-					await client.write(locale);
-					return true;
-				});
-				// If onError throws, reject this call but let the next write proceed.
-				lastWriteByProvider.set(
-					client,
-					write.catch(() => false),
-				);
-				return write;
-			}),
+	const queueWrite = (client: PersistClient, locale: Locale) => {
+		const previous = lastWriteByProvider.get(client);
+		const write = attempt(config, "PERSIST_FAILED", async () => {
+			// Defer the first write too, so reentrant calls see it in the queue.
+			await previous;
+			await client.write(locale);
+			return true;
+		});
+		// A throwing error hook rejects this call without blocking later writes.
+		lastWriteByProvider.set(
+			client,
+			write.catch(() => false),
 		);
+		return write;
+	};
+
+	const saveLocale = async (providers: readonly Persist[], locale: Locale) => {
+		const writes = providers.map(({ client }) =>
+			client ? queueWrite(client, locale) : true,
+		);
+		const outcomes = await Promise.all(writes);
 		return outcomes.every(Boolean);
 	};
 

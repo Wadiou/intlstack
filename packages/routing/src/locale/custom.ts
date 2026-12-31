@@ -1,7 +1,7 @@
 import type { Persist } from "./locale.types.ts";
 
 /**
- * Saves the language in a place of the app, such as the account of a reader.
+ * Declares a persistence provider, such as a reader’s account. The router calls its methods on demand.
  *
  * Both sides are asked for, so none is forgotten. Write `false` for one that does not exist.
  *
@@ -20,9 +20,9 @@ import type { Persist } from "./locale.types.ts";
  * });
  * ```
  *
- * @param place - How it is read and written, on each side
- * @returns The place, for `persist`
+ * @param provider - Browser and server implementations
+ * @returns The same provider for use in `persist`
  */
-export function custom(place: Persist): Persist {
-	return place;
+export function custom(provider: Persist): Persist {
+	return provider;
 }

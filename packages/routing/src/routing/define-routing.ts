@@ -5,7 +5,6 @@ import { createClientPersistence } from "../locale/client-persistence.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
-import { createClientSources, createServerSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
 import { createDomains } from "../urls/domains.ts";
@@ -134,22 +133,17 @@ export function defineRouting<Locale extends string>(
 			findLocale: (request) => {
 				const { locale, path } = urls.delocalize(request.url);
 				const pathSettings = settingsFor(path);
-				return findLocale(
-					pathSettings,
-					createServerSources(pathSettings, request),
-					locale,
-				);
+				return findLocale(pathSettings, locale, { request });
 			},
 			resolveRequest: (request) => {
 				const page = urls.delocalize(request.url);
 				const pathSettings = settingsFor(page.path);
-				const sources = createServerSources(pathSettings, request);
 				return resolveRequest(request, page, {
 					config,
 					persist: pathSettings.persist,
 					urls,
 					findLocale: (urlLocale) =>
-						findLocale(pathSettings, sources, urlLocale),
+						findLocale(pathSettings, urlLocale, { request }),
 				});
 			},
 		},
@@ -157,25 +151,17 @@ export function defineRouting<Locale extends string>(
 			findLocale: (url) => {
 				const { locale, path } = urls.delocalize(url);
 				const pathSettings = settingsFor(path);
-				return findLocale(
-					pathSettings,
-					createClientSources(pathSettings),
-					locale,
-				);
+				return findLocale(pathSettings, locale);
 			},
 			resolveUrl: async (url) => {
 				latestRequestId += 1;
 				const requestId = latestRequestId;
 				const page = urls.delocalize(url);
 				const pathSettings = settingsFor(page.path);
-				const sources = createClientSources(
-					pathSettings,
-					persistence.readAfterWrite,
-				);
 				return resolveUrl(page, {
 					urls,
 					findLocale: (urlLocale) =>
-						findLocale(pathSettings, sources, urlLocale),
+						findLocale(pathSettings, urlLocale, persistence),
 					saveLocale: (locale) =>
 						requestId === latestRequestId &&
 						persistence.saveLocale(pathSettings.persist, locale),

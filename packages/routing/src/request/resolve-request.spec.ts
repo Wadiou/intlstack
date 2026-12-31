@@ -257,3 +257,31 @@ describe("ignored paths", () => {
 		}
 	});
 });
+
+describe("provider isolation", () => {
+	it("only publishes cookies from providers that finish successfully", async () => {
+		const onError = vi.fn<(error: IntlstackError) => void>();
+		const account = custom({
+			client: false,
+			server: {
+				read: () => {},
+				write: (_locale, { setCookie }) => {
+					setCookie("partial=1");
+					throw new Error("offline");
+				},
+			},
+		});
+		const { server } = defineRouting({
+			config: defineConfig({ ...config, onError }),
+			persist: [cookie(), account, cookie({ name: "SECOND" })],
+		});
+		const result = await server.resolveRequest(
+			new Request("https://shop.test/fr"),
+		);
+		expect(result.cookies.map((value) => value.split(";")[0])).toStrictEqual([
+			"LOCALE=fr",
+			"SECOND=fr",
+		]);
+		expect(onError).toHaveBeenCalledOnce();
+	});
+});

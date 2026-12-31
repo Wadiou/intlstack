@@ -31,15 +31,17 @@ export async function saveServerLocale<Locale extends string>(
 ): Promise<{ readonly cookies: readonly string[]; readonly isSaved: boolean }> {
 	// Each request owns its response headers, even when the providers are shared.
 	const cookies: string[] = [];
-	const setCookie = (cookie: string) => {
-		cookies.push(cookie);
-	};
-
 	let isSaved = true;
 	for (const { server } of providers) {
 		if (server === false) continue;
 		const didWrite = await attempt(config, "PERSIST_FAILED", async () => {
-			await server.write(locale, { request, setCookie });
+			// Publish this provider's headers only once its write succeeds.
+			const pending: string[] = [];
+			await server.write(locale, {
+				request,
+				setCookie: (cookie) => pending.push(cookie),
+			});
+			cookies.push(...pending);
 			return true;
 		});
 		if (!didWrite) isSaved = false;

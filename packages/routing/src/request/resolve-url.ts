@@ -42,10 +42,9 @@ export type ResolvedUrl<Locale extends string = string> =
  *
  * ```ts
  * const persistence = createClientPersistence(config);
- * const sources = createClientSources(providers, persistence.readAfterWrite);
  * const tools: ResolveTools<"en" | "fr"> = {
  * 	urls,
- * 	findLocale: (urlLocale) => findLocale(settings, sources, urlLocale),
+ * 	findLocale: (urlLocale) => findLocale(settings, urlLocale,persistence),
  * 	saveLocale: (locale) => persistence.saveLocale(providers.persist, locale),
  * };
  * ```

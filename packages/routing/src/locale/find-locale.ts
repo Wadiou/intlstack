@@ -2,50 +2,40 @@ import type { Config } from "intlstack";
 import { hasLocale } from "intlstack";
 import { attempt } from "intlstack/utils";
 
-import type { FirstVisit, FoundLocale } from "./locale.types.ts";
-import type { LocaleSources } from "./sources.ts";
+import type { createClientPersistence } from "./client-persistence.ts";
+import type {
+	FirstVisit,
+	FoundLocale,
+	Infer,
+	Persist,
+	RoutingRequest,
+} from "./locale.types.ts";
+
+/** Settings selected for one canonical path. */
+export type LocaleSettings<Locale extends string> = {
+	readonly config: Config<Locale>;
+	readonly closestLocale: (candidates: readonly string[]) => Locale | undefined;
+	readonly firstVisit: FirstVisit;
+	readonly persist: readonly Persist[];
+	readonly infer: readonly Infer[];
+};
+
+/** Read-only browser lookups skip the write queue. Server lookups only see their own request. */
+type LookupContext =
+	| { request: RoutingRequest }
+	| Pick<ReturnType<typeof createClientPersistence>, "readAfterWrite">;
 
 /**
- * Finds the language of a reader. This is the only place that knows the order, on a server and in a browser:
- *
- * 1. the URL
- * 2. the language the reader chose before
- * 3. a guess
- * 4. the default language
- *
- * **Example** (French is saved, and the browser is in English)
- *
- * ```ts
- * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
- * const closestLocale = createClosestLocale(config.locales);
- * const settings = { config, closestLocale, firstVisit: "redirect" };
- * const saved = { persist: [() => "fr"], infer: [() => ["en"]] };
- *
- * // "/en/about" is opened: the URL wins.
- * await findLocale(settings, saved, "en"); // => { locale: "en", from: "url", suggested: undefined }
- * // "/about" is opened: the saved one wins.
- * await findLocale(settings, saved); // => { locale: "fr", from: "persist", suggested: undefined }
- * ```
- *
- * @internal
- * @param settings - How the app wants it
- * @param settings.config - Config of the app
- * @param settings.closestLocale - Finds the locale that suits a guess
- * @param settings.firstVisit - What a guess does
- * @param sources - Preference and inference readers in priority order
- * @param urlLocale - Locale selected by the URL, if any
- * @returns The first language found, or the default one
+ * Stop at the first usable choice in URL, persistence, inference and default order.
+ * @param settings - Providers and first-visit policy for this path
+ * @param urlLocale - Language selected by the URL
+ * @param context - Request on the server or ordered persistence during a browser navigation
+ * @returns The active language and any suggestion for a first visit
  */
 export async function findLocale<Locale extends string>(
-	settings: {
-		readonly config: Config<Locale>;
-		readonly closestLocale: (
-			candidates: readonly string[],
-		) => Locale | undefined;
-		readonly firstVisit: FirstVisit;
-	},
-	sources: LocaleSources,
+	settings: LocaleSettings<Locale>,
 	urlLocale?: Locale,
+	context?: LookupContext,
 ): Promise<FoundLocale<Locale>> {
 	const { config, closestLocale, firstVisit } = settings;
 	const { defaultLocale } = config;
@@ -54,15 +44,30 @@ export async function findLocale<Locale extends string>(
 	if (urlLocale !== undefined)
 		return { locale: urlLocale, from: "url", suggested: undefined };
 
+	const read = (provider: Persist | Infer) => {
+		if (context && "request" in context) {
+			const { server } = provider;
+			return server ? server.read(context) : undefined;
+		}
+
+		const { client } = provider;
+		if (!client) return;
+		return context ? context.readAfterWrite(client) : client.read();
+	};
+
 	// Continue past stale preferences, including locales removed from the app.
-	for (const read of sources.persist) {
-		const savedLocale = await attempt(config, "PERSIST_FAILED", read);
+	for (const provider of settings.persist) {
+		const savedLocale = await attempt(config, "PERSIST_FAILED", () =>
+			read(provider),
+		);
 		if (hasLocale(config.locales, savedLocale))
 			return { locale: savedLocale, from: "persist", suggested: undefined };
 	}
 
-	for (const read of sources.infer) {
-		const preference = await attempt(config, "INFER_FAILED", read);
+	for (const provider of settings.infer) {
+		const preference = await attempt(config, "INFER_FAILED", () =>
+			read(provider),
+		);
 		const candidates =
 			typeof preference === "string" ? [preference] : (preference ?? []);
 		const locale = closestLocale(candidates);

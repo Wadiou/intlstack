@@ -80,7 +80,7 @@ export type PersistClient = {
 };
 
 /**
- * A place that keeps the language a reader chose. `false` is for a side where it does not exist.
+ * A persistence provider reads and saves a reader’s explicit choice. `false` is for a side where it does not exist.
  *
  * **Example** (A place that is only on the server)
  *
@@ -130,7 +130,7 @@ export type InferClient = {
 };
 
 /**
- * A way to guess the language of a reader who has not chosen one. `false` is for a side where it does not exist.
+ * An inference provider suggests languages when no saved choice matches. `false` is for a side where it does not exist.
  *
  * It has no `write`, because a guess is never saved.
  *
