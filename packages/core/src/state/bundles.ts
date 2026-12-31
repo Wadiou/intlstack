@@ -1,37 +1,15 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import {
+	bundleConflict,
 	bundleStore,
 	type Bundles,
 	overlaps,
 } from "../messages/catalogs/bundles.ts";
+import { storeOf } from "../messages/catalogs/catalog-store.ts";
 import { ownEntry } from "../messages/catalogs/find-message.ts";
-import {
-	storeOf,
-	type MessageStore,
-} from "../messages/catalogs/message-store.ts";
+import type { MessageStore } from "../messages/catalogs/message-store.ts";
 import type { LocaleState } from "./snapshot.ts";
 import type { Store } from "./store.ts";
-
-/**
- * Only inspect available roots. Lazy languages are checked again on activation.
- * @param base - Original catalog
- * @param names - Names reserved by the application
- * @param locales - Languages to inspect
- * @returns The first conflicting namespace error, if any
- */
-export function bundleConflict<Locale extends string>(
-	base: MessageStore<Locale>,
-	names: readonly string[],
-	locales: readonly Locale[],
-) {
-	if (!names.length) return;
-	for (const locale of locales) {
-		const keys = base.names ?? Object.keys(base.get(locale) ?? {});
-		const detail = names.find((name) => overlaps(name, keys));
-		if (detail !== undefined)
-			return new IntlstackError("DUPLICATE_BUNDLE", { detail });
-	}
-}
 
 /**
  * Check the entire batch before starting any loaders. Another route can claim a name

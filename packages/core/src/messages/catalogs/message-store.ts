@@ -3,9 +3,6 @@ import type { LoadedMessages } from "../translator/translator.types.ts";
 import type { Messages } from "./catalogs.types.ts";
 import type { MessageSource, MessageSources } from "./sources.types.ts";
 
-/** Internal access for state instances that share a catalog. */
-export const catalogStore = Symbol.for("intlstack.catalog.v1");
-
 /**
  * Keeps the messages of each locale, and downloads those that are missing.
  *
@@ -34,31 +31,6 @@ export type MessageStore<Locale extends string> = {
 	/** Downloads those of these locales that are missing. Rejects when one fails, and keeps the others. */
 	readonly load: (locales: readonly Locale[]) => Promise<unknown>;
 };
-
-/**
- * Separate installations can share downloads when their storage contracts match.
- * @param catalog - Catalog supplied by the application
- * @param catalog.catalogStore - Internal versioned store
- * @returns Its validated message store
- */
-export function storeOf<Locale extends string>(catalog: {
-	readonly [catalogStore]: MessageStore<Locale>;
-}): MessageStore<Locale> {
-	const store = catalog[catalogStore];
-	if (
-		typeof store?.included !== "boolean" ||
-		typeof store.get !== "function" ||
-		typeof store.has !== "function" ||
-		typeof store.load !== "function" ||
-		typeof store.invalidate !== "function" ||
-		typeof store.revision !== "function" ||
-		(store.names !== undefined && !Array.isArray(store.names))
-	)
-		throw new IntlstackError("INVALID_VALUE", {
-			detail: "incompatible catalog",
-		});
-	return store;
-}
 
 /**
  * Take a snapshot of a fallback chain, so later downloads cannot change an existing translator.

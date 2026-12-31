@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Behaviour } from "../config/config.types.ts";
 import { defineConfig } from "../config/define-config.ts";
+import { catalogStore } from "../messages/catalogs/catalog-store.ts";
 import type { Messages } from "../messages/catalogs/catalogs.types.ts";
 import { createCatalog } from "../messages/catalogs/create-catalog.ts";
 import { createI18n } from "./state.wiring.ts";
@@ -1035,13 +1036,24 @@ describe("namespace ownership", () => {
 });
 
 describe("catalog compatibility", () => {
+	it("rejects invalid namespace metadata before reading a catalog", () => {
+		const { config } = setup();
+		const catalog = createCatalog({ config, messages: { en } });
+		const foreign = { ...catalog };
+		Reflect.set(foreign, catalogStore, {
+			...catalog[catalogStore],
+			names: [42],
+		});
+		expect(() => createI18n({ catalog: foreign })).toThrow(
+			"incompatible catalog",
+		);
+	});
+
 	it("rejects incompatible stores at every catalog boundary", async () => {
 		const { config } = setup();
 		const cart = createCatalog({ config, messages: { en } });
-		const foreign = {
-			...cart,
-			[Symbol.for("intlstack.catalog.v1")]: { has: true },
-		};
+		const foreign = { ...cart };
+		Reflect.set(foreign, catalogStore, { has: true });
 		const app = createI18n({ config, messages: { en } });
 		expect(() => createI18n({ catalog: foreign })).toThrow("INVALID_VALUE");
 		expect(() => createCatalog({ config, bundles: { foreign } })).toThrow(

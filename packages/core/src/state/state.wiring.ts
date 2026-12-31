@@ -1,17 +1,15 @@
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import { IntlstackError } from "../core/errors/intlstack-error.ts";
+import { asLoadError } from "../core/errors/as-intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
-import type { Bundles } from "../messages/catalogs/bundles.ts";
-import {
-	storeOf,
-	createMessageStore,
-} from "../messages/catalogs/message-store.ts";
+import { bundleConflict, type Bundles } from "../messages/catalogs/bundles.ts";
+import { storeOf } from "../messages/catalogs/catalog-store.ts";
+import { createMessageStore } from "../messages/catalogs/message-store.ts";
 import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { bundleConflict, registerBundles } from "./bundles.ts";
+import { registerBundles } from "./bundles.ts";
 import {
 	createSnapshot,
 	type LocaleRequest,
@@ -107,18 +105,7 @@ export function createI18n<
 				if (state.get().request !== request) return;
 				// Clear pending before user code can throw or start a retry.
 				activate(state.get().chain);
-				// A compatible catalog may have its own IntlstackError constructor.
-				const failure =
-					typeof error === "object" &&
-					error !== null &&
-					"code" in error &&
-					error.code === "LOAD_FAILED"
-						? (error as IntlstackError)
-						: new IntlstackError("LOAD_FAILED", {
-								detail: locale,
-								cause: error,
-							});
-				config.onError(failure, {
+				config.onError(asLoadError(error, locale), {
 					key: undefined,
 					locale,
 				});
