@@ -121,6 +121,16 @@ type Scan<Text extends string, Tag, Args = unknown> = string extends Text
 				? [Args, After]
 				: ReadText<Text, Tag, Args>;
 
+/** Skip the literal prefix once. Messages with the same ICU suffix share the compiler's scan. */
+type MessageInputs<
+	Text extends string,
+	Tag,
+> = Text extends `${string}${"'" | RichMark<Tag>}${string}`
+	? Scan<Text, Tag>[0]
+	: Text extends `${string}{${infer Tail}`
+		? Scan<`{${Tail}`, Tag>[0]
+		: unknown;
+
 /** A message without known inputs keeps the optional values bag. */
 type ValuesFor<Args, Bag> = unknown extends Args
 	? [values?: Bag]
@@ -147,6 +157,6 @@ export type ArgumentsFor<
 			? [Text] extends [never]
 				? [values?: Bag]
 				: [Text] extends [string]
-					? ValuesFor<Scan<Text & string, Tag>[0], Bag>
+					? ValuesFor<MessageInputs<Text & string, Tag>, Bag>
 					: [values?: Bag]
 			: never;

@@ -185,3 +185,22 @@ it("requires shared inputs but allows unused branch inputs to be omitted", () =>
 		price: "two",
 	});
 });
+
+it("skips literal prefixes without skipping quotes, nested keys or rich tags", () => {
+	const labels = createTranslator({
+		config,
+		locale: "en",
+		messages: {
+			en: {
+				plain: "A long plain label",
+				quoted: "A label with '{literal}' and {value}",
+				rich: "A label with <icon/> and {value}",
+				nested: { key: "A label with {n, number}" },
+			},
+		},
+	});
+	expect(labels).type.toBeCallableWith("plain");
+	expect(labels).type.toBeCallableWith("quoted", { value: 1 });
+	expect(labels.rich).type.not.toBeCallableWith("rich", { value: 1 });
+	expect(labels).type.not.toBeCallableWith("nested.key", { n: "1" });
+});
