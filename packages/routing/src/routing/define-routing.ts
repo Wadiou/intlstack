@@ -92,18 +92,20 @@ export function defineRouting<Locale extends string>(
 		},
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
-		alternateLinks: (url) => {
+		alternateLinks: (url, { basePath = "", xDefault } = {}) => {
 			const page = new URL(url);
-			if (page.protocol !== "https:" && page.protocol !== "http:")
+			if (!["http:", "https:"].includes(page.protocol))
 				throw new IntlstackError("INVALID_VALUE", { detail: page.protocol });
-			const { path, canHaveLocale } = urls.delocalize(page);
-			if (!canHaveLocale) return [];
+			// Match the deployment path before reading a locale prefix or translated slug.
+			const base = basePath.replace(/\/$/u, "");
+			const { path, canHaveLocale, domainBase } = urls.delocalize(page, base);
+			if (!canHaveLocale || (base && !domainBase)) return [];
 			// The search identifies the page. A fragment only points inside it.
 			const destination = (locale: Locale, includePrefix?: boolean) => {
 				const target = urls.localize(path, locale, includePrefix) + page.search;
 				return domains
-					? domains.switchTo(target, locale)
-					: new URL(target, page.origin).href;
+					? domains.switchTo(target, locale, base)
+					: page.origin + base + target;
 			};
 
 			const links = config.locales.map((locale) => ({
@@ -119,7 +121,10 @@ export function defineRouting<Locale extends string>(
 				{
 					rel: "alternate",
 					hrefLang: "x-default",
-					href: destination(config.defaultLocale, false),
+					href: destination(
+						config.defaultLocale,
+						xDefault === "defaultLocale" ? undefined : false,
+					),
 				},
 			];
 		},

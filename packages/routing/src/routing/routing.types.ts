@@ -158,7 +158,15 @@ export type Routing<Locale extends string = string> = {
 	/** Absolute links for the current page, including x-default. Pass a public HTTP(S) URL.
 	 * Ignored pages and pages with indistinguishable language URLs have no alternates.
 	 */
-	readonly alternateLinks: (url: string | URL) => readonly {
+	readonly alternateLinks: (
+		url: string | URL,
+		options?: {
+			/** Shared deployment path. An explicit path on a locale domain takes precedence. */
+			readonly basePath?: string;
+			/** Static sites can use the default locale's actual page instead of a detection URL. */
+			readonly xDefault?: "unprefixed" | "defaultLocale";
+		},
+	) => readonly {
 		readonly rel: "alternate";
 		readonly hrefLang: Locale | "x-default";
 		readonly href: string;

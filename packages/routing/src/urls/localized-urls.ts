@@ -89,7 +89,10 @@ export type DelocalizedParts<Locale extends string> = {
  */
 export type LocalizedUrls<Locale extends string> = {
 	/** Takes the language out of a URL: a text, with or without its host, or `window.location`. */
-	readonly delocalize: (url: string | UrlParts) => DelocalizedParts<Locale>;
+	readonly delocalize: (
+		url: string | UrlParts,
+		basePath?: string,
+	) => DelocalizedParts<Locale>;
 	/** Puts a language in the URL of a page. A language the page already has is replaced. */
 	readonly localize: (
 		path: string,
@@ -142,7 +145,7 @@ export function createLocalizedUrls<Locale extends string>(
 	};
 
 	return {
-		delocalize: (url) => {
+		delocalize: (url, basePath) => {
 			// `window.location` becomes "/fr/about?page=2", and so does "https://shop.test/fr/about?page=2".
 			const whole =
 				typeof url === "string"
@@ -152,7 +155,7 @@ export function createLocalizedUrls<Locale extends string>(
 			const { pathname: full, rest } = splitPath(whole);
 			const domain = settings.domain?.(url);
 			// Frameworks can already have removed the deployment path.
-			let domainBase = domain?.base;
+			let domainBase = domain?.base || basePath;
 			if (
 				domainBase &&
 				full !== domainBase &&

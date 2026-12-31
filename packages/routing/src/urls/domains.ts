@@ -49,16 +49,14 @@ export function createDomains<Locale extends string>(
 				// Relative paths carry no host.
 			}
 		},
-		switchTo: (path: string, locale: Locale) => {
+		switchTo: (path: string, locale: Locale, basePath = "") => {
 			const base = destinations.get(locale);
 			if (!base) return path;
 			// The configured origin owns the destination, even for paths beginning with slashes.
-			const target = new URL(path, base.origin);
-			const result = new URL(base);
-			result.pathname = base.pathname.replace(/\/$/u, "") + target.pathname;
-			result.search = target.search;
-			result.hash = target.hash;
-			return result.href;
+			const target = new URL(base.origin + path);
+			target.pathname =
+				(base.pathname.replace(/\/$/u, "") || basePath) + target.pathname;
+			return target.href;
 		},
 	};
 }

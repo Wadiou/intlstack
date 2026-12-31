@@ -86,6 +86,23 @@ const links = routing.alternateLinks("https://example.fr/shop/a-propos");
 links.map((link) => <link key={link.hrefLang} {...link} />);
 ```
 
+For a site mounted at `/shop`, pass the framework's base path so the locale
+comes after it. A deployment path configured on a language domain takes
+precedence over the shared base path.
+
+On a static export with `prefix: "always"`, use the generated default-language
+page for `x-default`. This avoids linking to an unprefixed route that requires
+a server. The Next.js static example sets this metadata when you provide
+`SITE_ORIGIN` at build time.
+
+```ts
+const links = routing.alternateLinks("https://example.org/shop/fr/a-propos", {
+	basePath: "/shop",
+	xDefault: "defaultLocale",
+});
+// With English as the default, x-default points to https://example.org/shop/en/about.
+```
+
 For an HTTP response, use the same links to build a `Link` header.
 
 ```ts

@@ -45,6 +45,48 @@ describe("alternate links", () => {
 		]);
 	});
 
+	it("keeps the framework base and uses the exported default page on static sites", () => {
+		const routing = defineRouting({
+			config,
+			prefix: "always",
+			pathnames,
+			ignore: ["/api"],
+		});
+		const options = { basePath: "/shop/", xDefault: "defaultLocale" } as const;
+		const en = "https://example.org/shop/en/about?p=2";
+		const fr = "https://example.org/shop/fr/%C3%A0-propos?p=2";
+		const links = [
+			alternate("en", en),
+			alternate("fr", fr),
+			alternate("x-default", en),
+		];
+		expect(routing.alternateLinks(fr, options)).toStrictEqual(links);
+		expect(routing.alternateLinks(en, options)).toStrictEqual(links);
+		expect(
+			routing.alternateLinks("https://example.org/shop", options)[2]?.href,
+		).toBe("https://example.org/shop/en");
+		expect(
+			routing.alternateLinks("https://example.org/shopping/fr", options),
+		).toStrictEqual([]);
+		expect(
+			routing.alternateLinks("https://example.org/shop/api", options),
+		).toStrictEqual([]);
+	});
+
+	it("keeps deployment paths on language domains without repeating a shared base", () => {
+		const routing = defineRouting({
+			config,
+			domains: { en: "example.org", fr: "https://example.fr/shop" },
+		});
+		const en = "https://example.org/shop/about";
+		const fr = "https://example.fr/shop/about";
+		for (const page of [en, fr]) {
+			expect(routing.alternateLinks(page, { basePath: "/shop" })).toStrictEqual(
+				[alternate("en", en), alternate("fr", fr), alternate("x-default", en)],
+			);
+		}
+	});
+
 	it("uses configured domain origins, ports and deployment paths", () => {
 		const routing = defineRouting({
 			config,
