@@ -60,23 +60,22 @@ function localizeCurrentUrl(options: SetupI18nOptions): void {
 export async function initLocale(options: SetupI18nOptions): Promise<void> {
 	const { i18n, router, routing } = options;
 
-	// "/about?page=2"
-	const url = getCurrentUrl(router);
+	// A static page is already interactive. Navigation can happen during either await.
+	const origin = typeof window === "undefined" ? "" : window.location.origin;
+	while (true) {
+		const url = getCurrentUrl(router);
+		const { locale, redirect } = await routing.client.resolveUrl(
+			origin + (url ?? "/"),
+		);
+		if (url !== getCurrentUrl(router)) continue;
 
-	// { locale: "fr", redirect: "/fr/about?page=2" }. Also saves the locale when needed.
-	const opened =
-		typeof window === "undefined"
-			? (url ?? "/")
-			: window.location.origin + (url ?? "/");
-	const { locale, redirect } = await routing.client.resolveUrl(opened);
+		await i18n.setLocale(locale);
+		if (url !== getCurrentUrl(router)) continue;
 
-	// Loads the messages of "fr".
-	await i18n.setLocale(locale);
-	// A page built in advance already has links, such as "/about".
-	refreshLinks(router);
-
-	// `redirect` is undefined when the URL is already correct.
-	if (url && redirect) replaceCurrentUrl(router, redirect);
+		refreshLinks(router);
+		if (url && redirect) replaceCurrentUrl(router, redirect);
+		return;
+	}
 }
 
 /**

@@ -15,7 +15,7 @@ import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { checkout, config, createAppI18n, fr } from "../tests/app.ts";
-import { syncLocale } from "./client-locale.ts";
+import { initLocale, syncLocale } from "./client-locale.ts";
 import {
 	custom,
 	defineRouting,
@@ -330,6 +330,39 @@ const createAccount = (saved: Promise<string> | string) => {
 };
 
 describe("the locale of the first URL", () => {
+	it.each(["preferences", "messages"])(
+		"uses the latest page when navigation interrupts loading %s",
+		async (pending) => {
+			const history = createMemoryHistory({ initialEntries: ["/about"] });
+			const router = createRouter({ history, routeTree: createRootRoute() });
+			const account = Promise.withResolvers<string>();
+			const messages = Promise.withResolvers<typeof fr>();
+			const started = Promise.withResolvers<undefined>();
+			const french = vi.fn<() => Promise<typeof fr>>(() => {
+				started.resolve(undefined);
+				return messages.promise;
+			});
+			const i18n = createAppI18n(french);
+			const { persist } = createAccount(account.promise);
+			const routing = defineRouting({ config, persist, prefix: "always" });
+			const ready = initLocale({ router, routing, i18n });
+
+			if (pending === "messages") {
+				account.resolve("fr");
+				await started.promise;
+			}
+
+			history.push("/en/cart?q=1#items");
+			account.resolve("fr");
+			messages.resolve(fr);
+			await ready;
+
+			expect(history.location.href).toBe("/en/cart?q=1#items");
+			expect(i18n.locale).toBe("en");
+			expect(french).toHaveBeenCalledTimes(pending === "preferences" ? 0 : 1);
+		},
+	);
+
 	it("is saved when the reader had another one", async () => {
 		const { persist, write } = createAccount("fr");
 		await openApp({ persist, url: "/en/about" });
