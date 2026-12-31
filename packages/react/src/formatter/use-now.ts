@@ -20,11 +20,15 @@ export function useNow(
 		Number.isFinite(updateInterval);
 	const serverTime = useContext(ToolsContext)?.now;
 	const initial = now ?? serverTime;
+	const refreshOnMount = now === undefined && serverTime !== undefined;
 	const [value, setValue] = useState(() => initial ?? new Date());
 	useEffect(() => {
 		if (!ticking) return;
-		const timer = setInterval(() => setValue(new Date()), updateInterval);
+		// A static page may have been generated days before hydration.
+		const tick = () => setValue(new Date());
+		if (refreshOnMount) tick();
+		const timer = setInterval(tick, updateInterval);
 		return () => clearInterval(timer);
-	}, [ticking, updateInterval]);
+	}, [refreshOnMount, ticking, updateInterval]);
 	return ticking ? value : (initial ?? value);
 }

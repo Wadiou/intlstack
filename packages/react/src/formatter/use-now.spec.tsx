@@ -12,8 +12,10 @@ import {
 } from "../index.ts";
 
 /** Shows the exact clock sample rendered during hydration. */
-function Clock() {
-	return <span>{useNow().getTime()}</span>;
+function Clock({ updateInterval }: { updateInterval?: number }) {
+	return (
+		<span>{useNow(updateInterval ? { updateInterval } : {}).getTime()}</span>
+	);
 }
 
 describe(useNow, () => {
@@ -43,6 +45,30 @@ describe(useNow, () => {
 		expect(errors).not.toHaveBeenCalled();
 		act(() => root.render(page(6000)));
 		expect(container.textContent).toBe("6000");
+		act(() => root.unmount());
+	});
+
+	it("refreshes a live prerendered clock after hydration before the first tick", async () => {
+		vi.useFakeTimers();
+		const errors = vi.fn<() => void>();
+		const container = document.createElement("div");
+		const page = (
+			<I18nProvider i18n={createApp()} now={1000}>
+				<Clock updateInterval={60_000} />
+			</I18nProvider>
+		);
+		container.innerHTML = renderToString(page);
+		expect(container.textContent).toBe("1000");
+		vi.setSystemTime(90_000);
+		const root = await act(async () =>
+			hydrateRoot(container, page, { onRecoverableError: errors }),
+		);
+		expect(container.textContent).toBe("90000");
+		expect(errors).not.toHaveBeenCalled();
+		act(() => {
+			vi.advanceTimersByTime(60_000);
+		});
+		expect(container.textContent).toBe("150000");
 		act(() => root.unmount());
 	});
 
