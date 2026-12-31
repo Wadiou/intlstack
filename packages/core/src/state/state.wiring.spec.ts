@@ -1090,3 +1090,52 @@ describe("registration during invalidation", () => {
 		expect(source).toHaveBeenCalledTimes(2);
 	});
 });
+
+describe("published messages", () => {
+	it("keeps the active translator when a failed switch refreshes a shared fallback", async () => {
+		const { config, onError } = setup();
+		const failing = download(fr);
+		const source = vi
+			.fn<() => Promise<typeof en>>()
+			.mockResolvedValueOnce(en)
+			.mockResolvedValue({ ...en, hello: "New" });
+		const catalog = createCatalog({
+			config,
+			messages: { en: source, fr: failing.source },
+		});
+		const app = createI18n({ catalog });
+		await app.setLocale("en");
+		const previous = app.t;
+		catalog.invalidate("en");
+		const switching = app.setLocale("fr");
+		await catalog.forLocale("en");
+		failing.fail();
+		await switching;
+		expect(app.pending).toBeUndefined();
+		expect(app.t).toBe(previous);
+		expect(app.t("hello")).toBe("Hello");
+		expect(onError).toHaveBeenCalledOnce();
+		await app.setLocale("en");
+		expect(app.t("hello")).toBe("New");
+	});
+
+	it("keeps the resolved tree across time zone changes even after a shared refresh", async () => {
+		const { config } = setup();
+		const source = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockResolvedValueOnce(fr)
+			.mockResolvedValue({ hello: "Salut" });
+		const catalog = createCatalog({ config, messages: { en, fr: source } });
+		const app = createI18n({ catalog });
+		await app.setLocale("fr");
+		const previous = app.getSnapshot().messages;
+		catalog.invalidate("fr");
+		const reader = await catalog.forLocale("fr");
+		app.setTimeZone("Europe/Paris");
+		expect(app.getSnapshot().messages).toBe(previous);
+		expect(app.t("hello")).toBe("Bonjour");
+		expect(reader.messages.fr).toStrictEqual({ hello: "Salut" });
+		await app.setLocale("fr");
+		expect(app.t("hello")).toBe("Salut");
+	});
+});

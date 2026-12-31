@@ -134,7 +134,7 @@ export type I18n<
 	/** The config of the app. */
 	readonly config: Config<Locale, Default, AppFormats>;
 	/**
-	 * Load all requested namespaces before making any visible. The returned instance has the new keys typed.
+	 * Load all requested namespaces before making any visible. The promise resolves to this same instance with the new keys typed.
 	 * Adding the same catalog twice is safe. A name conflict rejects with `DUPLICATE_BUNDLE` and a failed
 	 * download rejects with `LOAD_FAILED`. Both leave the previously registered namespaces intact.
 	 */
@@ -154,7 +154,9 @@ export type I18n<
 	/**
 	 * Changes the locale, and downloads it first when needed. The last call wins.
 	 *
-	 * The promise ends when the download does. It never fails: a problem goes to `onError`, and the locale stays.
+	 * Repeated requests for the pending language wait for the same download. A superseded request can
+	 * finish without changing the active language. A failed switch clears pending before calling
+	 * `onError` and keeps the active translations. If the hook throws, the promise rejects.
 	 */
 	readonly setLocale: (locale: Locale) => Promise<void>;
 	/** The time zone of the reader, or the one of the config. Without both, dates use the one of the machine. */

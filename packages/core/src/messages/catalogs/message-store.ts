@@ -42,7 +42,7 @@ export type MessageStore<Locale extends string> = {
  * @param chain - The requested locale followed by its fallbacks
  * @returns Only the messages currently available in this chain
  */
-export function snapshot<Locale extends string>(
+export function captureMessages<Locale extends string>(
 	store: MessageStore<Locale>,
 	chain: readonly Locale[],
 ): LoadedMessages<Locale> {

@@ -7,7 +7,7 @@ import { translatorFor } from "../messages.wiring.ts";
 import { type Bundles, type BundleSources, bundleStore } from "./bundles.ts";
 import { catalogStore } from "./catalog-store.ts";
 import type { Catalog, CatalogReader } from "./catalog.types.ts";
-import { createMessageStore, snapshot } from "./message-store.ts";
+import { createMessageStore, captureMessages } from "./message-store.ts";
 import type { MessageKey } from "./messages.types.ts";
 import type {
 	LoadedMessages,
@@ -115,7 +115,10 @@ export function createCatalog<
 					locale,
 					timeZone: requestedTimeZone,
 				});
-				const messagesByLocale: LoadedMessages<string> = snapshot(store, chain);
+				const messagesByLocale: LoadedMessages<string> = captureMessages(
+					store,
+					chain,
+				);
 
 				return Object.freeze({
 					locale,

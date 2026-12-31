@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createMessageStore, snapshot } from "./message-store.ts";
+import { createMessageStore, captureMessages } from "./message-store.ts";
 
 const en = { title: "Shop" };
 const fr = { title: "Boutique" };
@@ -9,7 +9,7 @@ describe(createMessageStore, () => {
 	it("shares an in-flight fallback across readers and preserves earlier snapshots", async () => {
 		const french = vi.fn<() => Promise<typeof fr>>(async () => fr);
 		const store = createMessageStore(["en", "fr", "fr-CA"], { en, fr: french });
-		const before = snapshot(store, ["en", "fr"]);
+		const before = captureMessages(store, ["en", "fr"]);
 
 		await Promise.all([
 			store.load(["fr-CA", "fr", "en"]),
@@ -19,7 +19,7 @@ describe(createMessageStore, () => {
 
 		expect(french).toHaveBeenCalledOnce();
 		expect(before).toStrictEqual({ en });
-		expect(snapshot(store, ["en", "fr"])).toStrictEqual({ en, fr });
+		expect(captureMessages(store, ["en", "fr"])).toStrictEqual({ en, fr });
 		expect(store.has(["fr-CA", "fr", "en"])).toBeTruthy();
 	});
 
@@ -41,7 +41,7 @@ describe(createMessageStore, () => {
 		]);
 		expect(store.has(["fr"])).toBeFalsy();
 		await store.load(["fr", "en"]);
-		expect(snapshot(store, ["en", "fr"])).toStrictEqual({ en, fr });
+		expect(captureMessages(store, ["en", "fr"])).toStrictEqual({ en, fr });
 		expect(english).toHaveBeenCalledOnce();
 		expect(french).toHaveBeenCalledTimes(2);
 	});
@@ -71,8 +71,10 @@ describe(createMessageStore, () => {
 		await first.load(["en"]);
 		expect(second.has(["en"])).toBeFalsy();
 		await second.load(["en"]);
-		expect(snapshot(first, ["en"])).toStrictEqual({ en });
-		expect(snapshot(second, ["en"])).toStrictEqual({ en: { title: "Store" } });
+		expect(captureMessages(first, ["en"])).toStrictEqual({ en });
+		expect(captureMessages(second, ["en"])).toStrictEqual({
+			en: { title: "Store" },
+		});
 	});
 });
 
@@ -85,7 +87,7 @@ describe("a JSON file imported through a bundler", () => {
 
 		await store.load(["fr"]);
 
-		expect(snapshot(store, ["fr"])).toStrictEqual({ fr: content });
+		expect(captureMessages(store, ["fr"])).toStrictEqual({ fr: content });
 	});
 });
 

@@ -1,5 +1,6 @@
 import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { asLoadError } from "../core/errors/as-intlstack-error.ts";
+import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
 import { bundleConflict, type Bundles } from "../messages/catalogs/bundles.ts";
@@ -67,67 +68,72 @@ export function createI18n<
 		? createMessageStore<Locale>(config.locales, options.messages)
 		: storeOf(options.catalog);
 
-	const first = fallbackChain<Locale>(
+	const initialChain = fallbackChain<Locale>(
 		config,
 		options.locale ?? config.defaultLocale,
 	);
-	const zoneOf = (locale: Locale, timeZone?: string) =>
+	const resolveTimeZone = (locale: Locale, timeZone?: string) =>
 		readerTimeZone(config, { locale, timeZone });
-	const snapshotFor = (
-		current: LocaleState<Locale>,
-		timeZone: string | undefined,
-	) => createSnapshot<Locale, Source>(config, current, timeZone);
-
-	const activate = (chain: LocaleChain<Locale>) => {
-		const current = state.get();
-		const conflict = bundleConflict(base, Object.keys(current.bundles), chain);
-		if (conflict) {
-			if (current.request)
-				state.set({ ...current, request: undefined, view: current.viewFor() });
-			config.onError(conflict, { key: undefined, locale: chain[0] });
-			return;
-		}
-
+	const publish = (next: LocaleState<Locale>) => {
 		state.set(
-			snapshotFor({ ...current, chain, request: undefined }, app.timeZone),
+			createSnapshot<Locale, Source>(config, next, getSnapshot().timeZone),
 		);
 	};
 
-	const startRequest = (chain: LocaleChain<Locale>): LocaleRequest<Locale> => {
+	const finishSwitch = (
+		chain: LocaleChain<Locale>,
+		failure?: IntlstackError,
+	) => {
+		const current = state.get();
+		const error =
+			failure ?? bundleConflict(base, Object.keys(current.bundles), chain);
+		// A failed switch leaves the active texts untouched. At startup there is no previous translator.
+		if (!error || current.initializing) {
+			publish({
+				messages: current.messages,
+				bundles: current.bundles,
+				chain: error ? current.chain : chain,
+			});
+		} else if (current.request) state.set(current.withRequest());
+
+		// Clear pending before a user hook can throw or start a retry.
+		if (error) config.onError(error, { key: undefined, locale: chain[0] });
+	};
+
+	const startLocaleRequest = (
+		chain: LocaleChain<Locale>,
+	): LocaleRequest<Locale> => {
 		const [locale] = chain;
 		// Publish the request before invoking a loader that might trigger another switch.
 		const complete = async () => {
 			await Promise.resolve();
 			if (state.get().request !== request) return;
+			let failure: IntlstackError | undefined;
 			try {
 				await state.get().messages.load(chain);
 			} catch (error) {
-				if (state.get().request !== request) return;
-				// Clear pending before user code can throw or start a retry.
-				activate(state.get().chain);
-				config.onError(asLoadError(error, locale), {
-					key: undefined,
-					locale,
-				});
-				return;
+				failure = asLoadError(error, locale);
 			}
 
-			// A later request can target the same language. Only this request may publish its result.
-			if (state.get().request === request) activate(chain);
+			// A later request may target the same language. Only the current request can publish.
+			if (state.get().request === request) finishSwitch(chain, failure);
 		};
 
 		const request = { locale, done: complete() };
 		return request;
 	};
 
-	const initial = base.has(first) ? undefined : startRequest(first);
+	const initial = base.has(initialChain)
+		? undefined
+		: startLocaleRequest(initialChain);
 	const state = createStore(
-		snapshotFor(
-			{ bundles: {}, messages: base, chain: first, request: initial },
-			zoneOf(first[0], options.timeZone),
+		createSnapshot<Locale, Source>(
+			config,
+			{ bundles: {}, messages: base, chain: initialChain, request: initial },
+			resolveTimeZone(initialChain[0], options.timeZone),
 		),
 	);
-	const getSnapshot = () => state.get().view;
+	const getSnapshot = () => state.get().snapshot;
 
 	const app: I18n<Locale, Source, AppFormats, Default> = {
 		config,
@@ -137,7 +143,7 @@ export function createI18n<
 				base,
 				config.locales,
 				parts,
-				(next) => state.set(snapshotFor(next, app.timeZone)),
+				publish,
 			);
 
 			// Only the returned reference exposes the newly available keys to TypeScript.
@@ -170,31 +176,25 @@ export function createI18n<
 
 			if (!current.messages.has(chain)) {
 				// Keep the translator stable so only pending-state consumers update.
-				const request = startRequest(chain);
-				state.set({
-					...current,
-					request,
-					view: current.viewFor(locale),
-				});
+				const request = startLocaleRequest(chain);
+				state.set(current.withRequest(request));
 				return request.done;
 			}
 
 			// A different reader may have refreshed part of this chain since publication.
 			if (
-				locale !== current.view.locale ||
+				locale !== current.snapshot.locale ||
 				current.request ||
 				current.revision !== current.messages.revision(chain)
 			)
-				activate(chain);
+				finishSwitch(chain);
 		},
 
 		setTimeZone: (requested) => {
 			const current = state.get();
-			const next = zoneOf(app.locale, requested);
+			const next = resolveTimeZone(app.locale, requested);
 			if (next !== app.timeZone)
-				state.set(
-					createSnapshot<Locale, Source>(config, current, next, current),
-				);
+				state.set(current.forTimeZone(next, current.request));
 		},
 	};
 
