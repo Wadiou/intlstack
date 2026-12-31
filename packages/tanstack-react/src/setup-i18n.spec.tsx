@@ -15,7 +15,7 @@ import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { checkout, config, createAppI18n, fr } from "../tests/app.ts";
-import { initLocale, syncLocale } from "./client-locale.ts";
+import { initializeClient, syncLocaleWithHistory } from "./client-locale.ts";
 import {
 	custom,
 	defineRouting,
@@ -330,6 +330,22 @@ const createAccount = (saved: Promise<string> | string) => {
 };
 
 describe("the locale of the first URL", () => {
+	it("keeps the current URL when the preferred language fails to load", async () => {
+		const history = createMemoryHistory({ initialEntries: ["/about"] });
+		const router = createRouter({ history, routeTree: createRootRoute() });
+		const report = vi.spyOn(console, "error").mockImplementation(() => {});
+		const i18n = createAppI18n(async () => {
+			throw new Error("offline");
+		});
+		const { persist } = createAccount("fr");
+		const routing = defineRouting({ config, persist });
+		await initializeClient({ router, routing, i18n });
+		expect(i18n.locale).toBe("en");
+		expect(history.location.href).toBe("/about");
+		expect(report).toHaveBeenCalledOnce();
+		report.mockRestore();
+	});
+
 	it.each(["preferences", "messages"])(
 		"uses the latest page when navigation interrupts loading %s",
 		async (pending) => {
@@ -345,7 +361,7 @@ describe("the locale of the first URL", () => {
 			const i18n = createAppI18n(french);
 			const { persist } = createAccount(account.promise);
 			const routing = defineRouting({ config, persist, prefix: "always" });
-			const ready = initLocale({ router, routing, i18n });
+			const ready = initializeClient({ router, routing, i18n });
 
 			if (pending === "messages") {
 				account.resolve("fr");
@@ -417,30 +433,37 @@ describe("changing the locale with a button", () => {
 		expect(history.location.href).toBe("/api/docs");
 	});
 
-	it("discards a delayed domain navigation after a page change", async () => {
-		const history = createMemoryHistory({ initialEntries: ["/about"] });
-		const router = createRouter({ history, routeTree: createRootRoute() });
-		const i18n = createAppI18n();
-		const saving = Promise.withResolvers<undefined>();
-		const replace = vi
-			.spyOn(window.location, "replace")
-			.mockImplementation(() => {});
-		const routing = defineRouting({
-			config,
-			domains: { en: "example.org", fr: "example.fr" },
-			persist: [
-				{
-					server: false,
-					client: { read: () => {}, write: () => saving.promise },
-				},
-			],
-		});
-		syncLocale({ router, i18n, routing });
-		await i18n.setLocale("fr");
-		history.push("/cart");
-		await act(async () => saving.resolve(undefined));
-		expect(replace).not.toHaveBeenCalled();
-	});
+	it.each([
+		{ pages: [], calls: [["https://example.fr/about"]] },
+		{ pages: ["/cart"], calls: [] },
+		{ pages: ["/cart", "/about"], calls: [] },
+	])(
+		"only completes a domain switch on its starting entry after visiting $pages",
+		async ({ pages, calls }) => {
+			const history = createMemoryHistory({ initialEntries: ["/about"] });
+			const router = createRouter({ history, routeTree: createRootRoute() });
+			const i18n = createAppI18n();
+			const saving = Promise.withResolvers<undefined>();
+			const replace = vi
+				.spyOn(window.location, "replace")
+				.mockImplementation(() => {});
+			const routing = defineRouting({
+				config,
+				domains: { en: "example.org", fr: "example.fr" },
+				persist: [
+					{
+						server: false,
+						client: { read: () => {}, write: () => saving.promise },
+					},
+				],
+			});
+			syncLocaleWithHistory({ router, i18n, routing });
+			await i18n.setLocale("fr");
+			for (const page of pages) history.push(page);
+			await act(async () => saving.resolve(undefined));
+			expect(replace.mock.calls).toStrictEqual(calls);
+		},
+	);
 
 	it("adds no history entry", async () => {
 		const history = await openApp({ url: "/about" });

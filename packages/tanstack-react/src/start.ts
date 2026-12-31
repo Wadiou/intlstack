@@ -2,9 +2,34 @@ import { IntlstackError, type RegisteredLocale } from "@intlstack/react";
 import type { Routing } from "@intlstack/routing";
 import { createMiddleware, getGlobalStartContext } from "@tanstack/react-start";
 
-import { initLocale, syncLocale } from "./client-locale.ts";
+import { getBasepath, removeBasepath } from "./basepath.ts";
+import { initializeClient, syncLocaleWithHistory } from "./client-locale.ts";
 import { connectRouter, type SetupI18nOptions } from "./setup-i18n.ts";
-import { addCookies, getBasepath, removeBasepath } from "./utils.ts";
+
+/**
+ * Adds cookies to a response, and keeps the ones it has.
+ *
+ * **Example** (A page that already saves the cart)
+ *
+ * ```ts
+ * const page = new Response("page", { headers: { "set-cookie": "cart=1" } });
+ *
+ * addCookies(page, ["LOCALE=fr"]).headers.getSetCookie(); // => ["cart=1", "LOCALE=fr"]
+ * ```
+ *
+ * @internal
+ * @param response - The response of the page
+ * @param cookies - The `Set-Cookie` headers to add
+ * @returns A copy with the cookies
+ */
+function addCookies(response: Response, cookies: readonly string[]): Response {
+	// A copy, because the headers of some responses cannot change, such as the ones `fetch` gives.
+	const copy = new Response(response.body, response);
+
+	for (const cookie of cookies) copy.headers.append("set-cookie", cookie);
+
+	return copy;
+}
 
 /**
  * Sends each reader to the URL of their locale, and saves the locale. For the server of TanStack Start.
@@ -208,13 +233,13 @@ export async function setupI18n(options: SetupI18nOptions): Promise<void> {
 				unsubscribe();
 
 				// Finds "fr", loads its messages, and changes "/about" to "/fr/about". Then follows each `setLocale`.
-				void initLocale(options).then(() => syncLocale(options));
+				void initializeClient(options);
 			});
 
 			return;
 		}
 
 		// 6. A page from a server is already in "fr". After that, each `setLocale` updates the URL and saves the locale.
-		syncLocale(options);
+		syncLocaleWithHistory(options);
 	};
 }

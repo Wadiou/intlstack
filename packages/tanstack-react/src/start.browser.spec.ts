@@ -5,6 +5,21 @@ import { getRouter } from "../tests/get-router.ts";
 import { createCatalog, createI18n } from "./index.ts";
 
 describe("setupI18n in a browser", () => {
+	it("keeps application hydration data and locale subscriptions local to each router", async () => {
+		const hydrate = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+		const first = await getRouter({ isServer: false, url: "/about", hydrate });
+		const other = await getRouter({ isServer: false, url: "/cart" });
+		const app = { cart: 1, locale: "warehouse" };
+		await first.router.options.hydrate?.({ app, locale: "en" } as never);
+		await other.router.options.hydrate?.({ app: {}, locale: "en" } as never);
+		expect(hydrate).toHaveBeenCalledExactlyOnceWith(app);
+		await first.i18n.setLocale("fr");
+		expect(first.router.history.location.href).toBe("/fr/about");
+		expect(first.write).toHaveBeenCalledExactlyOnceWith("fr");
+		expect(other.router.history.location.href).toBe("/cart");
+		expect(other.write).not.toHaveBeenCalled();
+	});
+
 	it("awaits feature messages in the app hydration callback after restoring the locale", async () => {
 		const i18n = createAppI18n();
 		let label: string | undefined;

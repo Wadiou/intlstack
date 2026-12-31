@@ -2,7 +2,7 @@ import type { RegisteredI18n, RegisteredLocale } from "@intlstack/react";
 import type { Routing } from "@intlstack/routing";
 import type { AnyRouter } from "@tanstack/react-router";
 
-import { syncLocale, initLocale } from "./client-locale.ts";
+import { initializeClient } from "./client-locale.ts";
 import { createRewrite } from "./create-rewrite.ts";
 import { createWrap, type Wrap } from "./create-wrap.ts";
 import { waitForLocale } from "./wait-for-locale.ts";
@@ -30,13 +30,14 @@ export type SetupI18nOptions = {
  *
  * @internal
  * @param options - The router, i18n and routing
- * @returns The installed provider wrapper
+ * @param Wrap - Provider wrapper, optionally waiting for the first browser locale
  */
-export function connectRouter(options: SetupI18nOptions): Wrap {
+export function connectRouter(
+	options: SetupI18nOptions,
+	Wrap: Wrap = createWrap(options),
+): void {
 	const { router } = options;
-	const Wrap = createWrap(options);
 	router.update({ ...router.options, rewrite: createRewrite(options), Wrap });
-	return Wrap;
 }
 
 /**
@@ -46,7 +47,8 @@ export function connectRouter(options: SetupI18nOptions): Wrap {
  *
  * - `Link`, `useNavigate` and `redirect` add the locale to their URLs. Routes stay `/about`, without a locale.
  * - The first locale comes from the URL, then the saved one, then the browser, then `defaultLocale`.
- * - `setLocale` from `useLocale` also changes the URL, without a reload, and saves the locale.
+ * - `setLocale` waits for messages. An active locale change updates local links and history immediately.
+ *   Preference writes and any cross-domain navigation finish separately.
  * - `useTranslations` and the other hooks work in every route, without an `I18nProvider`.
  *
  * **Example** (A localized link)
@@ -62,14 +64,12 @@ export function connectRouter(options: SetupI18nOptions): Wrap {
  * @param options - The router, i18n and routing
  */
 export function setupI18n(options: SetupI18nOptions): void {
-	// 1. When the app opens in a browser: finds the locale, saves it if needed, loads its messages and corrects the URL.
-	// `ready` resolves after that. It is undefined on a server, which does none of it.
-	const ready = options.router.isServer ? undefined : initLocale(options);
-
-	// 2. Adds the locale to links, and `I18nProvider` around the router.
-	const wrap = connectRouter(options);
-	if (ready) options.router.options.Wrap = waitForLocale(wrap, ready);
-
-	// 3. After that, each `setLocale` updates the URL and saves the locale.
-	void ready?.then(() => syncLocale(options));
+	// Start uses the server-rendered locale. Only a client-only router waits before mounting.
+	const wrap = createWrap(options);
+	connectRouter(
+		options,
+		options.router.isServer
+			? wrap
+			: waitForLocale(wrap, initializeClient(options)),
+	);
 }
