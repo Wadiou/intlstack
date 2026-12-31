@@ -10,6 +10,7 @@ import type {
 import type { ResolvedRequest } from "../request/resolve-request.ts";
 import type { ResolvedUrl } from "../request/resolve-url.ts";
 import type { UrlParts } from "../urls/localized-urls.ts";
+import type { Pathnames } from "../urls/pathnames.ts";
 import type { Paths } from "../urls/paths.ts";
 
 /**
@@ -80,6 +81,10 @@ export type RoutingSettings<Locale extends string = string> = {
 	readonly prefix?: PrefixMode;
 	/** Prefixes that are not the name of the locale, such as `{ ar: "arabic" }` for `/arabic/about`. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>>;
+	/** Localized public paths, keyed by canonical app path. */
+	readonly pathnames?: Pathnames<Locale>;
+	/** One dedicated host per locale, optionally with protocol, port and deployment base path. */
+	readonly domains?: Readonly<Record<Locale, string>>;
 	/** Paths that never have a language, such as `["/api"]`, or a function that tells. None by default. */
 	readonly ignore?: Paths;
 	/** Where the language a reader chose is saved. The first with an answer wins. `[cookie()]` by default. */
@@ -150,6 +155,22 @@ export type Routing<Locale extends string = string> = {
 	 * ```
 	 */
 	readonly localizeUrl: (path: string, locale: Locale) => string;
+	/** Absolute links for the current page, including x-default. Pass a public HTTP(S) URL.
+	 * Ignored pages and pages with indistinguishable language URLs have no alternates.
+	 */
+	readonly alternateLinks: (
+		url: string | URL,
+		options?: {
+			/** Shared deployment path. An explicit path on a locale domain takes precedence. */
+			readonly basePath?: string;
+			/** Static sites can use the default locale's actual page instead of a detection URL. */
+			readonly xDefault?: "unprefixed" | "defaultLocale";
+		},
+	) => readonly {
+		readonly rel: "alternate";
+		readonly hrefLang: Locale | "x-default";
+		readonly href: string;
+	}[];
 	/** What only a server can do: it has the request. */
 	readonly server: {
 		/**
@@ -218,6 +239,7 @@ export type Routing<Locale extends string = string> = {
 		) => Promise<ResolvedUrl<Locale>>;
 		/**
 		 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
+		 * Writes run in order on this routing instance. Each provider must settle before the next switch can save.
 		 *
 		 * It does not go there: the router of the app does, so the page is not loaded again.
 		 *

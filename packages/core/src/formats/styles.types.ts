@@ -18,6 +18,8 @@ import type {
 export type StyleContext = {
 	/** The locale the text is written in. */
 	readonly locale: string;
+	/** The reader's time zone for custom date, time and range styles. */
+	readonly timeZone?: string | undefined;
 };
 
 /**
@@ -120,6 +122,7 @@ export type RelativeTimeStyle =
  * @template DateName - Names of the styles for dates
  * @template TimeName - Names of the styles for times
  * @template ListName - Names of the styles for lists
+ * @template DisplayNameStyle - Names of the styles for display names
  * @template RelativeTimeName - Names of the styles for relative times
  */
 export type Formats<
@@ -128,6 +131,7 @@ export type Formats<
 	TimeName extends string = string,
 	ListName extends string = string,
 	RelativeTimeName extends string = string,
+	DisplayNameStyle extends string = string,
 > = {
 	/** Styles for `{value, number, name}`. Built in: `integer` and `percent`. */
 	readonly number?: Readonly<Record<NumberName, NumberStyle>>;
@@ -139,4 +143,12 @@ export type Formats<
 	readonly list?: Readonly<Record<ListName, ListStyle>>;
 	/** Styles for `format.relativeTime`. Built in: `long`, `short` and `narrow`. */
 	readonly relativeTime?: Readonly<Record<RelativeTimeName, RelativeTimeStyle>>;
+	/** Styles for localized language, region, script and currency names. */
+	readonly displayName?: Readonly<
+		Record<
+			DisplayNameStyle,
+			| Intl.DisplayNamesOptions
+			| ((code: string, context: StyleContext) => string)
+		>
+	>;
 };

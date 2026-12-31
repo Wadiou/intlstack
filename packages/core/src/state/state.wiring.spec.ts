@@ -35,6 +35,75 @@ function setup() {
 }
 
 describe("the current language", () => {
+	it("resolves raw messages in chain order without changing the source plural rules", async () => {
+		const { config } = setup();
+		const original = {
+			cart: { items: "{n, plural, one {one} other {many}}", title: "Cart" },
+		};
+		const app = createI18n({
+			config,
+			locale: "ca",
+			messages: {
+				en: original,
+				fr: { cart: { title: "Panier" } },
+				ca: { heading: "Hola" },
+			},
+		});
+		const saved = app.getSnapshot();
+		await app.setLocale("fr");
+		expect(saved.messages).toStrictEqual({
+			heading: "Hola",
+			cart: { title: "Panier", items: original.cart.items },
+		});
+		expect(saved.messages).toBe(saved.messages);
+		expect(app.t("cart.items", { n: 0 })).toBe("many");
+		expect(original.cart.title).toBe("Cart");
+	});
+
+	it("uses the same translation across dotted and nested fallback shapes", () => {
+		const { config } = setup();
+		const app = createI18n({
+			config,
+			locale: "ca",
+			messages: {
+				en: {
+					cart: { label: "Checkout", other: "Other" },
+					"menu.title": "Menu",
+				},
+				fr: { "cart.label": "Payer", menu: { title: "Titre" } },
+				ca: { "cart.label": "" },
+			},
+		});
+		const tree = app.getSnapshot().messages;
+		expect(tree).toMatchObject({
+			cart: { label: app.t.raw("cart.label"), other: "Other" },
+			"menu.title": app.t.raw("menu.title"),
+		});
+		expect(tree["cart.label"]).toBe("");
+	});
+
+	it("only walks fallback groups when the resolved tree is requested", () => {
+		const { config } = setup();
+		const read = vi.fn<() => Messages>(() => ({ label: "Pay" }));
+		const app = createI18n({
+			config,
+			locale: "fr",
+			messages: {
+				en: {
+					get checkout() {
+						return read();
+					},
+				},
+				fr,
+			},
+		});
+		expect(read).not.toHaveBeenCalled();
+		expect(app.getSnapshot().messages).toMatchObject({
+			checkout: { label: "Pay" },
+		});
+		expect(read).toHaveBeenCalledOnce();
+	});
+
 	it("is the default one when none is given", () => {
 		const { config } = setup();
 		const i18n = createI18n({ config, messages: { en, fr } });
@@ -159,6 +228,19 @@ describe("downloading a language", () => {
 });
 
 describe("quick changes", () => {
+	it("skips downloads for a request cancelled before its loader starts", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const cart = createCatalog({ config, messages: { en, fr: source } });
+		const app = createI18n({ config, messages: { en, fr } });
+		await app.addBundles({ cart });
+		const cancelled = app.setLocale("fr");
+		await app.setLocale("en");
+		await cancelled;
+		expect(source).not.toHaveBeenCalled();
+		expect(app.pending).toBeUndefined();
+	});
+
 	it("end in the last language, even when an older one arrives later", async () => {
 		const { config } = setup();
 		const french = download(fr);
@@ -177,6 +259,50 @@ describe("quick changes", () => {
 		expect(i18n).toMatchObject({
 			locale: "de",
 			pending: undefined,
+		});
+	});
+
+	it("keeps a newer choice made synchronously inside a loader", async () => {
+		const { config } = setup();
+		const app = createI18n({
+			config,
+			messages: {
+				en,
+				fr: async () => {
+					await app.setLocale("de");
+					return fr;
+				},
+				de,
+			},
+		});
+		await app.setLocale("fr");
+		expect(app.locale).toBe("de");
+		expect(app.pending).toBeUndefined();
+		expect(app.t("hello")).toBe("Hallo");
+	});
+
+	it("keeps request metadata private while changing the time zone", async () => {
+		const { config } = setup();
+		const french = download(fr);
+		const app = createI18n({ config, messages: { en, fr: french.source } });
+		const switching = app.setLocale("fr");
+		app.setTimeZone("Europe/Paris");
+		const pending = app.getSnapshot();
+		expect(Object.keys(pending).sort()).toStrictEqual([
+			"locale",
+			"messages",
+			"pending",
+			"t",
+			"timeZone",
+		]);
+		expect(Object.isFrozen(pending)).toBeTruthy();
+		french.finish();
+		await switching;
+		expect(pending.pending).toBe("fr");
+		expect(app.getSnapshot()).toMatchObject({
+			locale: "fr",
+			pending: undefined,
+			timeZone: "Europe/Paris",
 		});
 	});
 
@@ -212,6 +338,24 @@ describe("quick changes", () => {
 });
 
 describe("a failed download", () => {
+	it("can retry after the error reporter throws", async () => {
+		const { config, onError } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValue(fr);
+		onError.mockImplementationOnce((problem) => {
+			throw problem;
+		});
+		const app = createI18n({ config, messages: { en, fr: source } });
+		await expect(app.setLocale("fr")).rejects.toThrow("LOAD_FAILED");
+		expect(app.pending).toBeUndefined();
+		expect(app.locale).toBe("en");
+		await app.setLocale("fr");
+		expect(app.locale).toBe("fr");
+		expect(source).toHaveBeenCalledTimes(2);
+	});
+
 	it("is reported, and the old language stays", async () => {
 		const { config, onError } = setup();
 		const cause = new Error("offline");
@@ -280,6 +424,25 @@ describe("a failed download", () => {
 		expect(onError).toHaveBeenCalledOnce();
 	});
 
+	it("keeps a new locale chosen inside the error handler", async () => {
+		const { config, onError } = setup();
+		const app = createI18n({
+			config,
+			messages: { en, de, fr: () => Promise.reject(new Error("offline")) },
+		});
+		const slow = download(de);
+		const cart = createCatalog({ config, messages: { en, de: slow.source } });
+		await app.addBundles({ cart });
+		onError.mockImplementationOnce(() => {
+			void app.setLocale("de");
+		});
+		await app.setLocale("fr");
+		expect(app.pending).toBe("de");
+		slow.finish();
+		await app.setLocale("de");
+		expect(app.locale).toBe("de");
+	});
+
 	it("is not reported when the reader already chose another language", async () => {
 		const { config, onError } = setup();
 		const french = download(fr);
@@ -288,6 +451,8 @@ describe("a failed download", () => {
 			messages: { en, fr: french.source, de },
 		});
 		const first = i18n.setLocale("fr");
+		// Let the French loader start so this exercises an in-flight failure.
+		await Promise.resolve();
 		await i18n.setLocale("de");
 		french.fail();
 		await first;
@@ -437,6 +602,35 @@ describe("sharing a catalog", () => {
 		expect(listener).toHaveBeenCalledOnce();
 	});
 
+	it("refreshes active and fallback bundles loaded by another reader only on reselect", async () => {
+		const { config } = setup();
+		let version = 0;
+		const shared = createCatalog({
+			config,
+			messages: {
+				en,
+				fr: async () => {
+					version += 1;
+					return { hello: String(version) };
+				},
+			},
+		});
+		const app = createI18n({
+			catalog: createCatalog({ config, bundles: { shared } }),
+		});
+		await app.setLocale("ca");
+		const previous = app.getSnapshot();
+		shared.invalidate("fr");
+		await shared.forLocale("fr");
+		expect(app.getSnapshot()).toBe(previous);
+		await app.setLocale("ca");
+		expect(previous.t("shared.hello")).toBe("1");
+		expect(app.t("shared.hello")).toBe("2");
+		const latest = app.getSnapshot();
+		await app.setLocale("ca");
+		expect(app.getSnapshot()).toBe(latest);
+	});
+
 	it("refreshes a failed initial snapshot when another reader retries", async () => {
 		const { config } = setup();
 		const source = vi
@@ -504,5 +698,241 @@ describe("the time zone of the reader", () => {
 
 		expect(i18n.timeZone).toBeUndefined();
 		expect(onError).toHaveBeenCalledOnce();
+	});
+});
+
+describe("adding bundles", () => {
+	it("publishes once per instance and leaves shared catalogs alone", async () => {
+		const { config } = setup();
+		const catalog = createCatalog({ config, messages: { en, fr } });
+		const checkout = createCatalog({
+			config,
+			messages: { en, fr: async () => fr },
+		});
+		const app = createI18n({ catalog });
+		const other = createI18n({ catalog });
+		const before = other.getSnapshot();
+		const listener = vi.fn<() => void>();
+		app.subscribe(listener);
+		const page = await app.addBundles({ checkout });
+		await app.addBundles({ checkout });
+		expect(page).toBe(app);
+		expect(listener).toHaveBeenCalledOnce();
+		await app.setLocale("fr");
+		expect(page.t("checkout.hello")).toBe("Bonjour");
+		expect(other.getSnapshot()).toBe(before);
+		expect(catalog.forLocale("fr").messages.fr).toBe(fr);
+	});
+
+	it("loads only the current page's features and shares downloads across visits", async () => {
+		const { config } = setup();
+		const loadCommon = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const loadCart = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const common = createCatalog({ config, messages: { en, fr: loadCommon } });
+		const cart = createCatalog({ config, messages: { en, fr: loadCart } });
+		const checkout = createCatalog({ config, bundles: { common, cart } });
+		const home = createI18n({
+			catalog: createCatalog({ config, bundles: { common } }),
+		});
+		await home.setLocale("fr");
+		expect(loadCart).not.toHaveBeenCalled();
+
+		const visit = createI18n({ catalog: checkout });
+		await visit.setLocale("fr");
+		const returning = createI18n({ catalog: checkout, locale: "fr" });
+		expect(returning.t("cart.hello")).toBe("Bonjour");
+		expect(loadCommon).toHaveBeenCalledOnce();
+		expect(loadCart).toHaveBeenCalledOnce();
+	});
+
+	it("keeps additions across switches without attaching them to a shared base", async () => {
+		const { config } = setup();
+		const base = createCatalog({ config, messages: { en, fr } });
+		const loadCart = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const cart = createCatalog({ config, messages: { en, fr: loadCart } });
+		const first = createI18n({ catalog: base });
+		const extended = await first.addBundles({ cart });
+		const other = createI18n({ catalog: base });
+		await other.setLocale("fr");
+		expect(loadCart).not.toHaveBeenCalled();
+
+		await first.setLocale("fr");
+		expect(extended.t("cart.hello")).toBe("Bonjour");
+		await first.setLocale("en");
+		expect(extended.t("cart.hello")).toBe("Hello");
+		expect(loadCart).toHaveBeenCalledOnce();
+	});
+
+	it("rechecks the active language after a slow addition", async () => {
+		const { config } = setup();
+		const slow = download(en);
+		const cart = createCatalog({
+			config,
+			messages: {
+				en: async () => {
+					await slow.source();
+					return en;
+				},
+				fr: async () => fr,
+			},
+		});
+		const app = createI18n({ config, messages: { en, fr } });
+		const adding = app.addBundles({ cart });
+		await app.setLocale("fr");
+		slow.finish();
+		const page = await adding;
+		expect(page.locale).toBe("fr");
+		expect(page.t("cart.hello")).toBe("Bonjour");
+	});
+
+	it("keeps the latest time zone and other additions during a bundle download", async () => {
+		const { config } = setup();
+		const slow = download(en);
+		const cart = createCatalog({ config, messages: { en: slow.source } });
+		const account = createCatalog({ config, messages: { en } });
+		const app = createI18n({ config, messages: { en } });
+		const adding = app.addBundles({ cart });
+		app.setTimeZone("Europe/Paris");
+		const page = await app.addBundles({ account });
+		slow.finish();
+		await adding;
+		expect(page.timeZone).toBe("Europe/Paris");
+		expect(page.t("account.hello")).toBe("Hello");
+		expect(page.locale).toBe("en");
+	});
+
+	it("does not wait for a cancelled language switch", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const cart = createCatalog({ config, messages: { en, fr } });
+		const app = createI18n({ config, messages: { en, fr: slow.source } });
+		const switching = app.setLocale("fr");
+		const adding = app.addBundles({ cart });
+		await app.setLocale("en");
+		const page = await adding;
+		expect(page.t("cart.hello")).toBe("Hello");
+		slow.finish();
+		await switching;
+		expect(page.locale).toBe("en");
+	});
+
+	it("ignores a stale feature download after switching away", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const cart = createCatalog({ config, messages: { en, fr: slow.source } });
+		const app = createI18n({ config, locale: "fr", messages: { en, fr } });
+		const adding = app.addBundles({ cart });
+		await app.setLocale("en");
+		const page = await adding;
+		expect(page.t("cart.hello")).toBe("Hello");
+		slow.fail();
+		await expect(app.setLocale("en")).resolves.toBeUndefined();
+	});
+
+	it("publishes one snapshot when two routes add the same lazy bundle", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<typeof en>>(async () => en);
+		const cart = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ config, messages: { en } });
+		const listener = vi.fn<() => void>();
+		app.subscribe(listener);
+		const [one, two] = await Promise.all([
+			app.addBundles({ cart }),
+			app.addBundles({ cart }),
+		]);
+		expect(source).toHaveBeenCalledOnce();
+		expect(listener).toHaveBeenCalledOnce();
+		expect(one).toBe(two);
+		expect(one.t("cart.hello")).toBe("Hello");
+	});
+
+	it("keeps concurrent additions made during a locale switch", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const cart = createCatalog({ config, messages: { en, fr } });
+		const app = createI18n({ config, messages: { en, fr: slow.source } });
+		const switching = app.setLocale("fr");
+		const first = app.addBundles({ cart });
+		const second = app.addBundles({ other: cart });
+		slow.finish();
+		await switching;
+		const one = await first;
+		expect(one.t("cart.hello")).toBe("Bonjour");
+		const two = await second;
+		expect(two.t("other.hello")).toBe("Bonjour");
+	});
+
+	it("rejects a failed group atomically and allows retry", async () => {
+		const { config } = setup();
+		const retry = vi
+			.fn<() => Promise<typeof en>>(async () => en)
+			.mockRejectedValueOnce(new Error("offline"));
+		const cart = createCatalog({ config, messages: { en: retry } });
+		const user = createCatalog({ config, messages: { en } });
+		const app = createI18n({ config, messages: { en } });
+		const before = app.getSnapshot();
+		await expect(app.addBundles({ user, cart })).rejects.toMatchObject({
+			code: "LOAD_FAILED",
+		});
+		expect(app.getSnapshot()).toBe(before);
+		const page = await app.addBundles({ user, cart });
+		expect(page.t("cart.hello")).toBe("Hello");
+	});
+
+	it("rejects a conflicting batch even if its download never finishes", async () => {
+		const { config } = setup();
+		const slow = download(en);
+		const app = createI18n({ config, messages: { en } });
+		const cart = createCatalog({ config, messages: { en } });
+		const delayed = createCatalog({ config, messages: { en: slow.source } });
+		const adding = app.addBundles({ account: cart, cart: delayed });
+		const page = await app.addBundles({ cart });
+		const before = page.getSnapshot();
+
+		await expect(adding).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+		slow.finish();
+		expect(page.getSnapshot()).toBe(before);
+		// A rejected batch must leave its uncontested names available to other routes.
+		const next = await page.addBundles({ account: delayed });
+		expect(next.t("cart.hello")).toBe("Hello");
+	});
+
+	it("rejects a known conflict before starting any downloads in the batch", async () => {
+		const { config } = setup();
+		const source = vi.fn<() => Promise<typeof en>>(async () => en);
+		const cart = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ config, messages: { en } });
+		await expect(app.addBundles({ cart, hello: cart })).rejects.toMatchObject({
+			code: "DUPLICATE_BUNDLE",
+		});
+		expect(source).not.toHaveBeenCalled();
+	});
+
+	it("does not block repeat registration on an unrelated switch", async () => {
+		const { config } = setup();
+		const slow = download(fr);
+		const app = createI18n({ config, messages: { en, fr: slow.source } });
+		const cart = createCatalog({ config, messages: { en } });
+		await app.addBundles({ cart });
+		const switching = app.setLocale("fr");
+		const before = app.getSnapshot();
+		await app.addBundles({ cart });
+		expect(app.getSnapshot()).toBe(before);
+		slow.finish();
+		await switching;
+		expect(app.locale).toBe("fr");
+	});
+
+	it("rejects replacements for existing messages and bundles", async () => {
+		const { config } = setup();
+		const cart = createCatalog({ config, messages: { en } });
+		const app = createI18n({ config, messages: { en } });
+		await expect(app.addBundles({ hello: cart })).rejects.toMatchObject({
+			code: "DUPLICATE_BUNDLE",
+		});
+		await app.addBundles({ cart });
+		await expect(
+			app.addBundles({ cart: createCatalog({ config, messages: { fr } }) }),
+		).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
 	});
 });

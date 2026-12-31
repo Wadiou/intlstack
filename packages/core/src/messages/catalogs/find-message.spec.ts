@@ -5,6 +5,20 @@ import { findMessage } from "./find-message.ts";
 const messages = { title: "Shop", cart: { empty: "", items: { one: "One" } } };
 
 describe(findMessage, () => {
+	it("prefers nested messages and falls back to literal dotted keys", () => {
+		const mixed = {
+			cart: { title: "Cart", "items.one": "One" },
+			"cart.title": "Flat",
+			"cart.empty": "Empty",
+		};
+		expect(findMessage(mixed, "cart.title")).toBe("Cart");
+		expect(findMessage(mixed, "cart.empty")).toBe("Empty");
+		expect(findMessage(mixed, "cart.items.one")).toBe("One");
+		expect(
+			findMessage({ "cart.items": { one: "Single" } }, "cart.items.one"),
+		).toBe("Single");
+	});
+
 	it.each([
 		["title", "Shop"],
 		["cart.items.one", "One"],

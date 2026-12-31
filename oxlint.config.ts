@@ -19,6 +19,7 @@ export default defineConfig({
 		{ name: "stylistic", specifier: "@stylistic/eslint-plugin" },
 	],
 	ignorePatterns: [
+		"packages/core/tests/formatjs/upstream/**",
 		"**/.source/**",
 		"**/.react-router/**",
 		"**/routeTree.gen.ts",

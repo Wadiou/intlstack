@@ -1,0 +1,2865 @@
+locale	skeleton	value	expected
+en	currency/USD	1	$1.00
+en	currency/USD	2	$2.00
+en	currency/USD	-5	-$5.00
+en	currency/USD	1234.56	$1,234.56
+en	currency/USD unit-width-short	1	$1.00
+en	currency/USD unit-width-short	2	$2.00
+en	currency/USD unit-width-short	-5	-$5.00
+en	currency/USD unit-width-short	1234.56	$1,234.56
+en	currency/USD unit-width-iso-code	1	USD 1.00
+en	currency/USD unit-width-iso-code	2	USD 2.00
+en	currency/USD unit-width-iso-code	-5	-USD 5.00
+en	currency/USD unit-width-iso-code	1234.56	USD 1,234.56
+en	currency/USD unit-width-narrow	1	$1.00
+en	currency/USD unit-width-narrow	2	$2.00
+en	currency/USD unit-width-narrow	-5	-$5.00
+en	currency/USD unit-width-narrow	1234.56	$1,234.56
+en	currency/USD unit-width-full-name	1	1.00 US dollars
+en	currency/USD unit-width-full-name	2	2.00 US dollars
+en	currency/USD unit-width-full-name	-5	-5.00 US dollars
+en	currency/USD unit-width-full-name	1234.56	1,234.56 US dollars
+en	currency/CAD	1	CA$1.00
+en	currency/CAD	2	CA$2.00
+en	currency/CAD	-5	-CA$5.00
+en	currency/CAD	1234.56	CA$1,234.56
+en	currency/CAD unit-width-short	1	CA$1.00
+en	currency/CAD unit-width-short	2	CA$2.00
+en	currency/CAD unit-width-short	-5	-CA$5.00
+en	currency/CAD unit-width-short	1234.56	CA$1,234.56
+en	currency/CAD unit-width-iso-code	1	CAD 1.00
+en	currency/CAD unit-width-iso-code	2	CAD 2.00
+en	currency/CAD unit-width-iso-code	-5	-CAD 5.00
+en	currency/CAD unit-width-iso-code	1234.56	CAD 1,234.56
+en	currency/CAD unit-width-narrow	1	$1.00
+en	currency/CAD unit-width-narrow	2	$2.00
+en	currency/CAD unit-width-narrow	-5	-$5.00
+en	currency/CAD unit-width-narrow	1234.56	$1,234.56
+en	currency/CAD unit-width-full-name	1	1.00 Canadian dollars
+en	currency/CAD unit-width-full-name	2	2.00 Canadian dollars
+en	currency/CAD unit-width-full-name	-5	-5.00 Canadian dollars
+en	currency/CAD unit-width-full-name	1234.56	1,234.56 Canadian dollars
+en	currency/EUR	1	€1.00
+en	currency/EUR	2	€2.00
+en	currency/EUR	-5	-€5.00
+en	currency/EUR	1234.56	€1,234.56
+en	currency/EUR unit-width-short	1	€1.00
+en	currency/EUR unit-width-short	2	€2.00
+en	currency/EUR unit-width-short	-5	-€5.00
+en	currency/EUR unit-width-short	1234.56	€1,234.56
+en	currency/EUR unit-width-iso-code	1	EUR 1.00
+en	currency/EUR unit-width-iso-code	2	EUR 2.00
+en	currency/EUR unit-width-iso-code	-5	-EUR 5.00
+en	currency/EUR unit-width-iso-code	1234.56	EUR 1,234.56
+en	currency/EUR unit-width-narrow	1	€1.00
+en	currency/EUR unit-width-narrow	2	€2.00
+en	currency/EUR unit-width-narrow	-5	-€5.00
+en	currency/EUR unit-width-narrow	1234.56	€1,234.56
+en	currency/EUR unit-width-full-name	1	1.00 euros
+en	currency/EUR unit-width-full-name	2	2.00 euros
+en	currency/EUR unit-width-full-name	-5	-5.00 euros
+en	currency/EUR unit-width-full-name	1234.56	1,234.56 euros
+en	currency/GBP	1	£1.00
+en	currency/GBP	2	£2.00
+en	currency/GBP	-5	-£5.00
+en	currency/GBP	1234.56	£1,234.56
+en	currency/GBP unit-width-short	1	£1.00
+en	currency/GBP unit-width-short	2	£2.00
+en	currency/GBP unit-width-short	-5	-£5.00
+en	currency/GBP unit-width-short	1234.56	£1,234.56
+en	currency/GBP unit-width-iso-code	1	GBP 1.00
+en	currency/GBP unit-width-iso-code	2	GBP 2.00
+en	currency/GBP unit-width-iso-code	-5	-GBP 5.00
+en	currency/GBP unit-width-iso-code	1234.56	GBP 1,234.56
+en	currency/GBP unit-width-narrow	1	£1.00
+en	currency/GBP unit-width-narrow	2	£2.00
+en	currency/GBP unit-width-narrow	-5	-£5.00
+en	currency/GBP unit-width-narrow	1234.56	£1,234.56
+en	currency/GBP unit-width-full-name	1	1.00 British pounds
+en	currency/GBP unit-width-full-name	2	2.00 British pounds
+en	currency/GBP unit-width-full-name	-5	-5.00 British pounds
+en	currency/GBP unit-width-full-name	1234.56	1,234.56 British pounds
+en	currency/JPY	1	¥1
+en	currency/JPY	2	¥2
+en	currency/JPY	-5	-¥5
+en	currency/JPY	1234.56	¥1,235
+en	currency/JPY unit-width-short	1	¥1
+en	currency/JPY unit-width-short	2	¥2
+en	currency/JPY unit-width-short	-5	-¥5
+en	currency/JPY unit-width-short	1234.56	¥1,235
+en	currency/JPY unit-width-iso-code	1	JPY 1
+en	currency/JPY unit-width-iso-code	2	JPY 2
+en	currency/JPY unit-width-iso-code	-5	-JPY 5
+en	currency/JPY unit-width-iso-code	1234.56	JPY 1,235
+en	currency/JPY unit-width-narrow	1	¥1
+en	currency/JPY unit-width-narrow	2	¥2
+en	currency/JPY unit-width-narrow	-5	-¥5
+en	currency/JPY unit-width-narrow	1234.56	¥1,235
+en	currency/JPY unit-width-full-name	1	1 Japanese yen
+en	currency/JPY unit-width-full-name	2	2 Japanese yen
+en	currency/JPY unit-width-full-name	-5	-5 Japanese yen
+en	currency/JPY unit-width-full-name	1234.56	1,235 Japanese yen
+en	currency/SEK	1	SEK 1.00
+en	currency/SEK	2	SEK 2.00
+en	currency/SEK	-5	-SEK 5.00
+en	currency/SEK	1234.56	SEK 1,234.56
+en	currency/SEK unit-width-short	1	SEK 1.00
+en	currency/SEK unit-width-short	2	SEK 2.00
+en	currency/SEK unit-width-short	-5	-SEK 5.00
+en	currency/SEK unit-width-short	1234.56	SEK 1,234.56
+en	currency/SEK unit-width-iso-code	1	SEK 1.00
+en	currency/SEK unit-width-iso-code	2	SEK 2.00
+en	currency/SEK unit-width-iso-code	-5	-SEK 5.00
+en	currency/SEK unit-width-iso-code	1234.56	SEK 1,234.56
+en	currency/SEK unit-width-narrow	1	kr 1.00
+en	currency/SEK unit-width-narrow	2	kr 2.00
+en	currency/SEK unit-width-narrow	-5	-kr 5.00
+en	currency/SEK unit-width-narrow	1234.56	kr 1,234.56
+en	currency/SEK unit-width-full-name	1	1.00 Swedish kronor
+en	currency/SEK unit-width-full-name	2	2.00 Swedish kronor
+en	currency/SEK unit-width-full-name	-5	-5.00 Swedish kronor
+en	currency/SEK unit-width-full-name	1234.56	1,234.56 Swedish kronor
+en	@@@*	0	0.00
+en	@@@*	0.25	0.250
+en	@@@*	1	1.00
+en	@@@*	2	2.00
+en	@@@*	-5	-5.00
+en	@@@*	12	12.0
+en	@@@*	1234.56	1,234.56
+en	@*	0	0
+en	@*	0.25	0.25
+en	@*	1	1
+en	@*	2	2
+en	@*	-5	-5
+en	@*	12	12
+en	@*	1234.56	1,234.56
+en	currency/USD @@@*	0	$0.00
+en	currency/USD @@@*	0.25	$0.250
+en	currency/USD @@@*	1	$1.00
+en	currency/USD @@@*	2	$2.00
+en	currency/USD @@@*	-5	-$5.00
+en	currency/USD @@@*	12	$12.0
+en	currency/USD @@@*	1234.56	$1,234.56
+en	.00*	0	0.00
+en	.00*	0.25	0.25
+en	.00*	1	1.00
+en	.00*	2	2.00
+en	.00*	-5	-5.00
+en	.00*	12	12.00
+en	.00*	1234.56	1,234.56
+en	.0*	0	0.0
+en	.0*	0.25	0.25
+en	.0*	1	1.0
+en	.0*	2	2.0
+en	.0*	-5	-5.0
+en	.0*	12	12.0
+en	.0*	1234.56	1,234.56
+en	currency/EUR .0*	0	€0.0
+en	currency/EUR .0*	0.25	€0.25
+en	currency/EUR .0*	1	€1.0
+en	currency/EUR .0*	2	€2.0
+en	currency/EUR .0*	-5	-€5.0
+en	currency/EUR .0*	12	€12.0
+en	currency/EUR .0*	1234.56	€1,234.56
+en	%x100	0	0%
+en	%x100	0.25	25%
+en	%x100	1	100%
+en	%x100	2	200%
+en	%x100	-5	-500%
+en	%x100	12	1,200%
+en	%x100	1234.56	123,456%
+en	%x100 .00	0	0.00%
+en	%x100 .00	0.25	25.00%
+en	%x100 .00	1	100.00%
+en	%x100 .00	2	200.00%
+en	%x100 .00	-5	-500.00%
+en	%x100 .00	12	1,200.00%
+en	%x100 .00	1234.56	123,456.00%
+en	%x100 .00*	0	0.00%
+en	%x100 .00*	0.25	25.00%
+en	%x100 .00*	1	100.00%
+en	%x100 .00*	2	200.00%
+en	%x100 .00*	-5	-500.00%
+en	%x100 .00*	12	1,200.00%
+en	%x100 .00*	1234.56	123,456.00%
+en	%x100 @@@*	0	0.00%
+en	%x100 @@@*	0.25	25.0%
+en	%x100 @@@*	1	100%
+en	%x100 @@@*	2	200%
+en	%x100 @@@*	-5	-500%
+en	%x100 @@@*	12	1,200%
+en	%x100 @@@*	1234.56	123,456%
+en	measure-unit/length-meter per-measure-unit/duration-second	0	0 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second	0.25	0.25 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second	1	1 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second	2	2 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second	-5	-5 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second	12	12 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1,234.56 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	0	0 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	0.25	0.25 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	1	1 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	2	2 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	-5	-5 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	12	12 m/s
+en	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1,234.56 m/s
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	0 kilometers per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	0.25 kilometers per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	1 kilometer per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	2 kilometers per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	-5 kilometers per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	12 kilometers per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	1,234.56 kilometers per hour
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0km/h
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0.25km/h
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1km/h
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2km/h
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	-5km/h
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12km/h
+en	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1,234.56km/h
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 L/km
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0.25 L/km
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 L/km
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 L/km
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	-5 L/km
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 L/km
+en	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1,234.56 L/km
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0.25 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	-5 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1,234.56 MB/s
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0 megabytes per second
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0.25 megabytes per second
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1 megabyte per second
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2 megabytes per second
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	-5 megabytes per second
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12 megabytes per second
+en	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1,234.56 megabytes per second
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0.00 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0.25 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1.00 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2.00 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	-5.00 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12.00 m/s
+en	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1,234.56 m/s
+de	currency/USD	1	1,00 $
+de	currency/USD	2	2,00 $
+de	currency/USD	-5	-5,00 $
+de	currency/USD	1234.56	1.234,56 $
+de	currency/USD unit-width-short	1	1,00 $
+de	currency/USD unit-width-short	2	2,00 $
+de	currency/USD unit-width-short	-5	-5,00 $
+de	currency/USD unit-width-short	1234.56	1.234,56 $
+de	currency/USD unit-width-iso-code	1	1,00 USD
+de	currency/USD unit-width-iso-code	2	2,00 USD
+de	currency/USD unit-width-iso-code	-5	-5,00 USD
+de	currency/USD unit-width-iso-code	1234.56	1.234,56 USD
+de	currency/USD unit-width-narrow	1	1,00 $
+de	currency/USD unit-width-narrow	2	2,00 $
+de	currency/USD unit-width-narrow	-5	-5,00 $
+de	currency/USD unit-width-narrow	1234.56	1.234,56 $
+de	currency/USD unit-width-full-name	1	1,00 US-Dollar
+de	currency/USD unit-width-full-name	2	2,00 US-Dollar
+de	currency/USD unit-width-full-name	-5	-5,00 US-Dollar
+de	currency/USD unit-width-full-name	1234.56	1.234,56 US-Dollar
+de	currency/CAD	1	1,00 CA$
+de	currency/CAD	2	2,00 CA$
+de	currency/CAD	-5	-5,00 CA$
+de	currency/CAD	1234.56	1.234,56 CA$
+de	currency/CAD unit-width-short	1	1,00 CA$
+de	currency/CAD unit-width-short	2	2,00 CA$
+de	currency/CAD unit-width-short	-5	-5,00 CA$
+de	currency/CAD unit-width-short	1234.56	1.234,56 CA$
+de	currency/CAD unit-width-iso-code	1	1,00 CAD
+de	currency/CAD unit-width-iso-code	2	2,00 CAD
+de	currency/CAD unit-width-iso-code	-5	-5,00 CAD
+de	currency/CAD unit-width-iso-code	1234.56	1.234,56 CAD
+de	currency/CAD unit-width-narrow	1	1,00 $
+de	currency/CAD unit-width-narrow	2	2,00 $
+de	currency/CAD unit-width-narrow	-5	-5,00 $
+de	currency/CAD unit-width-narrow	1234.56	1.234,56 $
+de	currency/CAD unit-width-full-name	1	1,00 Kanadische Dollar
+de	currency/CAD unit-width-full-name	2	2,00 Kanadische Dollar
+de	currency/CAD unit-width-full-name	-5	-5,00 Kanadische Dollar
+de	currency/CAD unit-width-full-name	1234.56	1.234,56 Kanadische Dollar
+de	currency/EUR	1	1,00 €
+de	currency/EUR	2	2,00 €
+de	currency/EUR	-5	-5,00 €
+de	currency/EUR	1234.56	1.234,56 €
+de	currency/EUR unit-width-short	1	1,00 €
+de	currency/EUR unit-width-short	2	2,00 €
+de	currency/EUR unit-width-short	-5	-5,00 €
+de	currency/EUR unit-width-short	1234.56	1.234,56 €
+de	currency/EUR unit-width-iso-code	1	1,00 EUR
+de	currency/EUR unit-width-iso-code	2	2,00 EUR
+de	currency/EUR unit-width-iso-code	-5	-5,00 EUR
+de	currency/EUR unit-width-iso-code	1234.56	1.234,56 EUR
+de	currency/EUR unit-width-narrow	1	1,00 €
+de	currency/EUR unit-width-narrow	2	2,00 €
+de	currency/EUR unit-width-narrow	-5	-5,00 €
+de	currency/EUR unit-width-narrow	1234.56	1.234,56 €
+de	currency/EUR unit-width-full-name	1	1,00 Euro
+de	currency/EUR unit-width-full-name	2	2,00 Euro
+de	currency/EUR unit-width-full-name	-5	-5,00 Euro
+de	currency/EUR unit-width-full-name	1234.56	1.234,56 Euro
+de	currency/GBP	1	1,00 £
+de	currency/GBP	2	2,00 £
+de	currency/GBP	-5	-5,00 £
+de	currency/GBP	1234.56	1.234,56 £
+de	currency/GBP unit-width-short	1	1,00 £
+de	currency/GBP unit-width-short	2	2,00 £
+de	currency/GBP unit-width-short	-5	-5,00 £
+de	currency/GBP unit-width-short	1234.56	1.234,56 £
+de	currency/GBP unit-width-iso-code	1	1,00 GBP
+de	currency/GBP unit-width-iso-code	2	2,00 GBP
+de	currency/GBP unit-width-iso-code	-5	-5,00 GBP
+de	currency/GBP unit-width-iso-code	1234.56	1.234,56 GBP
+de	currency/GBP unit-width-narrow	1	1,00 £
+de	currency/GBP unit-width-narrow	2	2,00 £
+de	currency/GBP unit-width-narrow	-5	-5,00 £
+de	currency/GBP unit-width-narrow	1234.56	1.234,56 £
+de	currency/GBP unit-width-full-name	1	1,00 Britische Pfund
+de	currency/GBP unit-width-full-name	2	2,00 Britische Pfund
+de	currency/GBP unit-width-full-name	-5	-5,00 Britische Pfund
+de	currency/GBP unit-width-full-name	1234.56	1.234,56 Britische Pfund
+de	currency/JPY	1	1 ¥
+de	currency/JPY	2	2 ¥
+de	currency/JPY	-5	-5 ¥
+de	currency/JPY	1234.56	1.235 ¥
+de	currency/JPY unit-width-short	1	1 ¥
+de	currency/JPY unit-width-short	2	2 ¥
+de	currency/JPY unit-width-short	-5	-5 ¥
+de	currency/JPY unit-width-short	1234.56	1.235 ¥
+de	currency/JPY unit-width-iso-code	1	1 JPY
+de	currency/JPY unit-width-iso-code	2	2 JPY
+de	currency/JPY unit-width-iso-code	-5	-5 JPY
+de	currency/JPY unit-width-iso-code	1234.56	1.235 JPY
+de	currency/JPY unit-width-narrow	1	1 ¥
+de	currency/JPY unit-width-narrow	2	2 ¥
+de	currency/JPY unit-width-narrow	-5	-5 ¥
+de	currency/JPY unit-width-narrow	1234.56	1.235 ¥
+de	currency/JPY unit-width-full-name	1	1 Japanischer Yen
+de	currency/JPY unit-width-full-name	2	2 Japanische Yen
+de	currency/JPY unit-width-full-name	-5	-5 Japanische Yen
+de	currency/JPY unit-width-full-name	1234.56	1.235 Japanische Yen
+de	currency/SEK	1	1,00 SEK
+de	currency/SEK	2	2,00 SEK
+de	currency/SEK	-5	-5,00 SEK
+de	currency/SEK	1234.56	1.234,56 SEK
+de	currency/SEK unit-width-short	1	1,00 SEK
+de	currency/SEK unit-width-short	2	2,00 SEK
+de	currency/SEK unit-width-short	-5	-5,00 SEK
+de	currency/SEK unit-width-short	1234.56	1.234,56 SEK
+de	currency/SEK unit-width-iso-code	1	1,00 SEK
+de	currency/SEK unit-width-iso-code	2	2,00 SEK
+de	currency/SEK unit-width-iso-code	-5	-5,00 SEK
+de	currency/SEK unit-width-iso-code	1234.56	1.234,56 SEK
+de	currency/SEK unit-width-narrow	1	1,00 kr
+de	currency/SEK unit-width-narrow	2	2,00 kr
+de	currency/SEK unit-width-narrow	-5	-5,00 kr
+de	currency/SEK unit-width-narrow	1234.56	1.234,56 kr
+de	currency/SEK unit-width-full-name	1	1,00 Schwedische Kronen
+de	currency/SEK unit-width-full-name	2	2,00 Schwedische Kronen
+de	currency/SEK unit-width-full-name	-5	-5,00 Schwedische Kronen
+de	currency/SEK unit-width-full-name	1234.56	1.234,56 Schwedische Kronen
+de	@@@*	0	0,00
+de	@@@*	0.25	0,250
+de	@@@*	1	1,00
+de	@@@*	2	2,00
+de	@@@*	-5	-5,00
+de	@@@*	12	12,0
+de	@@@*	1234.56	1.234,56
+de	@*	0	0
+de	@*	0.25	0,25
+de	@*	1	1
+de	@*	2	2
+de	@*	-5	-5
+de	@*	12	12
+de	@*	1234.56	1.234,56
+de	currency/USD @@@*	0	0,00 $
+de	currency/USD @@@*	0.25	0,250 $
+de	currency/USD @@@*	1	1,00 $
+de	currency/USD @@@*	2	2,00 $
+de	currency/USD @@@*	-5	-5,00 $
+de	currency/USD @@@*	12	12,0 $
+de	currency/USD @@@*	1234.56	1.234,56 $
+de	.00*	0	0,00
+de	.00*	0.25	0,25
+de	.00*	1	1,00
+de	.00*	2	2,00
+de	.00*	-5	-5,00
+de	.00*	12	12,00
+de	.00*	1234.56	1.234,56
+de	.0*	0	0,0
+de	.0*	0.25	0,25
+de	.0*	1	1,0
+de	.0*	2	2,0
+de	.0*	-5	-5,0
+de	.0*	12	12,0
+de	.0*	1234.56	1.234,56
+de	currency/EUR .0*	0	0,0 €
+de	currency/EUR .0*	0.25	0,25 €
+de	currency/EUR .0*	1	1,0 €
+de	currency/EUR .0*	2	2,0 €
+de	currency/EUR .0*	-5	-5,0 €
+de	currency/EUR .0*	12	12,0 €
+de	currency/EUR .0*	1234.56	1.234,56 €
+de	%x100	0	0 %
+de	%x100	0.25	25 %
+de	%x100	1	100 %
+de	%x100	2	200 %
+de	%x100	-5	-500 %
+de	%x100	12	1.200 %
+de	%x100	1234.56	123.456 %
+de	%x100 .00	0	0,00 %
+de	%x100 .00	0.25	25,00 %
+de	%x100 .00	1	100,00 %
+de	%x100 .00	2	200,00 %
+de	%x100 .00	-5	-500,00 %
+de	%x100 .00	12	1.200,00 %
+de	%x100 .00	1234.56	123.456,00 %
+de	%x100 .00*	0	0,00 %
+de	%x100 .00*	0.25	25,00 %
+de	%x100 .00*	1	100,00 %
+de	%x100 .00*	2	200,00 %
+de	%x100 .00*	-5	-500,00 %
+de	%x100 .00*	12	1.200,00 %
+de	%x100 .00*	1234.56	123.456,00 %
+de	%x100 @@@*	0	0,00 %
+de	%x100 @@@*	0.25	25,0 %
+de	%x100 @@@*	1	100 %
+de	%x100 @@@*	2	200 %
+de	%x100 @@@*	-5	-500 %
+de	%x100 @@@*	12	1.200 %
+de	%x100 @@@*	1234.56	123.456 %
+de	measure-unit/length-meter per-measure-unit/duration-second	0	0 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second	0.25	0,25 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second	1	1 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second	2	2 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second	-5	-5 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second	12	12 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1.234,56 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	0	0 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	0.25	0,25 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	1	1 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	2	2 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	-5	-5 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	12	12 m/s
+de	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1.234,56 m/s
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	0 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	0,25 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	1 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	2 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	-5 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	12 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	1.234,56 Kilometer pro Stunde
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0 km/h
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0,25 km/h
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1 km/h
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2 km/h
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	-5 km/h
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12 km/h
+de	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1.234,56 km/h
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 l/km
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0,25 l/km
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 l/km
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 l/km
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	-5 l/km
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 l/km
+de	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1.234,56 l/km
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0,25 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	-5 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1.234,56 MB/s
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0 Megabyte pro Sekunde
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0,25 Megabyte pro Sekunde
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1 Megabyte pro Sekunde
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2 Megabyte pro Sekunde
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	-5 Megabyte pro Sekunde
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12 Megabyte pro Sekunde
+de	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1.234,56 Megabyte pro Sekunde
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0,00 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0,25 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1,00 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2,00 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	-5,00 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12,00 m/s
+de	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1.234,56 m/s
+fr	currency/USD	1	1,00 $US
+fr	currency/USD	2	2,00 $US
+fr	currency/USD	-5	-5,00 $US
+fr	currency/USD	1234.56	1 234,56 $US
+fr	currency/USD unit-width-short	1	1,00 $US
+fr	currency/USD unit-width-short	2	2,00 $US
+fr	currency/USD unit-width-short	-5	-5,00 $US
+fr	currency/USD unit-width-short	1234.56	1 234,56 $US
+fr	currency/USD unit-width-iso-code	1	1,00 USD
+fr	currency/USD unit-width-iso-code	2	2,00 USD
+fr	currency/USD unit-width-iso-code	-5	-5,00 USD
+fr	currency/USD unit-width-iso-code	1234.56	1 234,56 USD
+fr	currency/USD unit-width-narrow	1	1,00 $
+fr	currency/USD unit-width-narrow	2	2,00 $
+fr	currency/USD unit-width-narrow	-5	-5,00 $
+fr	currency/USD unit-width-narrow	1234.56	1 234,56 $
+fr	currency/USD unit-width-full-name	1	1,00 dollar des États-Unis
+fr	currency/USD unit-width-full-name	2	2,00 dollars des États-Unis
+fr	currency/USD unit-width-full-name	-5	-5,00 dollars des États-Unis
+fr	currency/USD unit-width-full-name	1234.56	1 234,56 dollars des États-Unis
+fr	currency/CAD	1	1,00 $CA
+fr	currency/CAD	2	2,00 $CA
+fr	currency/CAD	-5	-5,00 $CA
+fr	currency/CAD	1234.56	1 234,56 $CA
+fr	currency/CAD unit-width-short	1	1,00 $CA
+fr	currency/CAD unit-width-short	2	2,00 $CA
+fr	currency/CAD unit-width-short	-5	-5,00 $CA
+fr	currency/CAD unit-width-short	1234.56	1 234,56 $CA
+fr	currency/CAD unit-width-iso-code	1	1,00 CAD
+fr	currency/CAD unit-width-iso-code	2	2,00 CAD
+fr	currency/CAD unit-width-iso-code	-5	-5,00 CAD
+fr	currency/CAD unit-width-iso-code	1234.56	1 234,56 CAD
+fr	currency/CAD unit-width-narrow	1	1,00 $
+fr	currency/CAD unit-width-narrow	2	2,00 $
+fr	currency/CAD unit-width-narrow	-5	-5,00 $
+fr	currency/CAD unit-width-narrow	1234.56	1 234,56 $
+fr	currency/CAD unit-width-full-name	1	1,00 dollar canadien
+fr	currency/CAD unit-width-full-name	2	2,00 dollars canadiens
+fr	currency/CAD unit-width-full-name	-5	-5,00 dollars canadiens
+fr	currency/CAD unit-width-full-name	1234.56	1 234,56 dollars canadiens
+fr	currency/EUR	1	1,00 €
+fr	currency/EUR	2	2,00 €
+fr	currency/EUR	-5	-5,00 €
+fr	currency/EUR	1234.56	1 234,56 €
+fr	currency/EUR unit-width-short	1	1,00 €
+fr	currency/EUR unit-width-short	2	2,00 €
+fr	currency/EUR unit-width-short	-5	-5,00 €
+fr	currency/EUR unit-width-short	1234.56	1 234,56 €
+fr	currency/EUR unit-width-iso-code	1	1,00 EUR
+fr	currency/EUR unit-width-iso-code	2	2,00 EUR
+fr	currency/EUR unit-width-iso-code	-5	-5,00 EUR
+fr	currency/EUR unit-width-iso-code	1234.56	1 234,56 EUR
+fr	currency/EUR unit-width-narrow	1	1,00 €
+fr	currency/EUR unit-width-narrow	2	2,00 €
+fr	currency/EUR unit-width-narrow	-5	-5,00 €
+fr	currency/EUR unit-width-narrow	1234.56	1 234,56 €
+fr	currency/EUR unit-width-full-name	1	1,00 euro
+fr	currency/EUR unit-width-full-name	2	2,00 euros
+fr	currency/EUR unit-width-full-name	-5	-5,00 euros
+fr	currency/EUR unit-width-full-name	1234.56	1 234,56 euros
+fr	currency/GBP	1	1,00 £GB
+fr	currency/GBP	2	2,00 £GB
+fr	currency/GBP	-5	-5,00 £GB
+fr	currency/GBP	1234.56	1 234,56 £GB
+fr	currency/GBP unit-width-short	1	1,00 £GB
+fr	currency/GBP unit-width-short	2	2,00 £GB
+fr	currency/GBP unit-width-short	-5	-5,00 £GB
+fr	currency/GBP unit-width-short	1234.56	1 234,56 £GB
+fr	currency/GBP unit-width-iso-code	1	1,00 GBP
+fr	currency/GBP unit-width-iso-code	2	2,00 GBP
+fr	currency/GBP unit-width-iso-code	-5	-5,00 GBP
+fr	currency/GBP unit-width-iso-code	1234.56	1 234,56 GBP
+fr	currency/GBP unit-width-narrow	1	1,00 £
+fr	currency/GBP unit-width-narrow	2	2,00 £
+fr	currency/GBP unit-width-narrow	-5	-5,00 £
+fr	currency/GBP unit-width-narrow	1234.56	1 234,56 £
+fr	currency/GBP unit-width-full-name	1	1,00 livre sterling
+fr	currency/GBP unit-width-full-name	2	2,00 livres sterling
+fr	currency/GBP unit-width-full-name	-5	-5,00 livres sterling
+fr	currency/GBP unit-width-full-name	1234.56	1 234,56 livres sterling
+fr	currency/JPY	1	1 JPY
+fr	currency/JPY	2	2 JPY
+fr	currency/JPY	-5	-5 JPY
+fr	currency/JPY	1234.56	1 235 JPY
+fr	currency/JPY unit-width-short	1	1 JPY
+fr	currency/JPY unit-width-short	2	2 JPY
+fr	currency/JPY unit-width-short	-5	-5 JPY
+fr	currency/JPY unit-width-short	1234.56	1 235 JPY
+fr	currency/JPY unit-width-iso-code	1	1 JPY
+fr	currency/JPY unit-width-iso-code	2	2 JPY
+fr	currency/JPY unit-width-iso-code	-5	-5 JPY
+fr	currency/JPY unit-width-iso-code	1234.56	1 235 JPY
+fr	currency/JPY unit-width-narrow	1	1 ¥
+fr	currency/JPY unit-width-narrow	2	2 ¥
+fr	currency/JPY unit-width-narrow	-5	-5 ¥
+fr	currency/JPY unit-width-narrow	1234.56	1 235 ¥
+fr	currency/JPY unit-width-full-name	1	1 yen japonais
+fr	currency/JPY unit-width-full-name	2	2 yens japonais
+fr	currency/JPY unit-width-full-name	-5	-5 yens japonais
+fr	currency/JPY unit-width-full-name	1234.56	1 235 yens japonais
+fr	currency/SEK	1	1,00 SEK
+fr	currency/SEK	2	2,00 SEK
+fr	currency/SEK	-5	-5,00 SEK
+fr	currency/SEK	1234.56	1 234,56 SEK
+fr	currency/SEK unit-width-short	1	1,00 SEK
+fr	currency/SEK unit-width-short	2	2,00 SEK
+fr	currency/SEK unit-width-short	-5	-5,00 SEK
+fr	currency/SEK unit-width-short	1234.56	1 234,56 SEK
+fr	currency/SEK unit-width-iso-code	1	1,00 SEK
+fr	currency/SEK unit-width-iso-code	2	2,00 SEK
+fr	currency/SEK unit-width-iso-code	-5	-5,00 SEK
+fr	currency/SEK unit-width-iso-code	1234.56	1 234,56 SEK
+fr	currency/SEK unit-width-narrow	1	1,00 kr
+fr	currency/SEK unit-width-narrow	2	2,00 kr
+fr	currency/SEK unit-width-narrow	-5	-5,00 kr
+fr	currency/SEK unit-width-narrow	1234.56	1 234,56 kr
+fr	currency/SEK unit-width-full-name	1	1,00 couronne suédoise
+fr	currency/SEK unit-width-full-name	2	2,00 couronnes suédoises
+fr	currency/SEK unit-width-full-name	-5	-5,00 couronnes suédoises
+fr	currency/SEK unit-width-full-name	1234.56	1 234,56 couronnes suédoises
+fr	@@@*	0	0,00
+fr	@@@*	0.25	0,250
+fr	@@@*	1	1,00
+fr	@@@*	2	2,00
+fr	@@@*	-5	-5,00
+fr	@@@*	12	12,0
+fr	@@@*	1234.56	1 234,56
+fr	@*	0	0
+fr	@*	0.25	0,25
+fr	@*	1	1
+fr	@*	2	2
+fr	@*	-5	-5
+fr	@*	12	12
+fr	@*	1234.56	1 234,56
+fr	currency/USD @@@*	0	0,00 $US
+fr	currency/USD @@@*	0.25	0,250 $US
+fr	currency/USD @@@*	1	1,00 $US
+fr	currency/USD @@@*	2	2,00 $US
+fr	currency/USD @@@*	-5	-5,00 $US
+fr	currency/USD @@@*	12	12,0 $US
+fr	currency/USD @@@*	1234.56	1 234,56 $US
+fr	.00*	0	0,00
+fr	.00*	0.25	0,25
+fr	.00*	1	1,00
+fr	.00*	2	2,00
+fr	.00*	-5	-5,00
+fr	.00*	12	12,00
+fr	.00*	1234.56	1 234,56
+fr	.0*	0	0,0
+fr	.0*	0.25	0,25
+fr	.0*	1	1,0
+fr	.0*	2	2,0
+fr	.0*	-5	-5,0
+fr	.0*	12	12,0
+fr	.0*	1234.56	1 234,56
+fr	currency/EUR .0*	0	0,0 €
+fr	currency/EUR .0*	0.25	0,25 €
+fr	currency/EUR .0*	1	1,0 €
+fr	currency/EUR .0*	2	2,0 €
+fr	currency/EUR .0*	-5	-5,0 €
+fr	currency/EUR .0*	12	12,0 €
+fr	currency/EUR .0*	1234.56	1 234,56 €
+fr	%x100	0	0 %
+fr	%x100	0.25	25 %
+fr	%x100	1	100 %
+fr	%x100	2	200 %
+fr	%x100	-5	-500 %
+fr	%x100	12	1 200 %
+fr	%x100	1234.56	123 456 %
+fr	%x100 .00	0	0,00 %
+fr	%x100 .00	0.25	25,00 %
+fr	%x100 .00	1	100,00 %
+fr	%x100 .00	2	200,00 %
+fr	%x100 .00	-5	-500,00 %
+fr	%x100 .00	12	1 200,00 %
+fr	%x100 .00	1234.56	123 456,00 %
+fr	%x100 .00*	0	0,00 %
+fr	%x100 .00*	0.25	25,00 %
+fr	%x100 .00*	1	100,00 %
+fr	%x100 .00*	2	200,00 %
+fr	%x100 .00*	-5	-500,00 %
+fr	%x100 .00*	12	1 200,00 %
+fr	%x100 .00*	1234.56	123 456,00 %
+fr	%x100 @@@*	0	0,00 %
+fr	%x100 @@@*	0.25	25,0 %
+fr	%x100 @@@*	1	100 %
+fr	%x100 @@@*	2	200 %
+fr	%x100 @@@*	-5	-500 %
+fr	%x100 @@@*	12	1 200 %
+fr	%x100 @@@*	1234.56	123 456 %
+fr	measure-unit/length-meter per-measure-unit/duration-second	0	0 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second	0.25	0,25 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second	1	1 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second	2	2 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second	-5	-5 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second	12	12 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1 234,56 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	0	0 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	0.25	0,25 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	1	1 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	2	2 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	-5	-5 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	12	12 m/s
+fr	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1 234,56 m/s
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	0 kilomètre par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	0,25 kilomètre par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	1 kilomètre par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	2 kilomètres par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	-5 kilomètres par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	12 kilomètres par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	1 234,56 kilomètres par heure
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0km/h
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0,25km/h
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1km/h
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2km/h
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	-5km/h
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12km/h
+fr	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1 234,56km/h
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 l/km
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0,25 l/km
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 l/km
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 l/km
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	-5 l/km
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 l/km
+fr	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1 234,56 l/km
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0,25 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	-5 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1 234,56 Mo/s
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0 mégaoctet par seconde
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0,25 mégaoctet par seconde
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1 mégaoctet par seconde
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2 mégaoctets par seconde
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	-5 mégaoctets par seconde
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12 mégaoctets par seconde
+fr	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1 234,56 mégaoctets par seconde
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0,00 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0,25 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1,00 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2,00 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	-5,00 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12,00 m/s
+fr	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1 234,56 m/s
+ja	currency/USD	1	$1.00
+ja	currency/USD	2	$2.00
+ja	currency/USD	-5	-$5.00
+ja	currency/USD	1234.56	$1,234.56
+ja	currency/USD unit-width-short	1	$1.00
+ja	currency/USD unit-width-short	2	$2.00
+ja	currency/USD unit-width-short	-5	-$5.00
+ja	currency/USD unit-width-short	1234.56	$1,234.56
+ja	currency/USD unit-width-iso-code	1	USD 1.00
+ja	currency/USD unit-width-iso-code	2	USD 2.00
+ja	currency/USD unit-width-iso-code	-5	-USD 5.00
+ja	currency/USD unit-width-iso-code	1234.56	USD 1,234.56
+ja	currency/USD unit-width-narrow	1	$1.00
+ja	currency/USD unit-width-narrow	2	$2.00
+ja	currency/USD unit-width-narrow	-5	-$5.00
+ja	currency/USD unit-width-narrow	1234.56	$1,234.56
+ja	currency/USD unit-width-full-name	1	1.00米ドル
+ja	currency/USD unit-width-full-name	2	2.00米ドル
+ja	currency/USD unit-width-full-name	-5	-5.00米ドル
+ja	currency/USD unit-width-full-name	1234.56	1,234.56米ドル
+ja	currency/CAD	1	CA$1.00
+ja	currency/CAD	2	CA$2.00
+ja	currency/CAD	-5	-CA$5.00
+ja	currency/CAD	1234.56	CA$1,234.56
+ja	currency/CAD unit-width-short	1	CA$1.00
+ja	currency/CAD unit-width-short	2	CA$2.00
+ja	currency/CAD unit-width-short	-5	-CA$5.00
+ja	currency/CAD unit-width-short	1234.56	CA$1,234.56
+ja	currency/CAD unit-width-iso-code	1	CAD 1.00
+ja	currency/CAD unit-width-iso-code	2	CAD 2.00
+ja	currency/CAD unit-width-iso-code	-5	-CAD 5.00
+ja	currency/CAD unit-width-iso-code	1234.56	CAD 1,234.56
+ja	currency/CAD unit-width-narrow	1	$1.00
+ja	currency/CAD unit-width-narrow	2	$2.00
+ja	currency/CAD unit-width-narrow	-5	-$5.00
+ja	currency/CAD unit-width-narrow	1234.56	$1,234.56
+ja	currency/CAD unit-width-full-name	1	1.00カナダ ドル
+ja	currency/CAD unit-width-full-name	2	2.00カナダ ドル
+ja	currency/CAD unit-width-full-name	-5	-5.00カナダ ドル
+ja	currency/CAD unit-width-full-name	1234.56	1,234.56カナダ ドル
+ja	currency/EUR	1	€1.00
+ja	currency/EUR	2	€2.00
+ja	currency/EUR	-5	-€5.00
+ja	currency/EUR	1234.56	€1,234.56
+ja	currency/EUR unit-width-short	1	€1.00
+ja	currency/EUR unit-width-short	2	€2.00
+ja	currency/EUR unit-width-short	-5	-€5.00
+ja	currency/EUR unit-width-short	1234.56	€1,234.56
+ja	currency/EUR unit-width-iso-code	1	EUR 1.00
+ja	currency/EUR unit-width-iso-code	2	EUR 2.00
+ja	currency/EUR unit-width-iso-code	-5	-EUR 5.00
+ja	currency/EUR unit-width-iso-code	1234.56	EUR 1,234.56
+ja	currency/EUR unit-width-narrow	1	€1.00
+ja	currency/EUR unit-width-narrow	2	€2.00
+ja	currency/EUR unit-width-narrow	-5	-€5.00
+ja	currency/EUR unit-width-narrow	1234.56	€1,234.56
+ja	currency/EUR unit-width-full-name	1	1.00ユーロ
+ja	currency/EUR unit-width-full-name	2	2.00ユーロ
+ja	currency/EUR unit-width-full-name	-5	-5.00ユーロ
+ja	currency/EUR unit-width-full-name	1234.56	1,234.56ユーロ
+ja	currency/GBP	1	£1.00
+ja	currency/GBP	2	£2.00
+ja	currency/GBP	-5	-£5.00
+ja	currency/GBP	1234.56	£1,234.56
+ja	currency/GBP unit-width-short	1	£1.00
+ja	currency/GBP unit-width-short	2	£2.00
+ja	currency/GBP unit-width-short	-5	-£5.00
+ja	currency/GBP unit-width-short	1234.56	£1,234.56
+ja	currency/GBP unit-width-iso-code	1	GBP 1.00
+ja	currency/GBP unit-width-iso-code	2	GBP 2.00
+ja	currency/GBP unit-width-iso-code	-5	-GBP 5.00
+ja	currency/GBP unit-width-iso-code	1234.56	GBP 1,234.56
+ja	currency/GBP unit-width-narrow	1	£1.00
+ja	currency/GBP unit-width-narrow	2	£2.00
+ja	currency/GBP unit-width-narrow	-5	-£5.00
+ja	currency/GBP unit-width-narrow	1234.56	£1,234.56
+ja	currency/GBP unit-width-full-name	1	1.00英国ポンド
+ja	currency/GBP unit-width-full-name	2	2.00英国ポンド
+ja	currency/GBP unit-width-full-name	-5	-5.00英国ポンド
+ja	currency/GBP unit-width-full-name	1234.56	1,234.56英国ポンド
+ja	currency/JPY	1	￥1
+ja	currency/JPY	2	￥2
+ja	currency/JPY	-5	-￥5
+ja	currency/JPY	1234.56	￥1,235
+ja	currency/JPY unit-width-short	1	￥1
+ja	currency/JPY unit-width-short	2	￥2
+ja	currency/JPY unit-width-short	-5	-￥5
+ja	currency/JPY unit-width-short	1234.56	￥1,235
+ja	currency/JPY unit-width-iso-code	1	JPY 1
+ja	currency/JPY unit-width-iso-code	2	JPY 2
+ja	currency/JPY unit-width-iso-code	-5	-JPY 5
+ja	currency/JPY unit-width-iso-code	1234.56	JPY 1,235
+ja	currency/JPY unit-width-narrow	1	￥1
+ja	currency/JPY unit-width-narrow	2	￥2
+ja	currency/JPY unit-width-narrow	-5	-￥5
+ja	currency/JPY unit-width-narrow	1234.56	￥1,235
+ja	currency/JPY unit-width-full-name	1	1円
+ja	currency/JPY unit-width-full-name	2	2円
+ja	currency/JPY unit-width-full-name	-5	-5円
+ja	currency/JPY unit-width-full-name	1234.56	1,235円
+ja	currency/SEK	1	SEK 1.00
+ja	currency/SEK	2	SEK 2.00
+ja	currency/SEK	-5	-SEK 5.00
+ja	currency/SEK	1234.56	SEK 1,234.56
+ja	currency/SEK unit-width-short	1	SEK 1.00
+ja	currency/SEK unit-width-short	2	SEK 2.00
+ja	currency/SEK unit-width-short	-5	-SEK 5.00
+ja	currency/SEK unit-width-short	1234.56	SEK 1,234.56
+ja	currency/SEK unit-width-iso-code	1	SEK 1.00
+ja	currency/SEK unit-width-iso-code	2	SEK 2.00
+ja	currency/SEK unit-width-iso-code	-5	-SEK 5.00
+ja	currency/SEK unit-width-iso-code	1234.56	SEK 1,234.56
+ja	currency/SEK unit-width-narrow	1	kr 1.00
+ja	currency/SEK unit-width-narrow	2	kr 2.00
+ja	currency/SEK unit-width-narrow	-5	-kr 5.00
+ja	currency/SEK unit-width-narrow	1234.56	kr 1,234.56
+ja	currency/SEK unit-width-full-name	1	1.00スウェーデン クローナ
+ja	currency/SEK unit-width-full-name	2	2.00スウェーデン クローナ
+ja	currency/SEK unit-width-full-name	-5	-5.00スウェーデン クローナ
+ja	currency/SEK unit-width-full-name	1234.56	1,234.56スウェーデン クローナ
+ja	@@@*	0	0.00
+ja	@@@*	0.25	0.250
+ja	@@@*	1	1.00
+ja	@@@*	2	2.00
+ja	@@@*	-5	-5.00
+ja	@@@*	12	12.0
+ja	@@@*	1234.56	1,234.56
+ja	@*	0	0
+ja	@*	0.25	0.25
+ja	@*	1	1
+ja	@*	2	2
+ja	@*	-5	-5
+ja	@*	12	12
+ja	@*	1234.56	1,234.56
+ja	currency/USD @@@*	0	$0.00
+ja	currency/USD @@@*	0.25	$0.250
+ja	currency/USD @@@*	1	$1.00
+ja	currency/USD @@@*	2	$2.00
+ja	currency/USD @@@*	-5	-$5.00
+ja	currency/USD @@@*	12	$12.0
+ja	currency/USD @@@*	1234.56	$1,234.56
+ja	.00*	0	0.00
+ja	.00*	0.25	0.25
+ja	.00*	1	1.00
+ja	.00*	2	2.00
+ja	.00*	-5	-5.00
+ja	.00*	12	12.00
+ja	.00*	1234.56	1,234.56
+ja	.0*	0	0.0
+ja	.0*	0.25	0.25
+ja	.0*	1	1.0
+ja	.0*	2	2.0
+ja	.0*	-5	-5.0
+ja	.0*	12	12.0
+ja	.0*	1234.56	1,234.56
+ja	currency/EUR .0*	0	€0.0
+ja	currency/EUR .0*	0.25	€0.25
+ja	currency/EUR .0*	1	€1.0
+ja	currency/EUR .0*	2	€2.0
+ja	currency/EUR .0*	-5	-€5.0
+ja	currency/EUR .0*	12	€12.0
+ja	currency/EUR .0*	1234.56	€1,234.56
+ja	%x100	0	0%
+ja	%x100	0.25	25%
+ja	%x100	1	100%
+ja	%x100	2	200%
+ja	%x100	-5	-500%
+ja	%x100	12	1,200%
+ja	%x100	1234.56	123,456%
+ja	%x100 .00	0	0.00%
+ja	%x100 .00	0.25	25.00%
+ja	%x100 .00	1	100.00%
+ja	%x100 .00	2	200.00%
+ja	%x100 .00	-5	-500.00%
+ja	%x100 .00	12	1,200.00%
+ja	%x100 .00	1234.56	123,456.00%
+ja	%x100 .00*	0	0.00%
+ja	%x100 .00*	0.25	25.00%
+ja	%x100 .00*	1	100.00%
+ja	%x100 .00*	2	200.00%
+ja	%x100 .00*	-5	-500.00%
+ja	%x100 .00*	12	1,200.00%
+ja	%x100 .00*	1234.56	123,456.00%
+ja	%x100 @@@*	0	0.00%
+ja	%x100 @@@*	0.25	25.0%
+ja	%x100 @@@*	1	100%
+ja	%x100 @@@*	2	200%
+ja	%x100 @@@*	-5	-500%
+ja	%x100 @@@*	12	1,200%
+ja	%x100 @@@*	1234.56	123,456%
+ja	measure-unit/length-meter per-measure-unit/duration-second	0	0 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second	0.25	0.25 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second	1	1 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second	2	2 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second	-5	-5 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second	12	12 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1,234.56 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	0	0 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	0.25	0.25 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	1	1 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	2	2 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	-5	-5 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	12	12 m/s
+ja	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1,234.56 m/s
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	時速 0 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	時速 0.25 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	時速 1 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	時速 2 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	時速 -5 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	時速 12 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	時速 1,234.56 キロメートル
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0km/h
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0.25km/h
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1km/h
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2km/h
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	-5km/h
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12km/h
+ja	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1,234.56km/h
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 L/km
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0.25 L/km
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 L/km
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 L/km
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	-5 L/km
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 L/km
+ja	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1,234.56 L/km
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0.25 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	-5 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1,234.56 MB/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0 メガバイト/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0.25 メガバイト/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1 メガバイト/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2 メガバイト/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	-5 メガバイト/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12 メガバイト/秒
+ja	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1,234.56 メガバイト/秒
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0.00 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0.25 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1.00 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2.00 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	-5.00 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12.00 m/s
+ja	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1,234.56 m/s
+ru	currency/USD	1	1,00 $
+ru	currency/USD	2	2,00 $
+ru	currency/USD	-5	-5,00 $
+ru	currency/USD	1234.56	1 234,56 $
+ru	currency/USD unit-width-short	1	1,00 $
+ru	currency/USD unit-width-short	2	2,00 $
+ru	currency/USD unit-width-short	-5	-5,00 $
+ru	currency/USD unit-width-short	1234.56	1 234,56 $
+ru	currency/USD unit-width-iso-code	1	1,00 USD
+ru	currency/USD unit-width-iso-code	2	2,00 USD
+ru	currency/USD unit-width-iso-code	-5	-5,00 USD
+ru	currency/USD unit-width-iso-code	1234.56	1 234,56 USD
+ru	currency/USD unit-width-narrow	1	1,00 $
+ru	currency/USD unit-width-narrow	2	2,00 $
+ru	currency/USD unit-width-narrow	-5	-5,00 $
+ru	currency/USD unit-width-narrow	1234.56	1 234,56 $
+ru	currency/USD unit-width-full-name	1	1,00 доллара США
+ru	currency/USD unit-width-full-name	2	2,00 доллара США
+ru	currency/USD unit-width-full-name	-5	-5,00 доллара США
+ru	currency/USD unit-width-full-name	1234.56	1 234,56 доллара США
+ru	currency/CAD	1	1,00 CA$
+ru	currency/CAD	2	2,00 CA$
+ru	currency/CAD	-5	-5,00 CA$
+ru	currency/CAD	1234.56	1 234,56 CA$
+ru	currency/CAD unit-width-short	1	1,00 CA$
+ru	currency/CAD unit-width-short	2	2,00 CA$
+ru	currency/CAD unit-width-short	-5	-5,00 CA$
+ru	currency/CAD unit-width-short	1234.56	1 234,56 CA$
+ru	currency/CAD unit-width-iso-code	1	1,00 CAD
+ru	currency/CAD unit-width-iso-code	2	2,00 CAD
+ru	currency/CAD unit-width-iso-code	-5	-5,00 CAD
+ru	currency/CAD unit-width-iso-code	1234.56	1 234,56 CAD
+ru	currency/CAD unit-width-narrow	1	1,00 $
+ru	currency/CAD unit-width-narrow	2	2,00 $
+ru	currency/CAD unit-width-narrow	-5	-5,00 $
+ru	currency/CAD unit-width-narrow	1234.56	1 234,56 $
+ru	currency/CAD unit-width-full-name	1	1,00 канадского доллара
+ru	currency/CAD unit-width-full-name	2	2,00 канадского доллара
+ru	currency/CAD unit-width-full-name	-5	-5,00 канадского доллара
+ru	currency/CAD unit-width-full-name	1234.56	1 234,56 канадского доллара
+ru	currency/EUR	1	1,00 €
+ru	currency/EUR	2	2,00 €
+ru	currency/EUR	-5	-5,00 €
+ru	currency/EUR	1234.56	1 234,56 €
+ru	currency/EUR unit-width-short	1	1,00 €
+ru	currency/EUR unit-width-short	2	2,00 €
+ru	currency/EUR unit-width-short	-5	-5,00 €
+ru	currency/EUR unit-width-short	1234.56	1 234,56 €
+ru	currency/EUR unit-width-iso-code	1	1,00 EUR
+ru	currency/EUR unit-width-iso-code	2	2,00 EUR
+ru	currency/EUR unit-width-iso-code	-5	-5,00 EUR
+ru	currency/EUR unit-width-iso-code	1234.56	1 234,56 EUR
+ru	currency/EUR unit-width-narrow	1	1,00 €
+ru	currency/EUR unit-width-narrow	2	2,00 €
+ru	currency/EUR unit-width-narrow	-5	-5,00 €
+ru	currency/EUR unit-width-narrow	1234.56	1 234,56 €
+ru	currency/EUR unit-width-full-name	1	1,00 евро
+ru	currency/EUR unit-width-full-name	2	2,00 евро
+ru	currency/EUR unit-width-full-name	-5	-5,00 евро
+ru	currency/EUR unit-width-full-name	1234.56	1 234,56 евро
+ru	currency/GBP	1	1,00 £
+ru	currency/GBP	2	2,00 £
+ru	currency/GBP	-5	-5,00 £
+ru	currency/GBP	1234.56	1 234,56 £
+ru	currency/GBP unit-width-short	1	1,00 £
+ru	currency/GBP unit-width-short	2	2,00 £
+ru	currency/GBP unit-width-short	-5	-5,00 £
+ru	currency/GBP unit-width-short	1234.56	1 234,56 £
+ru	currency/GBP unit-width-iso-code	1	1,00 GBP
+ru	currency/GBP unit-width-iso-code	2	2,00 GBP
+ru	currency/GBP unit-width-iso-code	-5	-5,00 GBP
+ru	currency/GBP unit-width-iso-code	1234.56	1 234,56 GBP
+ru	currency/GBP unit-width-narrow	1	1,00 £
+ru	currency/GBP unit-width-narrow	2	2,00 £
+ru	currency/GBP unit-width-narrow	-5	-5,00 £
+ru	currency/GBP unit-width-narrow	1234.56	1 234,56 £
+ru	currency/GBP unit-width-full-name	1	1,00 британского фунта стерлингов
+ru	currency/GBP unit-width-full-name	2	2,00 британского фунта стерлингов
+ru	currency/GBP unit-width-full-name	-5	-5,00 британского фунта стерлингов
+ru	currency/GBP unit-width-full-name	1234.56	1 234,56 британского фунта стерлингов
+ru	currency/JPY	1	1 ¥
+ru	currency/JPY	2	2 ¥
+ru	currency/JPY	-5	-5 ¥
+ru	currency/JPY	1234.56	1 235 ¥
+ru	currency/JPY unit-width-short	1	1 ¥
+ru	currency/JPY unit-width-short	2	2 ¥
+ru	currency/JPY unit-width-short	-5	-5 ¥
+ru	currency/JPY unit-width-short	1234.56	1 235 ¥
+ru	currency/JPY unit-width-iso-code	1	1 JPY
+ru	currency/JPY unit-width-iso-code	2	2 JPY
+ru	currency/JPY unit-width-iso-code	-5	-5 JPY
+ru	currency/JPY unit-width-iso-code	1234.56	1 235 JPY
+ru	currency/JPY unit-width-narrow	1	1 ¥
+ru	currency/JPY unit-width-narrow	2	2 ¥
+ru	currency/JPY unit-width-narrow	-5	-5 ¥
+ru	currency/JPY unit-width-narrow	1234.56	1 235 ¥
+ru	currency/JPY unit-width-full-name	1	1 японская иена
+ru	currency/JPY unit-width-full-name	2	2 японские иены
+ru	currency/JPY unit-width-full-name	-5	-5 японских иен
+ru	currency/JPY unit-width-full-name	1234.56	1 235 японских иен
+ru	currency/SEK	1	1,00 SEK
+ru	currency/SEK	2	2,00 SEK
+ru	currency/SEK	-5	-5,00 SEK
+ru	currency/SEK	1234.56	1 234,56 SEK
+ru	currency/SEK unit-width-short	1	1,00 SEK
+ru	currency/SEK unit-width-short	2	2,00 SEK
+ru	currency/SEK unit-width-short	-5	-5,00 SEK
+ru	currency/SEK unit-width-short	1234.56	1 234,56 SEK
+ru	currency/SEK unit-width-iso-code	1	1,00 SEK
+ru	currency/SEK unit-width-iso-code	2	2,00 SEK
+ru	currency/SEK unit-width-iso-code	-5	-5,00 SEK
+ru	currency/SEK unit-width-iso-code	1234.56	1 234,56 SEK
+ru	currency/SEK unit-width-narrow	1	1,00 kr
+ru	currency/SEK unit-width-narrow	2	2,00 kr
+ru	currency/SEK unit-width-narrow	-5	-5,00 kr
+ru	currency/SEK unit-width-narrow	1234.56	1 234,56 kr
+ru	currency/SEK unit-width-full-name	1	1,00 шведской кроны
+ru	currency/SEK unit-width-full-name	2	2,00 шведской кроны
+ru	currency/SEK unit-width-full-name	-5	-5,00 шведской кроны
+ru	currency/SEK unit-width-full-name	1234.56	1 234,56 шведской кроны
+ru	@@@*	0	0,00
+ru	@@@*	0.25	0,250
+ru	@@@*	1	1,00
+ru	@@@*	2	2,00
+ru	@@@*	-5	-5,00
+ru	@@@*	12	12,0
+ru	@@@*	1234.56	1 234,56
+ru	@*	0	0
+ru	@*	0.25	0,25
+ru	@*	1	1
+ru	@*	2	2
+ru	@*	-5	-5
+ru	@*	12	12
+ru	@*	1234.56	1 234,56
+ru	currency/USD @@@*	0	0,00 $
+ru	currency/USD @@@*	0.25	0,250 $
+ru	currency/USD @@@*	1	1,00 $
+ru	currency/USD @@@*	2	2,00 $
+ru	currency/USD @@@*	-5	-5,00 $
+ru	currency/USD @@@*	12	12,0 $
+ru	currency/USD @@@*	1234.56	1 234,56 $
+ru	.00*	0	0,00
+ru	.00*	0.25	0,25
+ru	.00*	1	1,00
+ru	.00*	2	2,00
+ru	.00*	-5	-5,00
+ru	.00*	12	12,00
+ru	.00*	1234.56	1 234,56
+ru	.0*	0	0,0
+ru	.0*	0.25	0,25
+ru	.0*	1	1,0
+ru	.0*	2	2,0
+ru	.0*	-5	-5,0
+ru	.0*	12	12,0
+ru	.0*	1234.56	1 234,56
+ru	currency/EUR .0*	0	0,0 €
+ru	currency/EUR .0*	0.25	0,25 €
+ru	currency/EUR .0*	1	1,0 €
+ru	currency/EUR .0*	2	2,0 €
+ru	currency/EUR .0*	-5	-5,0 €
+ru	currency/EUR .0*	12	12,0 €
+ru	currency/EUR .0*	1234.56	1 234,56 €
+ru	%x100	0	0 %
+ru	%x100	0.25	25 %
+ru	%x100	1	100 %
+ru	%x100	2	200 %
+ru	%x100	-5	-500 %
+ru	%x100	12	1 200 %
+ru	%x100	1234.56	123 456 %
+ru	%x100 .00	0	0,00 %
+ru	%x100 .00	0.25	25,00 %
+ru	%x100 .00	1	100,00 %
+ru	%x100 .00	2	200,00 %
+ru	%x100 .00	-5	-500,00 %
+ru	%x100 .00	12	1 200,00 %
+ru	%x100 .00	1234.56	123 456,00 %
+ru	%x100 .00*	0	0,00 %
+ru	%x100 .00*	0.25	25,00 %
+ru	%x100 .00*	1	100,00 %
+ru	%x100 .00*	2	200,00 %
+ru	%x100 .00*	-5	-500,00 %
+ru	%x100 .00*	12	1 200,00 %
+ru	%x100 .00*	1234.56	123 456,00 %
+ru	%x100 @@@*	0	0,00 %
+ru	%x100 @@@*	0.25	25,0 %
+ru	%x100 @@@*	1	100 %
+ru	%x100 @@@*	2	200 %
+ru	%x100 @@@*	-5	-500 %
+ru	%x100 @@@*	12	1 200 %
+ru	%x100 @@@*	1234.56	123 456 %
+ru	measure-unit/length-meter per-measure-unit/duration-second	0	0 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second	0.25	0,25 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second	1	1 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second	2	2 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second	-5	-5 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second	12	12 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1 234,56 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	0	0 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	0.25	0,25 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	1	1 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	2	2 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	-5	-5 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	12	12 м/с
+ru	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1 234,56 м/с
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	0 километров в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	0,25 километра в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	1 километр в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	2 километра в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	-5 километров в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	12 километров в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	1 234,56 километра в час
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0 км/ч
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0,25 км/ч
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1 км/ч
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2 км/ч
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	-5 км/ч
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12 км/ч
+ru	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1 234,56 км/ч
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 л/км
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0,25 л/км
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 л/км
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 л/км
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	-5 л/км
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 л/км
+ru	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1 234,56 л/км
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0,25 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	-5 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1 234,56 МБ/c
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0 мегабайт в секунду
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0,25 мегабайта в секунду
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1 мегабайт в секунду
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2 мегабайта в секунду
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	-5 мегабайт в секунду
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12 мегабайт в секунду
+ru	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1 234,56 мегабайта в секунду
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0,00 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0,25 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1,00 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2,00 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	-5,00 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12,00 м/с
+ru	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1 234,56 м/с
+sv	currency/USD	1	1,00 US$
+sv	currency/USD	2	2,00 US$
+sv	currency/USD	-5	−5,00 US$
+sv	currency/USD	1234.56	1 234,56 US$
+sv	currency/USD unit-width-short	1	1,00 US$
+sv	currency/USD unit-width-short	2	2,00 US$
+sv	currency/USD unit-width-short	-5	−5,00 US$
+sv	currency/USD unit-width-short	1234.56	1 234,56 US$
+sv	currency/USD unit-width-iso-code	1	1,00 USD
+sv	currency/USD unit-width-iso-code	2	2,00 USD
+sv	currency/USD unit-width-iso-code	-5	−5,00 USD
+sv	currency/USD unit-width-iso-code	1234.56	1 234,56 USD
+sv	currency/USD unit-width-narrow	1	1,00 $
+sv	currency/USD unit-width-narrow	2	2,00 $
+sv	currency/USD unit-width-narrow	-5	−5,00 $
+sv	currency/USD unit-width-narrow	1234.56	1 234,56 $
+sv	currency/USD unit-width-full-name	1	1,00 amerikanska dollar
+sv	currency/USD unit-width-full-name	2	2,00 amerikanska dollar
+sv	currency/USD unit-width-full-name	-5	−5,00 amerikanska dollar
+sv	currency/USD unit-width-full-name	1234.56	1 234,56 amerikanska dollar
+sv	currency/CAD	1	1,00 CA$
+sv	currency/CAD	2	2,00 CA$
+sv	currency/CAD	-5	−5,00 CA$
+sv	currency/CAD	1234.56	1 234,56 CA$
+sv	currency/CAD unit-width-short	1	1,00 CA$
+sv	currency/CAD unit-width-short	2	2,00 CA$
+sv	currency/CAD unit-width-short	-5	−5,00 CA$
+sv	currency/CAD unit-width-short	1234.56	1 234,56 CA$
+sv	currency/CAD unit-width-iso-code	1	1,00 CAD
+sv	currency/CAD unit-width-iso-code	2	2,00 CAD
+sv	currency/CAD unit-width-iso-code	-5	−5,00 CAD
+sv	currency/CAD unit-width-iso-code	1234.56	1 234,56 CAD
+sv	currency/CAD unit-width-narrow	1	1,00 $
+sv	currency/CAD unit-width-narrow	2	2,00 $
+sv	currency/CAD unit-width-narrow	-5	−5,00 $
+sv	currency/CAD unit-width-narrow	1234.56	1 234,56 $
+sv	currency/CAD unit-width-full-name	1	1,00 kanadensiska dollar
+sv	currency/CAD unit-width-full-name	2	2,00 kanadensiska dollar
+sv	currency/CAD unit-width-full-name	-5	−5,00 kanadensiska dollar
+sv	currency/CAD unit-width-full-name	1234.56	1 234,56 kanadensiska dollar
+sv	currency/EUR	1	1,00 €
+sv	currency/EUR	2	2,00 €
+sv	currency/EUR	-5	−5,00 €
+sv	currency/EUR	1234.56	1 234,56 €
+sv	currency/EUR unit-width-short	1	1,00 €
+sv	currency/EUR unit-width-short	2	2,00 €
+sv	currency/EUR unit-width-short	-5	−5,00 €
+sv	currency/EUR unit-width-short	1234.56	1 234,56 €
+sv	currency/EUR unit-width-iso-code	1	1,00 EUR
+sv	currency/EUR unit-width-iso-code	2	2,00 EUR
+sv	currency/EUR unit-width-iso-code	-5	−5,00 EUR
+sv	currency/EUR unit-width-iso-code	1234.56	1 234,56 EUR
+sv	currency/EUR unit-width-narrow	1	1,00 €
+sv	currency/EUR unit-width-narrow	2	2,00 €
+sv	currency/EUR unit-width-narrow	-5	−5,00 €
+sv	currency/EUR unit-width-narrow	1234.56	1 234,56 €
+sv	currency/EUR unit-width-full-name	1	1,00 euro
+sv	currency/EUR unit-width-full-name	2	2,00 euro
+sv	currency/EUR unit-width-full-name	-5	−5,00 euro
+sv	currency/EUR unit-width-full-name	1234.56	1 234,56 euro
+sv	currency/GBP	1	1,00 GBP
+sv	currency/GBP	2	2,00 GBP
+sv	currency/GBP	-5	−5,00 GBP
+sv	currency/GBP	1234.56	1 234,56 GBP
+sv	currency/GBP unit-width-short	1	1,00 GBP
+sv	currency/GBP unit-width-short	2	2,00 GBP
+sv	currency/GBP unit-width-short	-5	−5,00 GBP
+sv	currency/GBP unit-width-short	1234.56	1 234,56 GBP
+sv	currency/GBP unit-width-iso-code	1	1,00 GBP
+sv	currency/GBP unit-width-iso-code	2	2,00 GBP
+sv	currency/GBP unit-width-iso-code	-5	−5,00 GBP
+sv	currency/GBP unit-width-iso-code	1234.56	1 234,56 GBP
+sv	currency/GBP unit-width-narrow	1	1,00 £
+sv	currency/GBP unit-width-narrow	2	2,00 £
+sv	currency/GBP unit-width-narrow	-5	−5,00 £
+sv	currency/GBP unit-width-narrow	1234.56	1 234,56 £
+sv	currency/GBP unit-width-full-name	1	1,00 brittiska pund
+sv	currency/GBP unit-width-full-name	2	2,00 brittiska pund
+sv	currency/GBP unit-width-full-name	-5	−5,00 brittiska pund
+sv	currency/GBP unit-width-full-name	1234.56	1 234,56 brittiska pund
+sv	currency/JPY	1	1 JPY
+sv	currency/JPY	2	2 JPY
+sv	currency/JPY	-5	−5 JPY
+sv	currency/JPY	1234.56	1 235 JPY
+sv	currency/JPY unit-width-short	1	1 JPY
+sv	currency/JPY unit-width-short	2	2 JPY
+sv	currency/JPY unit-width-short	-5	−5 JPY
+sv	currency/JPY unit-width-short	1234.56	1 235 JPY
+sv	currency/JPY unit-width-iso-code	1	1 JPY
+sv	currency/JPY unit-width-iso-code	2	2 JPY
+sv	currency/JPY unit-width-iso-code	-5	−5 JPY
+sv	currency/JPY unit-width-iso-code	1234.56	1 235 JPY
+sv	currency/JPY unit-width-narrow	1	1 ¥
+sv	currency/JPY unit-width-narrow	2	2 ¥
+sv	currency/JPY unit-width-narrow	-5	−5 ¥
+sv	currency/JPY unit-width-narrow	1234.56	1 235 ¥
+sv	currency/JPY unit-width-full-name	1	1 japansk yen
+sv	currency/JPY unit-width-full-name	2	2 japanska yen
+sv	currency/JPY unit-width-full-name	-5	−5 japanska yen
+sv	currency/JPY unit-width-full-name	1234.56	1 235 japanska yen
+sv	currency/SEK	1	1,00 kr
+sv	currency/SEK	2	2,00 kr
+sv	currency/SEK	-5	−5,00 kr
+sv	currency/SEK	1234.56	1 234,56 kr
+sv	currency/SEK unit-width-short	1	1,00 kr
+sv	currency/SEK unit-width-short	2	2,00 kr
+sv	currency/SEK unit-width-short	-5	−5,00 kr
+sv	currency/SEK unit-width-short	1234.56	1 234,56 kr
+sv	currency/SEK unit-width-iso-code	1	1,00 SEK
+sv	currency/SEK unit-width-iso-code	2	2,00 SEK
+sv	currency/SEK unit-width-iso-code	-5	−5,00 SEK
+sv	currency/SEK unit-width-iso-code	1234.56	1 234,56 SEK
+sv	currency/SEK unit-width-narrow	1	1,00 kr
+sv	currency/SEK unit-width-narrow	2	2,00 kr
+sv	currency/SEK unit-width-narrow	-5	−5,00 kr
+sv	currency/SEK unit-width-narrow	1234.56	1 234,56 kr
+sv	currency/SEK unit-width-full-name	1	1,00 svenska kronor
+sv	currency/SEK unit-width-full-name	2	2,00 svenska kronor
+sv	currency/SEK unit-width-full-name	-5	−5,00 svenska kronor
+sv	currency/SEK unit-width-full-name	1234.56	1 234,56 svenska kronor
+sv	@@@*	0	0,00
+sv	@@@*	0.25	0,250
+sv	@@@*	1	1,00
+sv	@@@*	2	2,00
+sv	@@@*	-5	−5,00
+sv	@@@*	12	12,0
+sv	@@@*	1234.56	1 234,56
+sv	@*	0	0
+sv	@*	0.25	0,25
+sv	@*	1	1
+sv	@*	2	2
+sv	@*	-5	−5
+sv	@*	12	12
+sv	@*	1234.56	1 234,56
+sv	currency/USD @@@*	0	0,00 US$
+sv	currency/USD @@@*	0.25	0,250 US$
+sv	currency/USD @@@*	1	1,00 US$
+sv	currency/USD @@@*	2	2,00 US$
+sv	currency/USD @@@*	-5	−5,00 US$
+sv	currency/USD @@@*	12	12,0 US$
+sv	currency/USD @@@*	1234.56	1 234,56 US$
+sv	.00*	0	0,00
+sv	.00*	0.25	0,25
+sv	.00*	1	1,00
+sv	.00*	2	2,00
+sv	.00*	-5	−5,00
+sv	.00*	12	12,00
+sv	.00*	1234.56	1 234,56
+sv	.0*	0	0,0
+sv	.0*	0.25	0,25
+sv	.0*	1	1,0
+sv	.0*	2	2,0
+sv	.0*	-5	−5,0
+sv	.0*	12	12,0
+sv	.0*	1234.56	1 234,56
+sv	currency/EUR .0*	0	0,0 €
+sv	currency/EUR .0*	0.25	0,25 €
+sv	currency/EUR .0*	1	1,0 €
+sv	currency/EUR .0*	2	2,0 €
+sv	currency/EUR .0*	-5	−5,0 €
+sv	currency/EUR .0*	12	12,0 €
+sv	currency/EUR .0*	1234.56	1 234,56 €
+sv	%x100	0	0 %
+sv	%x100	0.25	25 %
+sv	%x100	1	100 %
+sv	%x100	2	200 %
+sv	%x100	-5	−500 %
+sv	%x100	12	1 200 %
+sv	%x100	1234.56	123 456 %
+sv	%x100 .00	0	0,00 %
+sv	%x100 .00	0.25	25,00 %
+sv	%x100 .00	1	100,00 %
+sv	%x100 .00	2	200,00 %
+sv	%x100 .00	-5	−500,00 %
+sv	%x100 .00	12	1 200,00 %
+sv	%x100 .00	1234.56	123 456,00 %
+sv	%x100 .00*	0	0,00 %
+sv	%x100 .00*	0.25	25,00 %
+sv	%x100 .00*	1	100,00 %
+sv	%x100 .00*	2	200,00 %
+sv	%x100 .00*	-5	−500,00 %
+sv	%x100 .00*	12	1 200,00 %
+sv	%x100 .00*	1234.56	123 456,00 %
+sv	%x100 @@@*	0	0,00 %
+sv	%x100 @@@*	0.25	25,0 %
+sv	%x100 @@@*	1	100 %
+sv	%x100 @@@*	2	200 %
+sv	%x100 @@@*	-5	−500 %
+sv	%x100 @@@*	12	1 200 %
+sv	%x100 @@@*	1234.56	123 456 %
+sv	measure-unit/length-meter per-measure-unit/duration-second	0	0 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second	0.25	0,25 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second	1	1 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second	2	2 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second	-5	−5 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second	12	12 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1 234,56 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	0	0 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	0.25	0,25 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	1	1 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	2	2 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	-5	−5 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	12	12 m/s
+sv	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1 234,56 m/s
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	0 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	0,25 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	1 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	2 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	−5 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	12 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	1 234,56 kilometer per timme
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0km/h
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0,25km/h
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1km/h
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2km/h
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	−5km/h
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12km/h
+sv	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1 234,56km/h
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 l/km
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0,25 l/km
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 l/km
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 l/km
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	−5 l/km
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 l/km
+sv	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1 234,56 l/km
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0,25 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	−5 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1 234,56 MB/s
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0 megabyte per sekund
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0,25 megabyte per sekund
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1 megabyte per sekund
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2 megabyte per sekund
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	−5 megabyte per sekund
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12 megabyte per sekund
+sv	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1 234,56 megabyte per sekund
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0,00 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0,25 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1,00 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2,00 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	−5,00 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12,00 m/s
+sv	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1 234,56 m/s
+zh	currency/USD	1	US$1.00
+zh	currency/USD	2	US$2.00
+zh	currency/USD	-5	-US$5.00
+zh	currency/USD	1234.56	US$1,234.56
+zh	currency/USD unit-width-short	1	US$1.00
+zh	currency/USD unit-width-short	2	US$2.00
+zh	currency/USD unit-width-short	-5	-US$5.00
+zh	currency/USD unit-width-short	1234.56	US$1,234.56
+zh	currency/USD unit-width-iso-code	1	USD 1.00
+zh	currency/USD unit-width-iso-code	2	USD 2.00
+zh	currency/USD unit-width-iso-code	-5	-USD 5.00
+zh	currency/USD unit-width-iso-code	1234.56	USD 1,234.56
+zh	currency/USD unit-width-narrow	1	$1.00
+zh	currency/USD unit-width-narrow	2	$2.00
+zh	currency/USD unit-width-narrow	-5	-$5.00
+zh	currency/USD unit-width-narrow	1234.56	$1,234.56
+zh	currency/USD unit-width-full-name	1	1.00美元
+zh	currency/USD unit-width-full-name	2	2.00美元
+zh	currency/USD unit-width-full-name	-5	-5.00美元
+zh	currency/USD unit-width-full-name	1234.56	1,234.56美元
+zh	currency/CAD	1	CA$1.00
+zh	currency/CAD	2	CA$2.00
+zh	currency/CAD	-5	-CA$5.00
+zh	currency/CAD	1234.56	CA$1,234.56
+zh	currency/CAD unit-width-short	1	CA$1.00
+zh	currency/CAD unit-width-short	2	CA$2.00
+zh	currency/CAD unit-width-short	-5	-CA$5.00
+zh	currency/CAD unit-width-short	1234.56	CA$1,234.56
+zh	currency/CAD unit-width-iso-code	1	CAD 1.00
+zh	currency/CAD unit-width-iso-code	2	CAD 2.00
+zh	currency/CAD unit-width-iso-code	-5	-CAD 5.00
+zh	currency/CAD unit-width-iso-code	1234.56	CAD 1,234.56
+zh	currency/CAD unit-width-narrow	1	$1.00
+zh	currency/CAD unit-width-narrow	2	$2.00
+zh	currency/CAD unit-width-narrow	-5	-$5.00
+zh	currency/CAD unit-width-narrow	1234.56	$1,234.56
+zh	currency/CAD unit-width-full-name	1	1.00加拿大元
+zh	currency/CAD unit-width-full-name	2	2.00加拿大元
+zh	currency/CAD unit-width-full-name	-5	-5.00加拿大元
+zh	currency/CAD unit-width-full-name	1234.56	1,234.56加拿大元
+zh	currency/EUR	1	€1.00
+zh	currency/EUR	2	€2.00
+zh	currency/EUR	-5	-€5.00
+zh	currency/EUR	1234.56	€1,234.56
+zh	currency/EUR unit-width-short	1	€1.00
+zh	currency/EUR unit-width-short	2	€2.00
+zh	currency/EUR unit-width-short	-5	-€5.00
+zh	currency/EUR unit-width-short	1234.56	€1,234.56
+zh	currency/EUR unit-width-iso-code	1	EUR 1.00
+zh	currency/EUR unit-width-iso-code	2	EUR 2.00
+zh	currency/EUR unit-width-iso-code	-5	-EUR 5.00
+zh	currency/EUR unit-width-iso-code	1234.56	EUR 1,234.56
+zh	currency/EUR unit-width-narrow	1	€1.00
+zh	currency/EUR unit-width-narrow	2	€2.00
+zh	currency/EUR unit-width-narrow	-5	-€5.00
+zh	currency/EUR unit-width-narrow	1234.56	€1,234.56
+zh	currency/EUR unit-width-full-name	1	1.00欧元
+zh	currency/EUR unit-width-full-name	2	2.00欧元
+zh	currency/EUR unit-width-full-name	-5	-5.00欧元
+zh	currency/EUR unit-width-full-name	1234.56	1,234.56欧元
+zh	currency/GBP	1	£1.00
+zh	currency/GBP	2	£2.00
+zh	currency/GBP	-5	-£5.00
+zh	currency/GBP	1234.56	£1,234.56
+zh	currency/GBP unit-width-short	1	£1.00
+zh	currency/GBP unit-width-short	2	£2.00
+zh	currency/GBP unit-width-short	-5	-£5.00
+zh	currency/GBP unit-width-short	1234.56	£1,234.56
+zh	currency/GBP unit-width-iso-code	1	GBP 1.00
+zh	currency/GBP unit-width-iso-code	2	GBP 2.00
+zh	currency/GBP unit-width-iso-code	-5	-GBP 5.00
+zh	currency/GBP unit-width-iso-code	1234.56	GBP 1,234.56
+zh	currency/GBP unit-width-narrow	1	£1.00
+zh	currency/GBP unit-width-narrow	2	£2.00
+zh	currency/GBP unit-width-narrow	-5	-£5.00
+zh	currency/GBP unit-width-narrow	1234.56	£1,234.56
+zh	currency/GBP unit-width-full-name	1	1.00英镑
+zh	currency/GBP unit-width-full-name	2	2.00英镑
+zh	currency/GBP unit-width-full-name	-5	-5.00英镑
+zh	currency/GBP unit-width-full-name	1234.56	1,234.56英镑
+zh	currency/JPY	1	JP¥1
+zh	currency/JPY	2	JP¥2
+zh	currency/JPY	-5	-JP¥5
+zh	currency/JPY	1234.56	JP¥1,235
+zh	currency/JPY unit-width-short	1	JP¥1
+zh	currency/JPY unit-width-short	2	JP¥2
+zh	currency/JPY unit-width-short	-5	-JP¥5
+zh	currency/JPY unit-width-short	1234.56	JP¥1,235
+zh	currency/JPY unit-width-iso-code	1	JPY 1
+zh	currency/JPY unit-width-iso-code	2	JPY 2
+zh	currency/JPY unit-width-iso-code	-5	-JPY 5
+zh	currency/JPY unit-width-iso-code	1234.56	JPY 1,235
+zh	currency/JPY unit-width-narrow	1	¥1
+zh	currency/JPY unit-width-narrow	2	¥2
+zh	currency/JPY unit-width-narrow	-5	-¥5
+zh	currency/JPY unit-width-narrow	1234.56	¥1,235
+zh	currency/JPY unit-width-full-name	1	1日元
+zh	currency/JPY unit-width-full-name	2	2日元
+zh	currency/JPY unit-width-full-name	-5	-5日元
+zh	currency/JPY unit-width-full-name	1234.56	1,235日元
+zh	currency/SEK	1	SEK 1.00
+zh	currency/SEK	2	SEK 2.00
+zh	currency/SEK	-5	-SEK 5.00
+zh	currency/SEK	1234.56	SEK 1,234.56
+zh	currency/SEK unit-width-short	1	SEK 1.00
+zh	currency/SEK unit-width-short	2	SEK 2.00
+zh	currency/SEK unit-width-short	-5	-SEK 5.00
+zh	currency/SEK unit-width-short	1234.56	SEK 1,234.56
+zh	currency/SEK unit-width-iso-code	1	SEK 1.00
+zh	currency/SEK unit-width-iso-code	2	SEK 2.00
+zh	currency/SEK unit-width-iso-code	-5	-SEK 5.00
+zh	currency/SEK unit-width-iso-code	1234.56	SEK 1,234.56
+zh	currency/SEK unit-width-narrow	1	kr 1.00
+zh	currency/SEK unit-width-narrow	2	kr 2.00
+zh	currency/SEK unit-width-narrow	-5	-kr 5.00
+zh	currency/SEK unit-width-narrow	1234.56	kr 1,234.56
+zh	currency/SEK unit-width-full-name	1	1.00瑞典克朗
+zh	currency/SEK unit-width-full-name	2	2.00瑞典克朗
+zh	currency/SEK unit-width-full-name	-5	-5.00瑞典克朗
+zh	currency/SEK unit-width-full-name	1234.56	1,234.56瑞典克朗
+zh	@@@*	0	0.00
+zh	@@@*	0.25	0.250
+zh	@@@*	1	1.00
+zh	@@@*	2	2.00
+zh	@@@*	-5	-5.00
+zh	@@@*	12	12.0
+zh	@@@*	1234.56	1,234.56
+zh	@*	0	0
+zh	@*	0.25	0.25
+zh	@*	1	1
+zh	@*	2	2
+zh	@*	-5	-5
+zh	@*	12	12
+zh	@*	1234.56	1,234.56
+zh	currency/USD @@@*	0	US$0.00
+zh	currency/USD @@@*	0.25	US$0.250
+zh	currency/USD @@@*	1	US$1.00
+zh	currency/USD @@@*	2	US$2.00
+zh	currency/USD @@@*	-5	-US$5.00
+zh	currency/USD @@@*	12	US$12.0
+zh	currency/USD @@@*	1234.56	US$1,234.56
+zh	.00*	0	0.00
+zh	.00*	0.25	0.25
+zh	.00*	1	1.00
+zh	.00*	2	2.00
+zh	.00*	-5	-5.00
+zh	.00*	12	12.00
+zh	.00*	1234.56	1,234.56
+zh	.0*	0	0.0
+zh	.0*	0.25	0.25
+zh	.0*	1	1.0
+zh	.0*	2	2.0
+zh	.0*	-5	-5.0
+zh	.0*	12	12.0
+zh	.0*	1234.56	1,234.56
+zh	currency/EUR .0*	0	€0.0
+zh	currency/EUR .0*	0.25	€0.25
+zh	currency/EUR .0*	1	€1.0
+zh	currency/EUR .0*	2	€2.0
+zh	currency/EUR .0*	-5	-€5.0
+zh	currency/EUR .0*	12	€12.0
+zh	currency/EUR .0*	1234.56	€1,234.56
+zh	%x100	0	0%
+zh	%x100	0.25	25%
+zh	%x100	1	100%
+zh	%x100	2	200%
+zh	%x100	-5	-500%
+zh	%x100	12	1,200%
+zh	%x100	1234.56	123,456%
+zh	%x100 .00	0	0.00%
+zh	%x100 .00	0.25	25.00%
+zh	%x100 .00	1	100.00%
+zh	%x100 .00	2	200.00%
+zh	%x100 .00	-5	-500.00%
+zh	%x100 .00	12	1,200.00%
+zh	%x100 .00	1234.56	123,456.00%
+zh	%x100 .00*	0	0.00%
+zh	%x100 .00*	0.25	25.00%
+zh	%x100 .00*	1	100.00%
+zh	%x100 .00*	2	200.00%
+zh	%x100 .00*	-5	-500.00%
+zh	%x100 .00*	12	1,200.00%
+zh	%x100 .00*	1234.56	123,456.00%
+zh	%x100 @@@*	0	0.00%
+zh	%x100 @@@*	0.25	25.0%
+zh	%x100 @@@*	1	100%
+zh	%x100 @@@*	2	200%
+zh	%x100 @@@*	-5	-500%
+zh	%x100 @@@*	12	1,200%
+zh	%x100 @@@*	1234.56	123,456%
+zh	measure-unit/length-meter per-measure-unit/duration-second	0	0 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second	0.25	0.25 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second	1	1 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second	2	2 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second	-5	-5 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second	12	12 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second	1234.56	1,234.56 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	0	0 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	0.25	0.25 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	1	1 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	2	2 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	-5	-5 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	12	12 m/s
+zh	per-measure-unit/duration-second measure-unit/length-meter	1234.56	1,234.56 m/s
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0	每小时0公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	0.25	每小时0.25公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1	每小时1公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	2	每小时2公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	-5	每小时-5公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	12	每小时12公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-full-name	1234.56	每小时1,234.56公里
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0	0km/h
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	0.25	0.25km/h
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1	1km/h
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	2	2km/h
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	-5	-5km/h
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	12	12km/h
+zh	measure-unit/length-kilometer per-measure-unit/duration-hour unit-width-narrow	1234.56	1,234.56km/h
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	0	0 L/km
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	0.25	0.25 L/km
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	1	1 L/km
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	2	2 L/km
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	-5	-5 L/km
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	12	12 L/km
+zh	measure-unit/volume-liter per-measure-unit/length-kilometer	1234.56	1,234.56 L/km
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	0	0 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	0.25	0.25 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	1	1 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	2	2 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	-5	-5 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	12	12 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second	1234.56	1,234.56 MB/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0	0兆字节/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	0.25	0.25兆字节/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1	1兆字节/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	2	2兆字节/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	-5	-5兆字节/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	12	12兆字节/秒
+zh	measure-unit/digital-megabyte per-measure-unit/duration-second unit-width-full-name	1234.56	1,234.56兆字节/秒
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	0	0.00 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	0.25	0.25 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	1	1.00 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	2	2.00 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	-5	-5.00 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	12	12.00 m/s
+zh	measure-unit/length-meter per-measure-unit/duration-second .00*	1234.56	1,234.56 m/s
+en	group-off	0	0
+en	group-off	123	123
+en	group-off	1234	1234
+en	group-off	12345	12345
+en	group-off	-1234	-1234
+en	group-off	1234567.89	1234567.89
+en	,_	0	0
+en	,_	123	123
+en	,_	1234	1234
+en	,_	12345	12345
+en	,_	-1234	-1234
+en	,_	1234567.89	1234567.89
+en	group-min2	0	0
+en	group-min2	123	123
+en	group-min2	1234	1234
+en	group-min2	12345	12,345
+en	group-min2	-1234	-1234
+en	group-min2	1234567.89	1,234,567.89
+en	,?	0	0
+en	,?	123	123
+en	,?	1234	1234
+en	,?	12345	12,345
+en	,?	-1234	-1234
+en	,?	1234567.89	1,234,567.89
+en	group-auto	0	0
+en	group-auto	123	123
+en	group-auto	1234	1,234
+en	group-auto	12345	12,345
+en	group-auto	-1234	-1,234
+en	group-auto	1234567.89	1,234,567.89
+en	group-on-aligned	0	0
+en	group-on-aligned	123	123
+en	group-on-aligned	1234	1,234
+en	group-on-aligned	12345	12,345
+en	group-on-aligned	-1234	-1,234
+en	group-on-aligned	1234567.89	1,234,567.89
+en	,!	0	0
+en	,!	123	123
+en	,!	1234	1,234
+en	,!	12345	12,345
+en	,!	-1234	-1,234
+en	,!	1234567.89	1,234,567.89
+de	group-off	0	0
+de	group-off	123	123
+de	group-off	1234	1234
+de	group-off	12345	12345
+de	group-off	-1234	-1234
+de	group-off	1234567.89	1234567,89
+de	,_	0	0
+de	,_	123	123
+de	,_	1234	1234
+de	,_	12345	12345
+de	,_	-1234	-1234
+de	,_	1234567.89	1234567,89
+de	group-min2	0	0
+de	group-min2	123	123
+de	group-min2	1234	1234
+de	group-min2	12345	12.345
+de	group-min2	-1234	-1234
+de	group-min2	1234567.89	1.234.567,89
+de	,?	0	0
+de	,?	123	123
+de	,?	1234	1234
+de	,?	12345	12.345
+de	,?	-1234	-1234
+de	,?	1234567.89	1.234.567,89
+de	group-auto	0	0
+de	group-auto	123	123
+de	group-auto	1234	1.234
+de	group-auto	12345	12.345
+de	group-auto	-1234	-1.234
+de	group-auto	1234567.89	1.234.567,89
+de	group-on-aligned	0	0
+de	group-on-aligned	123	123
+de	group-on-aligned	1234	1.234
+de	group-on-aligned	12345	12.345
+de	group-on-aligned	-1234	-1.234
+de	group-on-aligned	1234567.89	1.234.567,89
+de	,!	0	0
+de	,!	123	123
+de	,!	1234	1.234
+de	,!	12345	12.345
+de	,!	-1234	-1.234
+de	,!	1234567.89	1.234.567,89
+es	group-off	0	0
+es	group-off	123	123
+es	group-off	1234	1234
+es	group-off	12345	12345
+es	group-off	-1234	-1234
+es	group-off	1234567.89	1234567,89
+es	,_	0	0
+es	,_	123	123
+es	,_	1234	1234
+es	,_	12345	12345
+es	,_	-1234	-1234
+es	,_	1234567.89	1234567,89
+es	group-min2	0	0
+es	group-min2	123	123
+es	group-min2	1234	1234
+es	group-min2	12345	12.345
+es	group-min2	-1234	-1234
+es	group-min2	1234567.89	1.234.567,89
+es	,?	0	0
+es	,?	123	123
+es	,?	1234	1234
+es	,?	12345	12.345
+es	,?	-1234	-1234
+es	,?	1234567.89	1.234.567,89
+es	group-auto	0	0
+es	group-auto	123	123
+es	group-auto	1234	1234
+es	group-auto	12345	12.345
+es	group-auto	-1234	-1234
+es	group-auto	1234567.89	1.234.567,89
+es	group-on-aligned	0	0
+es	group-on-aligned	123	123
+es	group-on-aligned	1234	1.234
+es	group-on-aligned	12345	12.345
+es	group-on-aligned	-1234	-1.234
+es	group-on-aligned	1234567.89	1.234.567,89
+es	,!	0	0
+es	,!	123	123
+es	,!	1234	1.234
+es	,!	12345	12.345
+es	,!	-1234	-1.234
+es	,!	1234567.89	1.234.567,89
+fr	group-off	0	0
+fr	group-off	123	123
+fr	group-off	1234	1234
+fr	group-off	12345	12345
+fr	group-off	-1234	-1234
+fr	group-off	1234567.89	1234567,89
+fr	,_	0	0
+fr	,_	123	123
+fr	,_	1234	1234
+fr	,_	12345	12345
+fr	,_	-1234	-1234
+fr	,_	1234567.89	1234567,89
+fr	group-min2	0	0
+fr	group-min2	123	123
+fr	group-min2	1234	1234
+fr	group-min2	12345	12 345
+fr	group-min2	-1234	-1234
+fr	group-min2	1234567.89	1 234 567,89
+fr	,?	0	0
+fr	,?	123	123
+fr	,?	1234	1234
+fr	,?	12345	12 345
+fr	,?	-1234	-1234
+fr	,?	1234567.89	1 234 567,89
+fr	group-auto	0	0
+fr	group-auto	123	123
+fr	group-auto	1234	1 234
+fr	group-auto	12345	12 345
+fr	group-auto	-1234	-1 234
+fr	group-auto	1234567.89	1 234 567,89
+fr	group-on-aligned	0	0
+fr	group-on-aligned	123	123
+fr	group-on-aligned	1234	1 234
+fr	group-on-aligned	12345	12 345
+fr	group-on-aligned	-1234	-1 234
+fr	group-on-aligned	1234567.89	1 234 567,89
+fr	,!	0	0
+fr	,!	123	123
+fr	,!	1234	1 234
+fr	,!	12345	12 345
+fr	,!	-1234	-1 234
+fr	,!	1234567.89	1 234 567,89
+en	sign-negative	-0.0	0
+en	sign-negative	-0.2	-0.2
+en	sign-negative	0	0
+en	sign-negative	1	1
+en	sign-negative	-1	-1
+en	sign-negative	-5	-5
+en	+-	-0.0	0
+en	+-	-0.2	-0.2
+en	+-	0	0
+en	+-	1	1
+en	+-	-1	-1
+en	+-	-5	-5
+en	sign-negative .	-0.0	0
+en	sign-negative .	-0.2	0
+en	sign-negative .	0	0
+en	sign-negative .	1	1
+en	sign-negative .	-1	-1
+en	sign-negative .	-5	-5
+en	+- .	-0.0	0
+en	+- .	-0.2	0
+en	+- .	0	0
+en	+- .	1	1
+en	+- .	-1	-1
+en	+- .	-5	-5
+en	currency/USD sign-accounting-negative	-0.0	$0.00
+en	currency/USD sign-accounting-negative	-0.2	($0.20)
+en	currency/USD sign-accounting-negative	0	$0.00
+en	currency/USD sign-accounting-negative	1	$1.00
+en	currency/USD sign-accounting-negative	-1	($1.00)
+en	currency/USD sign-accounting-negative	-5	($5.00)
+en	currency/USD ()-	-0.0	$0.00
+en	currency/USD ()-	-0.2	($0.20)
+en	currency/USD ()-	0	$0.00
+en	currency/USD ()-	1	$1.00
+en	currency/USD ()-	-1	($1.00)
+en	currency/USD ()-	-5	($5.00)
+en	currency/USD sign-accounting-negative .	-0.0	$0
+en	currency/USD sign-accounting-negative .	-0.2	$0
+en	currency/USD sign-accounting-negative .	0	$0
+en	currency/USD sign-accounting-negative .	1	$1
+en	currency/USD sign-accounting-negative .	-1	($1)
+en	currency/USD sign-accounting-negative .	-5	($5)
+en	currency/USD ()- .	-0.0	$0
+en	currency/USD ()- .	-0.2	$0
+en	currency/USD ()- .	0	$0
+en	currency/USD ()- .	1	$1
+en	currency/USD ()- .	-1	($1)
+en	currency/USD ()- .	-5	($5)
+en	precision-increment/0.05	0	0.00
+en	precision-increment/0.05	1	1.00
+en	precision-increment/0.05	1.23	1.25
+en	precision-increment/0.05	1.28	1.30
+en	precision-increment/0.05	12.34	12.35
+en	precision-increment/0.05	12.76	12.75
+en	precision-increment/0.05	-1.23	-1.25
+en	precision-increment/0.05	-1.28	-1.30
+en	precision-increment/0.05	1234.56	1,234.55
+en	precision-increment/0.50	0	0.00
+en	precision-increment/0.50	1	1.00
+en	precision-increment/0.50	1.23	1.00
+en	precision-increment/0.50	1.28	1.50
+en	precision-increment/0.50	12.34	12.50
+en	precision-increment/0.50	12.76	13.00
+en	precision-increment/0.50	-1.23	-1.00
+en	precision-increment/0.50	-1.28	-1.50
+en	precision-increment/0.50	1234.56	1,234.50
+en	precision-increment/5	0	0
+en	precision-increment/5	1	0
+en	precision-increment/5	1.23	0
+en	precision-increment/5	1.28	0
+en	precision-increment/5	12.34	10
+en	precision-increment/5	12.76	15
+en	precision-increment/5	-1.23	-0
+en	precision-increment/5	-1.28	-0
+en	precision-increment/5	1234.56	1,235
+en	precision-increment/0.25	0	0.00
+en	precision-increment/0.25	1	1.00
+en	precision-increment/0.25	1.23	1.25
+en	precision-increment/0.25	1.28	1.25
+en	precision-increment/0.25	12.34	12.25
+en	precision-increment/0.25	12.76	12.75
+en	precision-increment/0.25	-1.23	-1.25
+en	precision-increment/0.25	-1.28	-1.25
+en	precision-increment/0.25	1234.56	1,234.50
+en	precision-increment/0.01	0	0.00
+en	precision-increment/0.01	1	1.00
+en	precision-increment/0.01	1.23	1.23
+en	precision-increment/0.01	1.28	1.28
+en	precision-increment/0.01	12.34	12.34
+en	precision-increment/0.01	12.76	12.76
+en	precision-increment/0.01	-1.23	-1.23
+en	precision-increment/0.01	-1.28	-1.28
+en	precision-increment/0.01	1234.56	1,234.56
+en	precision-increment/5.00	0	0.00
+en	precision-increment/5.00	1	0.00
+en	precision-increment/5.00	1.23	0.00
+en	precision-increment/5.00	1.28	0.00
+en	precision-increment/5.00	12.34	10.00
+en	precision-increment/5.00	12.76	15.00
+en	precision-increment/5.00	-1.23	-0.00
+en	precision-increment/5.00	-1.28	-0.00
+en	precision-increment/5.00	1234.56	1,235.00
+en	precision-increment/0.05/w	0	0
+en	precision-increment/0.05/w	1	1
+en	precision-increment/0.05/w	1.23	1.25
+en	precision-increment/0.05/w	1.28	1.30
+en	precision-increment/0.05/w	12.34	12.35
+en	precision-increment/0.05/w	12.76	12.75
+en	precision-increment/0.05/w	-1.23	-1.25
+en	precision-increment/0.05/w	-1.28	-1.30
+en	precision-increment/0.05/w	1234.56	1,234.55
+en	precision-integer/w	0	0
+en	precision-integer/w	1	1
+en	precision-integer/w	1.2	1
+en	precision-integer/w	1.23	1
+en	precision-integer/w	1.234	1
+en	precision-integer/w	12	12
+en	precision-integer/w	12.34	12
+en	precision-integer/w	-5	-5
+en	./w	0	0
+en	./w	1	1
+en	./w	1.2	1
+en	./w	1.23	1
+en	./w	1.234	1
+en	./w	12	12
+en	./w	12.34	12
+en	./w	-5	-5
+en	@@/w	0	0
+en	@@/w	1	1
+en	@@/w	1.2	1.2
+en	@@/w	1.23	1.2
+en	@@/w	1.234	1.2
+en	@@/w	12	12
+en	@@/w	12.34	12
+en	@@/w	-5	-5
+en	@@*/w	0	0
+en	@@*/w	1	1
+en	@@*/w	1.2	1.2
+en	@@*/w	1.23	1.23
+en	@@*/w	1.234	1.234
+en	@@*/w	12	12
+en	@@*/w	12.34	12.34
+en	@@*/w	-5	-5
+en	@@##/w	0	0
+en	@@##/w	1	1
+en	@@##/w	1.2	1.2
+en	@@##/w	1.23	1.23
+en	@@##/w	1.234	1.234
+en	@@##/w	12	12
+en	@@##/w	12.34	12.34
+en	@@##/w	-5	-5
+en	.00/@@r/w	0	0
+en	.00/@@r/w	1	1
+en	.00/@@r/w	1.2	1.20
+en	.00/@@r/w	1.23	1.23
+en	.00/@@r/w	1.234	1.23
+en	.00/@@r/w	12	12
+en	.00/@@r/w	12.34	12.34
+en	.00/@@r/w	-5	-5
+en	.00/@@s/w	0	0
+en	.00/@@s/w	1	1
+en	.00/@@s/w	1.2	1.2
+en	.00/@@s/w	1.23	1.2
+en	.00/@@s/w	1.234	1.2
+en	.00/@@s/w	12	12
+en	.00/@@s/w	12.34	12
+en	.00/@@s/w	-5	-5
+en	currency/USD precision-currency-standard/w	0	$0
+en	currency/USD precision-currency-standard/w	1	$1
+en	currency/USD precision-currency-standard/w	1.2	$1.20
+en	currency/USD precision-currency-standard/w	1.23	$1.23
+en	currency/USD precision-currency-standard/w	1.234	$1.23
+en	currency/USD precision-currency-standard/w	12	$12
+en	currency/USD precision-currency-standard/w	12.34	$12.34
+en	currency/USD precision-currency-standard/w	-5	-$5
+en	precision-unlimited/w	0	0
+en	precision-unlimited/w	1	1
+en	precision-unlimited/w	1.2	1.2
+en	precision-unlimited/w	1.23	1.23
+en	precision-unlimited/w	1.234	1.234
+en	precision-unlimited/w	12	12
+en	precision-unlimited/w	12.34	12.34
+en	precision-unlimited/w	-5	-5
+en	.*/w	0	0
+en	.*/w	1	1
+en	.*/w	1.2	1.2
+en	.*/w	1.23	1.23
+en	.*/w	1.234	1.234
+en	.*/w	12	12
+en	.*/w	12.34	12.34
+en	.*/w	-5	-5
+en	base-unit	0	0
+en	base-unit	1	1
+en	base-unit	1.2	1.2
+en	base-unit	1.23	1.23
+en	base-unit	12.34	12.34
+en	base-unit	-5	-5
+en	base-unit .00	0	0.00
+en	base-unit .00	1	1.00
+en	base-unit .00	1.2	1.20
+en	base-unit .00	1.23456	1.23
+en	base-unit .00	12.3456	12.35
+en	base-unit .00	-5	-5.00
+en	precision-unlimited	0	0
+en	precision-unlimited	1	1
+en	precision-unlimited	1.2	1.2
+en	precision-unlimited	1.23456	1.23456
+en	precision-unlimited	12.3456	12.3456
+en	precision-unlimited	-5	-5
+en	.*	0	0
+en	.*	1	1
+en	.*	1.2	1.2
+en	.*	1.23456	1.23456
+en	.*	12.3456	12.3456
+en	.*	-5	-5
+en	currency/USD precision-unlimited	0	$0
+en	currency/USD precision-unlimited	1	$1
+en	currency/USD precision-unlimited	1.2	$1.2
+en	currency/USD precision-unlimited	1.23456	$1.23456
+en	currency/USD precision-unlimited	12.3456	$12.3456
+en	currency/USD precision-unlimited	-5	-$5
+en	currency/USD .*	0	$0
+en	currency/USD .*	1	$1
+en	currency/USD .*	1.2	$1.2
+en	currency/USD .*	1.23456	$1.23456
+en	currency/USD .*	12.3456	$12.3456
+en	currency/USD .*	-5	-$5
+en	currency/USD precision-currency-standard	0	$0.00
+en	currency/USD precision-currency-standard	1	$1.00
+en	currency/USD precision-currency-standard	1.2	$1.20
+en	currency/USD precision-currency-standard	1.23456	$1.23
+en	currency/USD precision-currency-standard	12.3456	$12.35
+en	currency/USD precision-currency-standard	-5	-$5.00
+en	currency/JPY precision-currency-standard	0	¥0
+en	currency/JPY precision-currency-standard	1	¥1
+en	currency/JPY precision-currency-standard	1.2	¥1
+en	currency/JPY precision-currency-standard	1.23456	¥1
+en	currency/JPY precision-currency-standard	12.3456	¥12
+en	currency/JPY precision-currency-standard	-5	-¥5
+de	sign-negative	-0.0	0
+de	sign-negative	-0.2	-0,2
+de	sign-negative	0	0
+de	sign-negative	1	1
+de	sign-negative	-1	-1
+de	sign-negative	-5	-5
+de	+-	-0.0	0
+de	+-	-0.2	-0,2
+de	+-	0	0
+de	+-	1	1
+de	+-	-1	-1
+de	+-	-5	-5
+de	sign-negative .	-0.0	0
+de	sign-negative .	-0.2	0
+de	sign-negative .	0	0
+de	sign-negative .	1	1
+de	sign-negative .	-1	-1
+de	sign-negative .	-5	-5
+de	+- .	-0.0	0
+de	+- .	-0.2	0
+de	+- .	0	0
+de	+- .	1	1
+de	+- .	-1	-1
+de	+- .	-5	-5
+de	currency/USD sign-accounting-negative	-0.0	0,00 $
+de	currency/USD sign-accounting-negative	-0.2	-0,20 $
+de	currency/USD sign-accounting-negative	0	0,00 $
+de	currency/USD sign-accounting-negative	1	1,00 $
+de	currency/USD sign-accounting-negative	-1	-1,00 $
+de	currency/USD sign-accounting-negative	-5	-5,00 $
+de	currency/USD ()-	-0.0	0,00 $
+de	currency/USD ()-	-0.2	-0,20 $
+de	currency/USD ()-	0	0,00 $
+de	currency/USD ()-	1	1,00 $
+de	currency/USD ()-	-1	-1,00 $
+de	currency/USD ()-	-5	-5,00 $
+de	currency/USD sign-accounting-negative .	-0.0	0 $
+de	currency/USD sign-accounting-negative .	-0.2	0 $
+de	currency/USD sign-accounting-negative .	0	0 $
+de	currency/USD sign-accounting-negative .	1	1 $
+de	currency/USD sign-accounting-negative .	-1	-1 $
+de	currency/USD sign-accounting-negative .	-5	-5 $
+de	currency/USD ()- .	-0.0	0 $
+de	currency/USD ()- .	-0.2	0 $
+de	currency/USD ()- .	0	0 $
+de	currency/USD ()- .	1	1 $
+de	currency/USD ()- .	-1	-1 $
+de	currency/USD ()- .	-5	-5 $
+de	precision-increment/0.05	0	0,00
+de	precision-increment/0.05	1	1,00
+de	precision-increment/0.05	1.23	1,25
+de	precision-increment/0.05	1.28	1,30
+de	precision-increment/0.05	12.34	12,35
+de	precision-increment/0.05	12.76	12,75
+de	precision-increment/0.05	-1.23	-1,25
+de	precision-increment/0.05	-1.28	-1,30
+de	precision-increment/0.05	1234.56	1.234,55
+de	precision-increment/0.50	0	0,00
+de	precision-increment/0.50	1	1,00
+de	precision-increment/0.50	1.23	1,00
+de	precision-increment/0.50	1.28	1,50
+de	precision-increment/0.50	12.34	12,50
+de	precision-increment/0.50	12.76	13,00
+de	precision-increment/0.50	-1.23	-1,00
+de	precision-increment/0.50	-1.28	-1,50
+de	precision-increment/0.50	1234.56	1.234,50
+de	precision-increment/5	0	0
+de	precision-increment/5	1	0
+de	precision-increment/5	1.23	0
+de	precision-increment/5	1.28	0
+de	precision-increment/5	12.34	10
+de	precision-increment/5	12.76	15
+de	precision-increment/5	-1.23	-0
+de	precision-increment/5	-1.28	-0
+de	precision-increment/5	1234.56	1.235
+de	precision-increment/0.25	0	0,00
+de	precision-increment/0.25	1	1,00
+de	precision-increment/0.25	1.23	1,25
+de	precision-increment/0.25	1.28	1,25
+de	precision-increment/0.25	12.34	12,25
+de	precision-increment/0.25	12.76	12,75
+de	precision-increment/0.25	-1.23	-1,25
+de	precision-increment/0.25	-1.28	-1,25
+de	precision-increment/0.25	1234.56	1.234,50
+de	precision-increment/0.01	0	0,00
+de	precision-increment/0.01	1	1,00
+de	precision-increment/0.01	1.23	1,23
+de	precision-increment/0.01	1.28	1,28
+de	precision-increment/0.01	12.34	12,34
+de	precision-increment/0.01	12.76	12,76
+de	precision-increment/0.01	-1.23	-1,23
+de	precision-increment/0.01	-1.28	-1,28
+de	precision-increment/0.01	1234.56	1.234,56
+de	precision-increment/5.00	0	0,00
+de	precision-increment/5.00	1	0,00
+de	precision-increment/5.00	1.23	0,00
+de	precision-increment/5.00	1.28	0,00
+de	precision-increment/5.00	12.34	10,00
+de	precision-increment/5.00	12.76	15,00
+de	precision-increment/5.00	-1.23	-0,00
+de	precision-increment/5.00	-1.28	-0,00
+de	precision-increment/5.00	1234.56	1.235,00
+de	precision-increment/0.05/w	0	0
+de	precision-increment/0.05/w	1	1
+de	precision-increment/0.05/w	1.23	1,25
+de	precision-increment/0.05/w	1.28	1,30
+de	precision-increment/0.05/w	12.34	12,35
+de	precision-increment/0.05/w	12.76	12,75
+de	precision-increment/0.05/w	-1.23	-1,25
+de	precision-increment/0.05/w	-1.28	-1,30
+de	precision-increment/0.05/w	1234.56	1.234,55
+de	precision-integer/w	0	0
+de	precision-integer/w	1	1
+de	precision-integer/w	1.2	1
+de	precision-integer/w	1.23	1
+de	precision-integer/w	1.234	1
+de	precision-integer/w	12	12
+de	precision-integer/w	12.34	12
+de	precision-integer/w	-5	-5
+de	./w	0	0
+de	./w	1	1
+de	./w	1.2	1
+de	./w	1.23	1
+de	./w	1.234	1
+de	./w	12	12
+de	./w	12.34	12
+de	./w	-5	-5
+de	@@/w	0	0
+de	@@/w	1	1
+de	@@/w	1.2	1,2
+de	@@/w	1.23	1,2
+de	@@/w	1.234	1,2
+de	@@/w	12	12
+de	@@/w	12.34	12
+de	@@/w	-5	-5
+de	@@*/w	0	0
+de	@@*/w	1	1
+de	@@*/w	1.2	1,2
+de	@@*/w	1.23	1,23
+de	@@*/w	1.234	1,234
+de	@@*/w	12	12
+de	@@*/w	12.34	12,34
+de	@@*/w	-5	-5
+de	@@##/w	0	0
+de	@@##/w	1	1
+de	@@##/w	1.2	1,2
+de	@@##/w	1.23	1,23
+de	@@##/w	1.234	1,234
+de	@@##/w	12	12
+de	@@##/w	12.34	12,34
+de	@@##/w	-5	-5
+de	.00/@@r/w	0	0
+de	.00/@@r/w	1	1
+de	.00/@@r/w	1.2	1,20
+de	.00/@@r/w	1.23	1,23
+de	.00/@@r/w	1.234	1,23
+de	.00/@@r/w	12	12
+de	.00/@@r/w	12.34	12,34
+de	.00/@@r/w	-5	-5
+de	.00/@@s/w	0	0
+de	.00/@@s/w	1	1
+de	.00/@@s/w	1.2	1,2
+de	.00/@@s/w	1.23	1,2
+de	.00/@@s/w	1.234	1,2
+de	.00/@@s/w	12	12
+de	.00/@@s/w	12.34	12
+de	.00/@@s/w	-5	-5
+de	currency/USD precision-currency-standard/w	0	0 $
+de	currency/USD precision-currency-standard/w	1	1 $
+de	currency/USD precision-currency-standard/w	1.2	1,20 $
+de	currency/USD precision-currency-standard/w	1.23	1,23 $
+de	currency/USD precision-currency-standard/w	1.234	1,23 $
+de	currency/USD precision-currency-standard/w	12	12 $
+de	currency/USD precision-currency-standard/w	12.34	12,34 $
+de	currency/USD precision-currency-standard/w	-5	-5 $
+de	precision-unlimited/w	0	0
+de	precision-unlimited/w	1	1
+de	precision-unlimited/w	1.2	1,2
+de	precision-unlimited/w	1.23	1,23
+de	precision-unlimited/w	1.234	1,234
+de	precision-unlimited/w	12	12
+de	precision-unlimited/w	12.34	12,34
+de	precision-unlimited/w	-5	-5
+de	.*/w	0	0
+de	.*/w	1	1
+de	.*/w	1.2	1,2
+de	.*/w	1.23	1,23
+de	.*/w	1.234	1,234
+de	.*/w	12	12
+de	.*/w	12.34	12,34
+de	.*/w	-5	-5
+de	base-unit	0	0
+de	base-unit	1	1
+de	base-unit	1.2	1,2
+de	base-unit	1.23	1,23
+de	base-unit	12.34	12,34
+de	base-unit	-5	-5
+de	base-unit .00	0	0,00
+de	base-unit .00	1	1,00
+de	base-unit .00	1.2	1,20
+de	base-unit .00	1.23456	1,23
+de	base-unit .00	12.3456	12,35
+de	base-unit .00	-5	-5,00
+de	precision-unlimited	0	0
+de	precision-unlimited	1	1
+de	precision-unlimited	1.2	1,2
+de	precision-unlimited	1.23456	1,23456
+de	precision-unlimited	12.3456	12,3456
+de	precision-unlimited	-5	-5
+de	.*	0	0
+de	.*	1	1
+de	.*	1.2	1,2
+de	.*	1.23456	1,23456
+de	.*	12.3456	12,3456
+de	.*	-5	-5
+de	currency/USD precision-unlimited	0	0 $
+de	currency/USD precision-unlimited	1	1 $
+de	currency/USD precision-unlimited	1.2	1,2 $
+de	currency/USD precision-unlimited	1.23456	1,23456 $
+de	currency/USD precision-unlimited	12.3456	12,3456 $
+de	currency/USD precision-unlimited	-5	-5 $
+de	currency/USD .*	0	0 $
+de	currency/USD .*	1	1 $
+de	currency/USD .*	1.2	1,2 $
+de	currency/USD .*	1.23456	1,23456 $
+de	currency/USD .*	12.3456	12,3456 $
+de	currency/USD .*	-5	-5 $
+de	currency/USD precision-currency-standard	0	0,00 $
+de	currency/USD precision-currency-standard	1	1,00 $
+de	currency/USD precision-currency-standard	1.2	1,20 $
+de	currency/USD precision-currency-standard	1.23456	1,23 $
+de	currency/USD precision-currency-standard	12.3456	12,35 $
+de	currency/USD precision-currency-standard	-5	-5,00 $
+de	currency/JPY precision-currency-standard	0	0 ¥
+de	currency/JPY precision-currency-standard	1	1 ¥
+de	currency/JPY precision-currency-standard	1.2	1 ¥
+de	currency/JPY precision-currency-standard	1.23456	1 ¥
+de	currency/JPY precision-currency-standard	12.3456	12 ¥
+de	currency/JPY precision-currency-standard	-5	-5 ¥
+fr	sign-negative	-0.0	0
+fr	sign-negative	-0.2	-0,2
+fr	sign-negative	0	0
+fr	sign-negative	1	1
+fr	sign-negative	-1	-1
+fr	sign-negative	-5	-5
+fr	+-	-0.0	0
+fr	+-	-0.2	-0,2
+fr	+-	0	0
+fr	+-	1	1
+fr	+-	-1	-1
+fr	+-	-5	-5
+fr	sign-negative .	-0.0	0
+fr	sign-negative .	-0.2	0
+fr	sign-negative .	0	0
+fr	sign-negative .	1	1
+fr	sign-negative .	-1	-1
+fr	sign-negative .	-5	-5
+fr	+- .	-0.0	0
+fr	+- .	-0.2	0
+fr	+- .	0	0
+fr	+- .	1	1
+fr	+- .	-1	-1
+fr	+- .	-5	-5
+fr	currency/USD sign-accounting-negative	-0.0	0,00 $US
+fr	currency/USD sign-accounting-negative	-0.2	(0,20 $US)
+fr	currency/USD sign-accounting-negative	0	0,00 $US
+fr	currency/USD sign-accounting-negative	1	1,00 $US
+fr	currency/USD sign-accounting-negative	-1	(1,00 $US)
+fr	currency/USD sign-accounting-negative	-5	(5,00 $US)
+fr	currency/USD ()-	-0.0	0,00 $US
+fr	currency/USD ()-	-0.2	(0,20 $US)
+fr	currency/USD ()-	0	0,00 $US
+fr	currency/USD ()-	1	1,00 $US
+fr	currency/USD ()-	-1	(1,00 $US)
+fr	currency/USD ()-	-5	(5,00 $US)
+fr	currency/USD sign-accounting-negative .	-0.0	0 $US
+fr	currency/USD sign-accounting-negative .	-0.2	0 $US
+fr	currency/USD sign-accounting-negative .	0	0 $US
+fr	currency/USD sign-accounting-negative .	1	1 $US
+fr	currency/USD sign-accounting-negative .	-1	(1 $US)
+fr	currency/USD sign-accounting-negative .	-5	(5 $US)
+fr	currency/USD ()- .	-0.0	0 $US
+fr	currency/USD ()- .	-0.2	0 $US
+fr	currency/USD ()- .	0	0 $US
+fr	currency/USD ()- .	1	1 $US
+fr	currency/USD ()- .	-1	(1 $US)
+fr	currency/USD ()- .	-5	(5 $US)
+fr	precision-increment/0.05	0	0,00
+fr	precision-increment/0.05	1	1,00
+fr	precision-increment/0.05	1.23	1,25
+fr	precision-increment/0.05	1.28	1,30
+fr	precision-increment/0.05	12.34	12,35
+fr	precision-increment/0.05	12.76	12,75
+fr	precision-increment/0.05	-1.23	-1,25
+fr	precision-increment/0.05	-1.28	-1,30
+fr	precision-increment/0.05	1234.56	1 234,55
+fr	precision-increment/0.50	0	0,00
+fr	precision-increment/0.50	1	1,00
+fr	precision-increment/0.50	1.23	1,00
+fr	precision-increment/0.50	1.28	1,50
+fr	precision-increment/0.50	12.34	12,50
+fr	precision-increment/0.50	12.76	13,00
+fr	precision-increment/0.50	-1.23	-1,00
+fr	precision-increment/0.50	-1.28	-1,50
+fr	precision-increment/0.50	1234.56	1 234,50
+fr	precision-increment/5	0	0
+fr	precision-increment/5	1	0
+fr	precision-increment/5	1.23	0
+fr	precision-increment/5	1.28	0
+fr	precision-increment/5	12.34	10
+fr	precision-increment/5	12.76	15
+fr	precision-increment/5	-1.23	-0
+fr	precision-increment/5	-1.28	-0
+fr	precision-increment/5	1234.56	1 235
+fr	precision-increment/0.25	0	0,00
+fr	precision-increment/0.25	1	1,00
+fr	precision-increment/0.25	1.23	1,25
+fr	precision-increment/0.25	1.28	1,25
+fr	precision-increment/0.25	12.34	12,25
+fr	precision-increment/0.25	12.76	12,75
+fr	precision-increment/0.25	-1.23	-1,25
+fr	precision-increment/0.25	-1.28	-1,25
+fr	precision-increment/0.25	1234.56	1 234,50
+fr	precision-increment/0.01	0	0,00
+fr	precision-increment/0.01	1	1,00
+fr	precision-increment/0.01	1.23	1,23
+fr	precision-increment/0.01	1.28	1,28
+fr	precision-increment/0.01	12.34	12,34
+fr	precision-increment/0.01	12.76	12,76
+fr	precision-increment/0.01	-1.23	-1,23
+fr	precision-increment/0.01	-1.28	-1,28
+fr	precision-increment/0.01	1234.56	1 234,56
+fr	precision-increment/5.00	0	0,00
+fr	precision-increment/5.00	1	0,00
+fr	precision-increment/5.00	1.23	0,00
+fr	precision-increment/5.00	1.28	0,00
+fr	precision-increment/5.00	12.34	10,00
+fr	precision-increment/5.00	12.76	15,00
+fr	precision-increment/5.00	-1.23	-0,00
+fr	precision-increment/5.00	-1.28	-0,00
+fr	precision-increment/5.00	1234.56	1 235,00
+fr	precision-increment/0.05/w	0	0
+fr	precision-increment/0.05/w	1	1
+fr	precision-increment/0.05/w	1.23	1,25
+fr	precision-increment/0.05/w	1.28	1,30
+fr	precision-increment/0.05/w	12.34	12,35
+fr	precision-increment/0.05/w	12.76	12,75
+fr	precision-increment/0.05/w	-1.23	-1,25
+fr	precision-increment/0.05/w	-1.28	-1,30
+fr	precision-increment/0.05/w	1234.56	1 234,55
+fr	precision-integer/w	0	0
+fr	precision-integer/w	1	1
+fr	precision-integer/w	1.2	1
+fr	precision-integer/w	1.23	1
+fr	precision-integer/w	1.234	1
+fr	precision-integer/w	12	12
+fr	precision-integer/w	12.34	12
+fr	precision-integer/w	-5	-5
+fr	./w	0	0
+fr	./w	1	1
+fr	./w	1.2	1
+fr	./w	1.23	1
+fr	./w	1.234	1
+fr	./w	12	12
+fr	./w	12.34	12
+fr	./w	-5	-5
+fr	@@/w	0	0
+fr	@@/w	1	1
+fr	@@/w	1.2	1,2
+fr	@@/w	1.23	1,2
+fr	@@/w	1.234	1,2
+fr	@@/w	12	12
+fr	@@/w	12.34	12
+fr	@@/w	-5	-5
+fr	@@*/w	0	0
+fr	@@*/w	1	1
+fr	@@*/w	1.2	1,2
+fr	@@*/w	1.23	1,23
+fr	@@*/w	1.234	1,234
+fr	@@*/w	12	12
+fr	@@*/w	12.34	12,34
+fr	@@*/w	-5	-5
+fr	@@##/w	0	0
+fr	@@##/w	1	1
+fr	@@##/w	1.2	1,2
+fr	@@##/w	1.23	1,23
+fr	@@##/w	1.234	1,234
+fr	@@##/w	12	12
+fr	@@##/w	12.34	12,34
+fr	@@##/w	-5	-5
+fr	.00/@@r/w	0	0
+fr	.00/@@r/w	1	1
+fr	.00/@@r/w	1.2	1,20
+fr	.00/@@r/w	1.23	1,23
+fr	.00/@@r/w	1.234	1,23
+fr	.00/@@r/w	12	12
+fr	.00/@@r/w	12.34	12,34
+fr	.00/@@r/w	-5	-5
+fr	.00/@@s/w	0	0
+fr	.00/@@s/w	1	1
+fr	.00/@@s/w	1.2	1,2
+fr	.00/@@s/w	1.23	1,2
+fr	.00/@@s/w	1.234	1,2
+fr	.00/@@s/w	12	12
+fr	.00/@@s/w	12.34	12
+fr	.00/@@s/w	-5	-5
+fr	currency/USD precision-currency-standard/w	0	0 $US
+fr	currency/USD precision-currency-standard/w	1	1 $US
+fr	currency/USD precision-currency-standard/w	1.2	1,20 $US
+fr	currency/USD precision-currency-standard/w	1.23	1,23 $US
+fr	currency/USD precision-currency-standard/w	1.234	1,23 $US
+fr	currency/USD precision-currency-standard/w	12	12 $US
+fr	currency/USD precision-currency-standard/w	12.34	12,34 $US
+fr	currency/USD precision-currency-standard/w	-5	-5 $US
+fr	precision-unlimited/w	0	0
+fr	precision-unlimited/w	1	1
+fr	precision-unlimited/w	1.2	1,2
+fr	precision-unlimited/w	1.23	1,23
+fr	precision-unlimited/w	1.234	1,234
+fr	precision-unlimited/w	12	12
+fr	precision-unlimited/w	12.34	12,34
+fr	precision-unlimited/w	-5	-5
+fr	.*/w	0	0
+fr	.*/w	1	1
+fr	.*/w	1.2	1,2
+fr	.*/w	1.23	1,23
+fr	.*/w	1.234	1,234
+fr	.*/w	12	12
+fr	.*/w	12.34	12,34
+fr	.*/w	-5	-5
+fr	base-unit	0	0
+fr	base-unit	1	1
+fr	base-unit	1.2	1,2
+fr	base-unit	1.23	1,23
+fr	base-unit	12.34	12,34
+fr	base-unit	-5	-5
+fr	base-unit .00	0	0,00
+fr	base-unit .00	1	1,00
+fr	base-unit .00	1.2	1,20
+fr	base-unit .00	1.23456	1,23
+fr	base-unit .00	12.3456	12,35
+fr	base-unit .00	-5	-5,00
+fr	precision-unlimited	0	0
+fr	precision-unlimited	1	1
+fr	precision-unlimited	1.2	1,2
+fr	precision-unlimited	1.23456	1,23456
+fr	precision-unlimited	12.3456	12,3456
+fr	precision-unlimited	-5	-5
+fr	.*	0	0
+fr	.*	1	1
+fr	.*	1.2	1,2
+fr	.*	1.23456	1,23456
+fr	.*	12.3456	12,3456
+fr	.*	-5	-5
+fr	currency/USD precision-unlimited	0	0 $US
+fr	currency/USD precision-unlimited	1	1 $US
+fr	currency/USD precision-unlimited	1.2	1,2 $US
+fr	currency/USD precision-unlimited	1.23456	1,23456 $US
+fr	currency/USD precision-unlimited	12.3456	12,3456 $US
+fr	currency/USD precision-unlimited	-5	-5 $US
+fr	currency/USD .*	0	0 $US
+fr	currency/USD .*	1	1 $US
+fr	currency/USD .*	1.2	1,2 $US
+fr	currency/USD .*	1.23456	1,23456 $US
+fr	currency/USD .*	12.3456	12,3456 $US
+fr	currency/USD .*	-5	-5 $US
+fr	currency/USD precision-currency-standard	0	0,00 $US
+fr	currency/USD precision-currency-standard	1	1,00 $US
+fr	currency/USD precision-currency-standard	1.2	1,20 $US
+fr	currency/USD precision-currency-standard	1.23456	1,23 $US
+fr	currency/USD precision-currency-standard	12.3456	12,35 $US
+fr	currency/USD precision-currency-standard	-5	-5,00 $US
+fr	currency/JPY precision-currency-standard	0	0 JPY
+fr	currency/JPY precision-currency-standard	1	1 JPY
+fr	currency/JPY precision-currency-standard	1.2	1 JPY
+fr	currency/JPY precision-currency-standard	1.23456	1 JPY
+fr	currency/JPY precision-currency-standard	12.3456	12 JPY
+fr	currency/JPY precision-currency-standard	-5	-5 JPY
+ja	sign-negative	-0.0	0
+ja	sign-negative	-0.2	-0.2
+ja	sign-negative	0	0
+ja	sign-negative	1	1
+ja	sign-negative	-1	-1
+ja	sign-negative	-5	-5
+ja	+-	-0.0	0
+ja	+-	-0.2	-0.2
+ja	+-	0	0
+ja	+-	1	1
+ja	+-	-1	-1
+ja	+-	-5	-5
+ja	sign-negative .	-0.0	0
+ja	sign-negative .	-0.2	0
+ja	sign-negative .	0	0
+ja	sign-negative .	1	1
+ja	sign-negative .	-1	-1
+ja	sign-negative .	-5	-5
+ja	+- .	-0.0	0
+ja	+- .	-0.2	0
+ja	+- .	0	0
+ja	+- .	1	1
+ja	+- .	-1	-1
+ja	+- .	-5	-5
+ja	currency/USD sign-accounting-negative	-0.0	$0.00
+ja	currency/USD sign-accounting-negative	-0.2	($0.20)
+ja	currency/USD sign-accounting-negative	0	$0.00
+ja	currency/USD sign-accounting-negative	1	$1.00
+ja	currency/USD sign-accounting-negative	-1	($1.00)
+ja	currency/USD sign-accounting-negative	-5	($5.00)
+ja	currency/USD ()-	-0.0	$0.00
+ja	currency/USD ()-	-0.2	($0.20)
+ja	currency/USD ()-	0	$0.00
+ja	currency/USD ()-	1	$1.00
+ja	currency/USD ()-	-1	($1.00)
+ja	currency/USD ()-	-5	($5.00)
+ja	currency/USD sign-accounting-negative .	-0.0	$0
+ja	currency/USD sign-accounting-negative .	-0.2	$0
+ja	currency/USD sign-accounting-negative .	0	$0
+ja	currency/USD sign-accounting-negative .	1	$1
+ja	currency/USD sign-accounting-negative .	-1	($1)
+ja	currency/USD sign-accounting-negative .	-5	($5)
+ja	currency/USD ()- .	-0.0	$0
+ja	currency/USD ()- .	-0.2	$0
+ja	currency/USD ()- .	0	$0
+ja	currency/USD ()- .	1	$1
+ja	currency/USD ()- .	-1	($1)
+ja	currency/USD ()- .	-5	($5)
+ja	precision-increment/0.05	0	0.00
+ja	precision-increment/0.05	1	1.00
+ja	precision-increment/0.05	1.23	1.25
+ja	precision-increment/0.05	1.28	1.30
+ja	precision-increment/0.05	12.34	12.35
+ja	precision-increment/0.05	12.76	12.75
+ja	precision-increment/0.05	-1.23	-1.25
+ja	precision-increment/0.05	-1.28	-1.30
+ja	precision-increment/0.05	1234.56	1,234.55
+ja	precision-increment/0.50	0	0.00
+ja	precision-increment/0.50	1	1.00
+ja	precision-increment/0.50	1.23	1.00
+ja	precision-increment/0.50	1.28	1.50
+ja	precision-increment/0.50	12.34	12.50
+ja	precision-increment/0.50	12.76	13.00
+ja	precision-increment/0.50	-1.23	-1.00
+ja	precision-increment/0.50	-1.28	-1.50
+ja	precision-increment/0.50	1234.56	1,234.50
+ja	precision-increment/5	0	0
+ja	precision-increment/5	1	0
+ja	precision-increment/5	1.23	0
+ja	precision-increment/5	1.28	0
+ja	precision-increment/5	12.34	10
+ja	precision-increment/5	12.76	15
+ja	precision-increment/5	-1.23	-0
+ja	precision-increment/5	-1.28	-0
+ja	precision-increment/5	1234.56	1,235
+ja	precision-increment/0.25	0	0.00
+ja	precision-increment/0.25	1	1.00
+ja	precision-increment/0.25	1.23	1.25
+ja	precision-increment/0.25	1.28	1.25
+ja	precision-increment/0.25	12.34	12.25
+ja	precision-increment/0.25	12.76	12.75
+ja	precision-increment/0.25	-1.23	-1.25
+ja	precision-increment/0.25	-1.28	-1.25
+ja	precision-increment/0.25	1234.56	1,234.50
+ja	precision-increment/0.01	0	0.00
+ja	precision-increment/0.01	1	1.00
+ja	precision-increment/0.01	1.23	1.23
+ja	precision-increment/0.01	1.28	1.28
+ja	precision-increment/0.01	12.34	12.34
+ja	precision-increment/0.01	12.76	12.76
+ja	precision-increment/0.01	-1.23	-1.23
+ja	precision-increment/0.01	-1.28	-1.28
+ja	precision-increment/0.01	1234.56	1,234.56
+ja	precision-increment/5.00	0	0.00
+ja	precision-increment/5.00	1	0.00
+ja	precision-increment/5.00	1.23	0.00
+ja	precision-increment/5.00	1.28	0.00
+ja	precision-increment/5.00	12.34	10.00
+ja	precision-increment/5.00	12.76	15.00
+ja	precision-increment/5.00	-1.23	-0.00
+ja	precision-increment/5.00	-1.28	-0.00
+ja	precision-increment/5.00	1234.56	1,235.00
+ja	precision-increment/0.05/w	0	0
+ja	precision-increment/0.05/w	1	1
+ja	precision-increment/0.05/w	1.23	1.25
+ja	precision-increment/0.05/w	1.28	1.30
+ja	precision-increment/0.05/w	12.34	12.35
+ja	precision-increment/0.05/w	12.76	12.75
+ja	precision-increment/0.05/w	-1.23	-1.25
+ja	precision-increment/0.05/w	-1.28	-1.30
+ja	precision-increment/0.05/w	1234.56	1,234.55
+ja	precision-integer/w	0	0
+ja	precision-integer/w	1	1
+ja	precision-integer/w	1.2	1
+ja	precision-integer/w	1.23	1
+ja	precision-integer/w	1.234	1
+ja	precision-integer/w	12	12
+ja	precision-integer/w	12.34	12
+ja	precision-integer/w	-5	-5
+ja	./w	0	0
+ja	./w	1	1
+ja	./w	1.2	1
+ja	./w	1.23	1
+ja	./w	1.234	1
+ja	./w	12	12
+ja	./w	12.34	12
+ja	./w	-5	-5
+ja	@@/w	0	0
+ja	@@/w	1	1
+ja	@@/w	1.2	1.2
+ja	@@/w	1.23	1.2
+ja	@@/w	1.234	1.2
+ja	@@/w	12	12
+ja	@@/w	12.34	12
+ja	@@/w	-5	-5
+ja	@@*/w	0	0
+ja	@@*/w	1	1
+ja	@@*/w	1.2	1.2
+ja	@@*/w	1.23	1.23
+ja	@@*/w	1.234	1.234
+ja	@@*/w	12	12
+ja	@@*/w	12.34	12.34
+ja	@@*/w	-5	-5
+ja	@@##/w	0	0
+ja	@@##/w	1	1
+ja	@@##/w	1.2	1.2
+ja	@@##/w	1.23	1.23
+ja	@@##/w	1.234	1.234
+ja	@@##/w	12	12
+ja	@@##/w	12.34	12.34
+ja	@@##/w	-5	-5
+ja	.00/@@r/w	0	0
+ja	.00/@@r/w	1	1
+ja	.00/@@r/w	1.2	1.20
+ja	.00/@@r/w	1.23	1.23
+ja	.00/@@r/w	1.234	1.23
+ja	.00/@@r/w	12	12
+ja	.00/@@r/w	12.34	12.34
+ja	.00/@@r/w	-5	-5
+ja	.00/@@s/w	0	0
+ja	.00/@@s/w	1	1
+ja	.00/@@s/w	1.2	1.2
+ja	.00/@@s/w	1.23	1.2
+ja	.00/@@s/w	1.234	1.2
+ja	.00/@@s/w	12	12
+ja	.00/@@s/w	12.34	12
+ja	.00/@@s/w	-5	-5
+ja	currency/USD precision-currency-standard/w	0	$0
+ja	currency/USD precision-currency-standard/w	1	$1
+ja	currency/USD precision-currency-standard/w	1.2	$1.20
+ja	currency/USD precision-currency-standard/w	1.23	$1.23
+ja	currency/USD precision-currency-standard/w	1.234	$1.23
+ja	currency/USD precision-currency-standard/w	12	$12
+ja	currency/USD precision-currency-standard/w	12.34	$12.34
+ja	currency/USD precision-currency-standard/w	-5	-$5
+ja	precision-unlimited/w	0	0
+ja	precision-unlimited/w	1	1
+ja	precision-unlimited/w	1.2	1.2
+ja	precision-unlimited/w	1.23	1.23
+ja	precision-unlimited/w	1.234	1.234
+ja	precision-unlimited/w	12	12
+ja	precision-unlimited/w	12.34	12.34
+ja	precision-unlimited/w	-5	-5
+ja	.*/w	0	0
+ja	.*/w	1	1
+ja	.*/w	1.2	1.2
+ja	.*/w	1.23	1.23
+ja	.*/w	1.234	1.234
+ja	.*/w	12	12
+ja	.*/w	12.34	12.34
+ja	.*/w	-5	-5
+ja	base-unit	0	0
+ja	base-unit	1	1
+ja	base-unit	1.2	1.2
+ja	base-unit	1.23	1.23
+ja	base-unit	12.34	12.34
+ja	base-unit	-5	-5
+ja	base-unit .00	0	0.00
+ja	base-unit .00	1	1.00
+ja	base-unit .00	1.2	1.20
+ja	base-unit .00	1.23456	1.23
+ja	base-unit .00	12.3456	12.35
+ja	base-unit .00	-5	-5.00
+ja	precision-unlimited	0	0
+ja	precision-unlimited	1	1
+ja	precision-unlimited	1.2	1.2
+ja	precision-unlimited	1.23456	1.23456
+ja	precision-unlimited	12.3456	12.3456
+ja	precision-unlimited	-5	-5
+ja	.*	0	0
+ja	.*	1	1
+ja	.*	1.2	1.2
+ja	.*	1.23456	1.23456
+ja	.*	12.3456	12.3456
+ja	.*	-5	-5
+ja	currency/USD precision-unlimited	0	$0
+ja	currency/USD precision-unlimited	1	$1
+ja	currency/USD precision-unlimited	1.2	$1.2
+ja	currency/USD precision-unlimited	1.23456	$1.23456
+ja	currency/USD precision-unlimited	12.3456	$12.3456
+ja	currency/USD precision-unlimited	-5	-$5
+ja	currency/USD .*	0	$0
+ja	currency/USD .*	1	$1
+ja	currency/USD .*	1.2	$1.2
+ja	currency/USD .*	1.23456	$1.23456
+ja	currency/USD .*	12.3456	$12.3456
+ja	currency/USD .*	-5	-$5
+ja	currency/USD precision-currency-standard	0	$0.00
+ja	currency/USD precision-currency-standard	1	$1.00
+ja	currency/USD precision-currency-standard	1.2	$1.20
+ja	currency/USD precision-currency-standard	1.23456	$1.23
+ja	currency/USD precision-currency-standard	12.3456	$12.35
+ja	currency/USD precision-currency-standard	-5	-$5.00
+ja	currency/JPY precision-currency-standard	0	￥0
+ja	currency/JPY precision-currency-standard	1	￥1
+ja	currency/JPY precision-currency-standard	1.2	￥1
+ja	currency/JPY precision-currency-standard	1.23456	￥1
+ja	currency/JPY precision-currency-standard	12.3456	￥12
+ja	currency/JPY precision-currency-standard	-5	-￥5
+en	latin	0	0
+en	latin	1234.56	1,234.56
+en	latin	-5	-5
+en	numbering-system/latn	0	0
+en	numbering-system/latn	1234.56	1,234.56
+en	numbering-system/latn	-5	-5
+en	numbering-system/arabext	0	۰
+en	numbering-system/arabext	1234.56	۱٬۲۳۴٫۵۶
+en	numbering-system/arabext	-5	‎-‎۵
+fa	latin	0	0
+fa	latin	1234.56	1,234.56
+fa	latin	-5	‎−5
+fa	numbering-system/latn	0	0
+fa	numbering-system/latn	1234.56	1,234.56
+fa	numbering-system/latn	-5	‎−5
+fa	numbering-system/arabext	0	۰
+fa	numbering-system/arabext	1234.56	۱٬۲۳۴٫۵۶
+fa	numbering-system/arabext	-5	‎−۵

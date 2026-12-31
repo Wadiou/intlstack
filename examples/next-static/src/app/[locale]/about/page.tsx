@@ -1,4 +1,7 @@
 import { getI18n } from "../../../i18n.ts";
+import { pageMetadata } from "../../../metadata.ts";
+
+export const metadata = pageMetadata("/about");
 
 const opened = new Date("2012-05-03T10:00:00Z");
 

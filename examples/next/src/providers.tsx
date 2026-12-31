@@ -19,7 +19,9 @@ declare module "@intlstack/next" {
 }
 
 /** Gives Client Components the locale and messages that the server sent. */
-export function Providers(props: Page & { readonly children: ReactNode }) {
+export function Providers(
+	props: Page & { readonly now: number; readonly children: ReactNode },
+) {
 	const { children, locale, messages } = props;
 	const i18n = useMemo(
 		() => createAppI18n({ locale, messages }),
@@ -27,7 +29,7 @@ export function Providers(props: Page & { readonly children: ReactNode }) {
 	);
 
 	return (
-		<I18nProvider i18n={i18n} routing={routing}>
+		<I18nProvider i18n={i18n} now={props.now} routing={routing}>
 			{children}
 		</I18nProvider>
 	);

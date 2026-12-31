@@ -30,7 +30,7 @@ export function formatMessage(
 	nodes: readonly MessageNode[],
 	values: Values,
 	formats: MessageFormats,
-	count = 0,
+	count: number | bigint = 0,
 ): string {
 	let text = "";
 

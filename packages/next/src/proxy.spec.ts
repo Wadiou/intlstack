@@ -37,6 +37,17 @@ async function visit(
 }
 
 describe(createI18nProxy, () => {
+	it("rewrites a domain and translated pathname beneath the base path", async () => {
+		const response = await visit("/store/a-propos?x=1", {
+			basePath: "/store",
+			routing: {
+				domains: { fr: "shop.test", en: "en.shop.test" },
+				pathnames: { "/about": { fr: "/a-propos" } },
+			},
+		});
+		expect(getRewrittenUrl(response)).toBe(`${site}/store/fr/about?x=1`);
+	});
+
 	it("redirects to the URL of the saved locale, and keeps the query", async () => {
 		const response = await visit("/about?page=2", { cookie: "fr" });
 		expect(response.status).toBe(307);
@@ -105,6 +116,15 @@ describe(createI18nProxy, () => {
 		expect(getRedirectUrl(french)).toBe(`${site}/shop/fr/about`);
 		const english = await visit("/shop/about", { basePath, cookie: "en" });
 		expect(getRewrittenUrl(english)).toBe(`${site}/shop/en/about`);
+	});
+
+	it("keeps encoded delimiters and repeated query values under a base path", async () => {
+		const url = "/a%3Fb%23c?q=a%2Fb&q=2";
+		const response = await visit(`/shop${url}`, {
+			basePath: "/shop",
+			cookie: "fr",
+		});
+		expect(getRedirectUrl(response)).toBe(`${site}/shop/fr${url}`);
 	});
 
 	it("gives the page the headers that the app added before", async () => {

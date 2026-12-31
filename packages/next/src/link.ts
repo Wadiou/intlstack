@@ -1,15 +1,8 @@
 "use client";
 
-import { IntlstackError, useLocale } from "@intlstack/react";
+import { useLocalizeUrl } from "@intlstack/react/adapter";
 import NextLink from "next/link.js";
-import {
-	type ComponentProps,
-	createElement,
-	type ReactElement,
-	useContext,
-} from "react";
-
-import { RoutingContext } from "./i18n-provider.ts";
+import { type ComponentProps, createElement, type ReactElement } from "react";
 
 /**
  * The `Link` of Next, which keeps the locale of the page. It has the same props.
@@ -26,21 +19,20 @@ import { RoutingContext } from "./i18n-provider.ts";
  * @throws `NO_PROVIDER` outside an `I18nProvider`
  */
 export function Link(props: ComponentProps<typeof NextLink>): ReactElement {
-	const { href } = props;
-	const { locale } = useLocale();
-	const routing = useContext(RoutingContext);
-	if (!routing) {
-		throw new IntlstackError("NO_PROVIDER", { detail: "I18nProvider" });
-	}
+	const localize = useLocalizeUrl();
+	let { href } = props;
 
-	// "/about" => "/fr/about". Another site or "#top" is not changed.
-	const localize = (path: string) => routing.localizeUrl(path, locale);
+	// URL fields are getters on the prototype, so spreading a URL loses its origin.
+	if (href instanceof URL) href = href.toString();
+	else if (typeof href === "string") href = localize(href);
+	else if (
+		href.pathname &&
+		!href.protocol &&
+		!href.host &&
+		!href.hostname &&
+		!href.slashes
+	)
+		href = { ...href, pathname: localize(href.pathname) };
 
-	// A string, or an object such as { pathname: "/about", query: { page: 2 } }.
-	const localizedHref =
-		typeof href === "string"
-			? localize(href)
-			: { ...href, pathname: href.pathname && localize(href.pathname) };
-
-	return createElement(NextLink, { ...props, href: localizedHref });
+	return createElement(NextLink, { ...props, href });
 }

@@ -1,5 +1,5 @@
 import type { FormatNumber } from "./formats.types.ts";
-import { createStyledFormat } from "./styled-format.ts";
+import { createStyledFormat, nativeFormat } from "./styled-format.ts";
 import type { Formats } from "./styles.types.ts";
 
 /** The built-in styles. */
@@ -51,10 +51,7 @@ export function createNumberFormat(
 		locale,
 		styles: { "": {}, ...numberStyles, ...styles },
 		unnamed: "",
-		build: (options) => {
-			const format = new Intl.NumberFormat(locale, options);
-
-			return (value) => format.format(value);
-		},
+		build: (options) =>
+			nativeFormat<number | bigint>(new Intl.NumberFormat(locale, options)),
 	});
 }

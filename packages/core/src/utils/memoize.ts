@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * It never forgets, so only use keys that come from the app, such as its locales, and not from a request. When
+ * By default entries live as long as the returned function. Pass a WeakMap for object keys. When
  * `create` throws, nothing is kept, and the next call tries again.
  *
  * **Example** (Plural rules, which are slow to build)
@@ -17,14 +17,18 @@
  *
  * @internal
  * @param create - Makes the result for a key
+ * @param results - Storage owned by this function
+ * @param results.get - Look up a previous result
+ * @param results.set - Keep the result of a successful call
  * @returns The same function, which remembers
  */
 export function memoize<Key, Made>(
 	create: (key: Key) => Made,
+	results: {
+		get: (key: Key) => Made | undefined;
+		set: (key: Key, value: Made) => void;
+	} = new Map<Key, Made>(),
 ): (key: Key) => Made {
-	// "fr" => its plural rules
-	const results = new Map<Key, Made>();
-
 	return (key) => {
 		let made = results.get(key);
 

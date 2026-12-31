@@ -1,10 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { config, fr } from "../tests/app.ts";
+import { checkout, config, createAppI18n, fr } from "../tests/app.ts";
 import { getRouter } from "../tests/get-router.ts";
 import { createCatalog, createI18n } from "./index.ts";
 
 describe("setupI18n in a browser", () => {
+	it("awaits feature messages in the app hydration callback after restoring the locale", async () => {
+		const i18n = createAppI18n();
+		let label: string | undefined;
+		const { router, write } = await getRouter({
+			isServer: false,
+			url: "/fr/checkout",
+			i18n,
+			hydrate: async () => {
+				expect(i18n.locale).toBe("fr");
+				const page = await i18n.addBundles({ checkout });
+				label = page.t("checkout.pay");
+			},
+		});
+		await router.options.hydrate?.({ app: {}, locale: "fr" } as never);
+		expect(i18n.t("title")).toBe("Boutique");
+		expect(write).not.toHaveBeenCalled();
+		expect(label).toBe("Payer");
+		expect(router.history.location.href).toBe("/fr/checkout");
+	});
+
 	it("hydrates from a preloaded catalog and reuses French after switching back", async () => {
 		const french = vi.fn<() => Promise<typeof fr>>().mockResolvedValue(fr);
 		const catalog = createCatalog({
@@ -24,7 +44,9 @@ describe("setupI18n in a browser", () => {
 		await i18n.setLocale("fr");
 		expect(french).toHaveBeenCalledOnce();
 		expect(router.history.location.href).toBe("/fr/about");
-		expect(write.mock.calls).toStrictEqual([["en"], ["fr"]]);
+		await vi.waitFor(() =>
+			expect(write.mock.calls).toStrictEqual([["en"], ["fr"]]),
+		);
 	});
 
 	it("stops hydration when a failed download leaves the wrong locale active", async () => {

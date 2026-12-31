@@ -52,7 +52,7 @@ export function createI18nProxy<Locale extends string>(
 				headers,
 				method,
 				// `nextUrl` has no `basePath`: "/shop/about" => "/about"
-				url: nextUrl.pathname + nextUrl.search,
+				url: nextUrl.origin + nextUrl.pathname + nextUrl.search,
 			});
 
 		// 2. Where to go: another URL, or the page in the folder `app/[locale]`: "/about" => "/en/about"
@@ -60,7 +60,7 @@ export function createI18nProxy<Locale extends string>(
 		const target = nextUrl.clone();
 		// An ignored path, such as "/api/users", is not in that folder.
 		const page = isIgnored ? path : `/${locale}${path}`;
-		target.pathname = pathOf(redirect ?? page);
+		target.pathname = new URL(redirect ?? page, nextUrl.origin).pathname;
 
 		// 307 is temporary, so the browser asks again after the reader changes locale. A cache shared by all readers must
 		// not keep it, or everyone would go to French.
@@ -103,21 +103,4 @@ function showPage(
 	return target.pathname === request.nextUrl.pathname
 		? NextResponse.next(init)
 		: NextResponse.rewrite(target, init);
-}
-
-/**
- * Removes the query and hash of a URL.
- *
- * **Example** (A page with a query)
- *
- * ```ts
- * pathOf("/fr/about?page=2"); // => "/fr/about"
- * ```
- *
- * @internal
- * @param url - The URL, without its origin
- * @returns The path
- */
-function pathOf(url: string): string {
-	return url.replace(/[?#].*$/u, "");
 }

@@ -1,26 +1,10 @@
 "use client";
 
-import type { RegisteredI18n } from "intlstack/state";
-
-import { ToolsContext, useI18n } from "../provider/i18n-context.ts";
-
-/**
- * The time zone of the reader, and how to change it.
- *
- * **Example** (A reader in Algiers)
- *
- * ```ts
- * function show({ timeZone }: TimeZoneControls): string {
- * 	return timeZone ?? "the one of the machine";
- * }
- * ```
- */
-export type TimeZoneControls = {
-	/** The time zone of the reader, or the one of the config. */
-	readonly timeZone: string | undefined;
-	/** Changes the time zone of the texts and the formats. */
-	readonly setTimeZone: RegisteredI18n["setTimeZone"];
-};
+import {
+	type TimeZoneControls,
+	ToolsContext,
+	useI18n,
+} from "../provider/i18n-context.ts";
 
 /**
  * Gives the time zone, and the function that changes it.

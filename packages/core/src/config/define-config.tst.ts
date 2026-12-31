@@ -11,7 +11,11 @@ describe("the locales", () => {
 		expect(
 			defineConfig({ locales: ["en", "fr"], defaultLocale: "en" }),
 		).type.toBe<
-			Config<"en" | "fr", "en", Formats<never, never, never, never, never>>
+			Config<
+				"en" | "fr",
+				"en",
+				Formats<never, never, never, never, never, never>
+			>
 		>();
 	});
 

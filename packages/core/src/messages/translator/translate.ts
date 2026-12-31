@@ -118,5 +118,12 @@ export function createTranslate<Locale extends string, Key extends string>(
 			(text) => [text],
 		);
 
-	return Object.assign(translate, { has, rich });
+	// Raw lookup uses the same fallback and missing-key policy without parsing ICU.
+	const raw = (key: Key) =>
+		write(
+			key,
+			(_, message) => message,
+			(text) => text,
+		);
+	return Object.assign(translate, { has, rich, raw });
 }

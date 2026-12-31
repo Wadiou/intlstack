@@ -6,7 +6,8 @@ import type { Messages } from "./catalogs.types.ts";
  *
  * **Details**
  *
- * A file that has the messages as its default export works too, which is what `import()` gives for JSON.
+ * A loader returning only a `default` group is treated as a module with a default export.
+ * To load a catalog whose only group is named `default`, return `{ default: catalog }`.
  *
  * **Example** (One that is there, one from a file, one from a server)
  *
@@ -52,7 +53,9 @@ export type MessageSources<Locale extends string> = Readonly<
  */
 export type MessagesFrom<Source> = Source extends () => Promise<infer File>
 	? File extends { readonly default: infer Content extends Messages }
-		? Content
+		? keyof File extends "default"
+			? Content
+			: File
 		: File
 	: Source;
 

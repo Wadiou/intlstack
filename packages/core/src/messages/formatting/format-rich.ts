@@ -39,7 +39,7 @@ export function formatRich<T>(
 	nodes: readonly MessageNode[],
 	values: RichValues<T>,
 	formats: MessageFormats,
-	count = 0,
+	count: number | bigint = 0,
 ): readonly (string | T)[] {
 	const parts: (string | T)[] = [];
 

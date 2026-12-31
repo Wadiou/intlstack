@@ -1,3 +1,5 @@
+import { dateSkeleton } from "./date-skeleton.ts";
+import { numberSkeleton } from "./number-skeleton.ts";
 import type { MessageNode, ParseOptions } from "./parsing.types.ts";
 import { readApostrophe } from "./read-apostrophe.ts";
 import { readCases, readName, readOffset } from "./read-cases.ts";
@@ -10,21 +12,6 @@ const spaces = /\s*/uy;
 const tagStart = /<(?=[a-z])/iuy;
 const tagName = /[a-z][\w.-]*/iuy;
 const style = /[^{}]*/uy;
-
-/**
- * Reads the style after a number, date or time.
- *
- * @param reader - Reader placed after the type
- * @returns The name of the style, or undefined when there is none
- */
-function readStyle(reader: Reader): string | undefined {
-	// "{price, number}" has no style.
-	if (!reader.skip(",")) return undefined;
-
-	// "{price, number, money}" has "money".
-	reader.take(spaces);
-	return reader.take(style).trim() || reader.fail("expected a style");
-}
 
 /** Where a part of a message is, which decides what its characters mean. */
 type Place = {
@@ -74,11 +61,17 @@ function readArgument(reader: Reader, place: Place): MessageNode {
 		case "number":
 		case "date":
 		case "time": {
-			const found = readStyle(reader);
+			if (!reader.skip(",")) return { type, name };
+			reader.take(spaces);
+			if (reader.skip("::")) {
+				return type === "number"
+					? { type, name, style: Object.freeze(numberSkeleton(reader)) }
+					: { type, name, style: Object.freeze(dateSkeleton(reader)) };
+			}
 
-			return found === undefined
-				? { type, name }
-				: { type, name, style: found };
+			const preset =
+				reader.take(style).trim() || reader.fail("expected a style");
+			return { type, name, style: preset };
 		}
 
 		// "{who, select, me {You} other {They}}"

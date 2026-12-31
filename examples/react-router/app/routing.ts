@@ -6,5 +6,8 @@ export const config = defineConfig({
 	timeZone: "Europe/Paris",
 });
 
-/** English has no prefix: "/about" and "/fr/about". */
-export const routing = defineRouting({ config });
+export const routing = defineRouting({
+	config,
+	prefixes: { fr: "france" },
+	pathnames: { "/about": { fr: "/a-propos" } },
+});

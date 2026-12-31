@@ -13,6 +13,7 @@ import { config, createAppI18n } from "./app.ts";
 type App = {
 	readonly i18n?: ReturnType<typeof createAppI18n>;
 	readonly isServer: boolean;
+	readonly hydrate?: () => Promise<void>;
 	readonly french?: MessageSource | undefined;
 	readonly url?: string | undefined;
 	/** The locale that the reader saved before. */
@@ -22,6 +23,7 @@ type App = {
 /** What an app with Start writes in `getRouter`. It has its own data, and saves the locale with `write`. */
 export async function getRouter({
 	french,
+	hydrate,
 	i18n = createAppI18n(french),
 	isServer,
 	saved,
@@ -33,6 +35,7 @@ export async function getRouter({
 		server: false,
 	});
 	const router = createRouter({
+		hydrate,
 		dehydrate: () => ({ cart: 1 }),
 		history: createMemoryHistory({ initialEntries: [url] }),
 		isServer,

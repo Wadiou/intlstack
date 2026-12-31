@@ -8,15 +8,11 @@
 	],
 	"i18n-provider.ts": [
 		"@intlstack/react",
+		"@intlstack/react/adapter",
 		"@intlstack/routing",
 		"react",
 		"react-router"
 	],
-	"navigation.ts": [
-		"@intlstack/react",
-		"react",
-		"react-router",
-		"i18n-provider.ts"
-	],
+	"navigation.ts": ["@intlstack/react/adapter", "react", "react-router"],
 	"middleware.ts": ["@intlstack/routing", "react-router"]
 }

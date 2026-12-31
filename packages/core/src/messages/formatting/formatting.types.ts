@@ -71,8 +71,8 @@ export type RichValues<T> = Readonly<Record<string, Value | RenderTag<T>>>;
  * ```
  */
 export type MessageFormats = {
-	readonly number: FormatNumber;
-	readonly date: FormatDate;
-	readonly time: FormatDate;
+	readonly number: (...args: Parameters<FormatNumber>) => string;
+	readonly date: (...args: Parameters<FormatDate>) => string;
+	readonly time: (...args: Parameters<FormatDate>) => string;
 	readonly plural: SelectPlural;
 };

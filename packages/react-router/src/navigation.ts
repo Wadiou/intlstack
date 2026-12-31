@@ -1,10 +1,9 @@
-import { IntlstackError, useLocale } from "@intlstack/react";
+import { useLocalizeUrl } from "@intlstack/react/adapter";
 import {
 	type ComponentProps,
 	createElement,
 	type ReactElement,
 	useCallback,
-	useContext,
 } from "react";
 import {
 	Link as RouterLink,
@@ -15,28 +14,19 @@ import {
 	useNavigate as useRouterNavigate,
 } from "react-router";
 
-import { RoutingContext } from "./i18n-provider.ts";
-
 /**
  * Localizes only app paths. React Router resolves relative links and adds its basename.
  *
  * @returns A function that preserves both forms of React Router's `to` prop
  */
 function useLocalize(): (to: To) => To {
-	const routing = useContext(RoutingContext);
-	const { locale } = useLocale();
+	const localize = useLocalizeUrl();
 	return useCallback(
 		(to: To) => {
-			if (!routing) {
-				throw new IntlstackError("NO_PROVIDER", { detail: "I18nProvider" });
-			}
-
-			if (typeof to === "string") return routing.localizeUrl(to, locale);
-			return to.pathname
-				? { ...to, pathname: routing.localizeUrl(to.pathname, locale) }
-				: to;
+			if (typeof to === "string") return localize(to);
+			return to.pathname ? { ...to, pathname: localize(to.pathname) } : to;
 		},
-		[locale, routing],
+		[localize],
 	);
 }
 

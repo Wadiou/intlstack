@@ -1,6 +1,6 @@
 "use client";
 
-import type { RegisteredI18n } from "intlstack/state";
+import type { RegisteredI18n, RegisteredLocale } from "intlstack/state";
 import {
 	createElement,
 	type ReactElement,
@@ -9,7 +9,11 @@ import {
 	useSyncExternalStore,
 } from "react";
 
-import { LocaleContext, ToolsContext } from "./i18n-context.ts";
+import {
+	LocaleContext,
+	ToolsContext,
+	MessagesContext,
+} from "./i18n-context.ts";
 
 /**
  * What `I18nProvider` needs.
@@ -17,7 +21,7 @@ import { LocaleContext, ToolsContext } from "./i18n-context.ts";
  * **Example** (A provider that also sets the direction of the page)
  *
  * ```tsx
- * function Page({ children, i18n }: I18nProviderProps) {
+ * function Page(props: I18nProviderProps) {
  * 	return (
  * 		<I18nProvider i18n={i18n}>
  * 			<main dir={textDirection(i18n.locale)}>{children}</main>
@@ -29,6 +33,8 @@ import { LocaleContext, ToolsContext } from "./i18n-context.ts";
 export type I18nProviderProps = {
 	/** The state of the app, from `createI18n`. On a server, make one for each request. */
 	readonly i18n: RegisteredI18n;
+	/** The same request timestamp on the server and during hydration, in milliseconds. */
+	readonly now?: number | undefined;
 	/** The app. */
 	readonly children?: ReactNode;
 };
@@ -48,18 +54,40 @@ export type I18nProviderProps = {
  * @returns The app
  */
 export function I18nProvider(props: I18nProviderProps): ReactElement {
-	const { children, i18n } = props;
-	const { config, getSnapshot, setLocale, setTimeZone, subscribe } = i18n;
-	const { locale, pending, timeZone, t } = useSyncExternalStore(
-		subscribe,
-		getSnapshot,
-		getSnapshot,
-	);
+	return useProvider(props, props.i18n.setLocale);
+}
 
+/**
+ * Reads page data from the original store. Routers supply their own navigation callback.
+ *
+ * @internal
+ * @param props - The store and its children
+ * @param setLocale - The action exposed by useLocale
+ * @param switching - Locale being requested by a page router
+ * @returns The children with translation and locale controls
+ */
+export function useProvider(
+	props: I18nProviderProps,
+	setLocale: RegisteredI18n["setLocale"],
+	switching?: RegisteredLocale,
+): ReactElement {
+	const { children, i18n, now } = props;
+	const { config, getSnapshot, setTimeZone, subscribe } = i18n;
+	const view = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+	const { locale, timeZone, t } = view;
+	const pending = switching ?? view.pending;
 	// Pending changes keep the tools of the active locale.
 	const tools = useMemo(
-		() => ({ t, config, locale, timeZone, setTimeZone }),
-		[t, config, locale, timeZone, setTimeZone],
+		() => ({
+			t,
+			config,
+			locale,
+			timeZone,
+			setTimeZone,
+			now: now === undefined ? undefined : new Date(now),
+		}),
+		[t, config, locale, timeZone, setTimeZone, now],
 	);
 	const controls = useMemo(
 		() => ({ locale, pending, setLocale }),
@@ -69,6 +97,10 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	return createElement(
 		LocaleContext.Provider,
 		{ value: controls },
-		createElement(ToolsContext.Provider, { value: tools }, children),
+		createElement(
+			ToolsContext.Provider,
+			{ value: tools },
+			createElement(MessagesContext.Provider, { value: view }, children),
+		),
 	);
 }

@@ -33,12 +33,9 @@ export type ReactRichValues = Readonly<
  * ```
  *
  * @template Key - Keys it can be asked for
+ * @template Source - Default messages in the selected namespace
  */
-export type ReactTranslate<Key extends string = string> = {
-	/** The text of a key. `values` fills in the message. */
-	(key: Key, values?: Values): string;
-	/** Whether a key has a text, in this language or one it falls back to. */
-	readonly has: Translate<Key>["has"];
-	/** The text of a key with tags, ready to be rendered. `values` has a function for each tag. */
-	readonly rich: (key: Key, values?: ReactRichValues) => ReactNode;
-};
+export type ReactTranslate<
+	Key extends string = string,
+	Source = unknown,
+> = Translate<Key, Source, ReactNode>;

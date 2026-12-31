@@ -24,6 +24,7 @@ export const errorTexts = {
 	INVALID_TIME_ZONE: "it is not a time zone, such as Europe/Paris",
 
 	// Messages
+	DUPLICATE_BUNDLE: "this name already has messages",
 	INVALID_MESSAGE: "the message is not valid ICU",
 	MISSING_MESSAGE: "no locale has this message",
 	MISSING_VALUE: "the message needs this value",

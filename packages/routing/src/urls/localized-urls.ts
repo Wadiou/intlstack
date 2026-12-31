@@ -1,3 +1,4 @@
+import { createPathnames, type Pathnames } from "./pathnames.ts";
 import { coversPath, type Paths } from "./paths.ts";
 import { createPrefixes } from "./prefixes.ts";
 import { splitPath } from "./split-path.ts";
@@ -12,6 +13,11 @@ type UrlSettings<Locale extends string> = {
 	readonly hasPrefix: (locale: Locale) => boolean;
 	/** Prefixes that are not the name of the locale. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
+	readonly domain?:
+		| ((url: string | UrlParts) => { locale: Locale; base: string } | undefined)
+		| undefined;
+	readonly inferPathLocale?: boolean;
+	readonly pathnames?: Pathnames<Locale> | undefined;
 	readonly ignore: Paths;
 };
 
@@ -31,6 +37,7 @@ type UrlSettings<Locale extends string> = {
  * @internal
  */
 export type UrlParts = {
+	readonly host?: string;
 	readonly pathname: string;
 	readonly search: string;
 	readonly hash: string;
@@ -64,6 +71,7 @@ export type DelocalizedParts<Locale extends string> = {
 	readonly rest: string;
 	/** Whether the page can have a language: it is not ignored. */
 	readonly canHaveLocale: boolean;
+	readonly domainBase?: string | undefined;
 };
 
 /**
@@ -81,9 +89,16 @@ export type DelocalizedParts<Locale extends string> = {
  */
 export type LocalizedUrls<Locale extends string> = {
 	/** Takes the language out of a URL: a text, with or without its host, or `window.location`. */
-	readonly delocalize: (url: string | UrlParts) => DelocalizedParts<Locale>;
+	readonly delocalize: (
+		url: string | UrlParts,
+		basePath?: string,
+	) => DelocalizedParts<Locale>;
 	/** Puts a language in the URL of a page. A language the page already has is replaced. */
-	readonly localize: (path: string, locale: Locale) => string;
+	readonly localize: (
+		path: string,
+		locale: Locale,
+		includePrefix?: boolean,
+	) => string;
 };
 
 /**
@@ -111,6 +126,9 @@ export function createLocalizedUrls<Locale extends string>(
 	settings: UrlSettings<Locale>,
 ): LocalizedUrls<Locale> {
 	const prefixes = createPrefixes(settings.locales, settings.prefixes);
+	const names =
+		settings.pathnames &&
+		createPathnames(settings.pathnames, settings.locales, prefixes);
 	const isIgnored = (path: string) => coversPath(settings.ignore, path);
 
 	// Reads "/fr/about" as { locale: "fr", path: "/about", canHaveLocale: true }.
@@ -122,28 +140,61 @@ export function createLocalizedUrls<Locale extends string>(
 		// Without the "/fr" in front: "/fr/about" becomes "/about", and "/fr" becomes "/".
 		const path =
 			locale === undefined ? whole : whole.slice(first.length + 1) || "/";
-		return { locale, path, canHaveLocale: !isIgnored(path) };
+		const canonical = names && !isIgnored(path) ? names.canonical(path) : path;
+		return { locale, path: canonical, canHaveLocale: !isIgnored(canonical) };
 	};
 
 	return {
-		delocalize: (url) => {
+		delocalize: (url, basePath) => {
 			// `window.location` becomes "/fr/about?page=2", and so does "https://shop.test/fr/about?page=2".
 			const whole =
 				typeof url === "string"
 					? url.replace(origin, "")
 					: url.pathname + url.search + url.hash;
 			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
-			const { pathname, rest } = splitPath(whole);
-			return { pathname, rest, ...readPath(pathname) };
+			const { pathname: full, rest } = splitPath(whole);
+			const domain = settings.domain?.(url);
+			// Frameworks can already have removed the deployment path.
+			let domainBase = domain?.base || basePath;
+			if (
+				domainBase &&
+				full !== domainBase &&
+				!full.startsWith(`${domainBase}/`)
+			)
+				domainBase = "";
+			const pathname = domainBase ? full.slice(domainBase.length) || "/" : full;
+			const parts = readPath(pathname);
+			let locale = domain?.locale ?? parts.locale;
+			// A translated path can identify a language by itself. Shared paths still use preferences.
+			if (settings.inferPathLocale && names && !locale && parts.canHaveLocale) {
+				const matches = settings.locales.filter(
+					(candidate) => names.localize(parts.path, candidate) === pathname,
+				);
+				if (matches.length === 1) [locale] = matches;
+			}
+
+			return {
+				pathname,
+				rest,
+				...parts,
+				locale,
+				domainBase,
+			};
 		},
-		localize: (localized, locale) => {
+		localize: (
+			localized,
+			locale,
+			includePrefix = settings.hasPrefix(locale),
+		) => {
 			const { pathname, rest } = splitPath(localized);
 			// A language that is already there is taken out first: "/en/about" becomes "/about".
 			const { path, canHaveLocale } = readPath(pathname);
 			// No prefix to add: the path is ignored, or the language has none, such as the default one.
-			if (!canHaveLocale || !settings.hasPrefix(locale)) return path + rest;
+			if (!canHaveLocale) return path + rest;
+			const visible = names?.localize(path, locale) ?? path;
+			if (!includePrefix) return visible + rest;
 			// "/about" becomes "/fr/about". The home page "/" becomes "/fr", and not "/fr/".
-			return `/${prefixes.of(locale)}${path === "/" ? "" : path}${rest}`;
+			return `/${prefixes.of(locale)}${visible === "/" ? "" : visible}${rest}`;
 		},
 	};
 }

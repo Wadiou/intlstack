@@ -52,7 +52,8 @@ export function readOffset(reader: Reader): number {
 	if (reader.take(offset) === "") return 0;
 
 	// "offset:1" => 1
-	return Number(reader.take(digits) || reader.fail("expected a number"));
+	const value = Number(reader.take(digits) || reader.fail("expected a number"));
+	return Number.isSafeInteger(value) ? value : reader.fail("offset too large");
 }
 
 /**

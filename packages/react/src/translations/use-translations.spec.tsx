@@ -77,6 +77,7 @@ describe("t.rich", () => {
 		const { result } = renderHook(() => useTranslations(), {
 			wrapper: within(createApp({ onError })),
 		});
+		// @ts-expect-error Missing tag renderers exercise the runtime fallback for untyped callers.
 		render(<p role="note">{result.current.rich("terms", { name: "Sam" })}</p>);
 
 		expect(screen.getByRole("note").textContent).toBe("terms");

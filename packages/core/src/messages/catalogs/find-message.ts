@@ -1,6 +1,22 @@
 import type { Messages } from "./catalogs.types.ts";
 
 /**
+ * Read only an object's own entries, including names such as `constructor`.
+ * @param entries - Object to read
+ * @param name - Key to look up
+ * @returns The value when the key belongs to the object
+ */
+export function ownEntry<T>(
+	entries: Readonly<Record<string, T>>,
+	name: string,
+): T | undefined {
+	// oxlint-disable-next-line prefer-object-has-own -- Object.hasOwn requires ES2022 and core targets ES2020
+	return Object.prototype.hasOwnProperty.call(entries, name)
+		? entries[name]
+		: undefined;
+}
+
+/**
  * Finds the text of a key in the messages of one locale.
  *
  * **Example** (A text in a group)
@@ -19,17 +35,15 @@ export function findMessage(
 	messages: Messages,
 	key: string,
 ): string | undefined {
-	// Starts with all the messages.
-	let found: Messages | string | undefined = messages;
-
-	// Then goes one name deeper each time: "cart.title" => "cart", then "title"
-	for (const part of key.split(".")) {
-		// Also stops at a function, which a name such as "constructor" finds on every object.
-		if (typeof found !== "object") return undefined;
-
-		found = found[part];
+	// Try the shortest group first so existing nested paths win over dotted keys.
+	for (let dot = key.indexOf("."); dot >= 0; dot = key.indexOf(".", dot + 1)) {
+		const group = ownEntry(messages, key.slice(0, dot));
+		if (group && typeof group === "object" && !Array.isArray(group)) {
+			const text = findMessage(group, key.slice(dot + 1));
+			if (text !== undefined) return text;
+		}
 	}
 
-	// A group, such as "cart", is not a message.
-	return typeof found === "string" ? found : undefined;
+	const value = ownEntry(messages, key);
+	return typeof value === "string" ? value : undefined;
 }

@@ -1,21 +1,11 @@
-import {
-	I18nProvider as ReactI18nProvider,
-	type I18nProviderProps as ReactI18nProviderProps,
-	type RegisteredLocale,
+import type {
+	I18nProviderProps as ReactI18nProviderProps,
+	RegisteredLocale,
 } from "@intlstack/react";
+import { usePageProvider } from "@intlstack/react/adapter";
 import type { Routing } from "@intlstack/routing";
-import {
-	createContext,
-	createElement,
-	type ReactElement,
-	useMemo,
-} from "react";
+import { type ReactElement, useCallback } from "react";
 import { useLocation, useNavigate, useRevalidator } from "react-router";
-
-/** The current route's locale rules for localized links. */
-export const RoutingContext = /* @__PURE__ */ createContext<
-	Routing<RegisteredLocale> | undefined
->(undefined);
 
 /** The page state built from loader data and the routing used by the server. */
 export type I18nProviderProps = ReactI18nProviderProps & {
@@ -38,36 +28,35 @@ export type I18nProviderProps = ReactI18nProviderProps & {
  * @returns The page with the React translation hooks
  */
 export function I18nProvider(props: I18nProviderProps): ReactElement {
-	const { children, i18n, routing } = props;
+	const { routing } = props;
 	const location = useLocation();
 	const navigate = useNavigate();
 	const { revalidate } = useRevalidator();
 
-	const page = useMemo(
-		() => ({
-			...i18n,
-			setLocale: async (locale: RegisteredLocale) => {
-				// React Router removes the basename in useLocation and restores it on navigation.
-				const url = await routing.client.changeLocale(location, locale);
-				// With no prefix the URL stays the same. Read the saved locale again.
-				if (url === location.pathname + location.search + location.hash) {
-					await revalidate();
+	const prepare = useCallback(
+		async (locale: RegisteredLocale) => {
+			// React Router removes the basename in useLocation and restores it on navigation.
+			const url = await routing.client.changeLocale(location, locale);
+			return () => {
+				if (!url.startsWith("/")) {
+					window.location.replace(url);
 					return;
 				}
 
-				await navigate(url, {
+				// With no prefix the URL stays the same. Read the saved locale again.
+				if (url === location.pathname + location.search + location.hash) {
+					return revalidate();
+				}
+
+				return navigate(url, {
 					replace: true,
 					preventScrollReset: true,
 					state: location.state,
 				});
-			},
-		}),
-		[i18n, location, navigate, revalidate, routing],
+			};
+		},
+		[location, navigate, revalidate, routing],
 	);
 
-	return createElement(
-		RoutingContext.Provider,
-		{ value: routing },
-		createElement(ReactI18nProvider, { i18n: page }, children),
-	);
+	return usePageProvider(props, prepare, location.key);
 }

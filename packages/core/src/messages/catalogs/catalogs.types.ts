@@ -1,5 +1,6 @@
 /**
  * The texts of one locale, in groups as deep as the app likes.
+ * When a nested path and a literal dotted key both match, the nested path wins.
  *
  * **Example** (A text on its own, and two in a group)
  *
@@ -137,16 +138,22 @@ export type MessageGroup<Source> =
  * // => { label: string }
  * ```
  */
-type GroupAt<
+type GroupAt<Source, Path extends string, Prefix extends string = ""> = [
 	Source,
-	Path extends string,
-> = Path extends `${infer First}.${infer Rest}`
-	? First extends keyof Source
-		? GroupAt<Source[First], Rest>
-		: never
-	: Path extends keyof Source
-		? Source[Path]
-		: never;
+] extends [never]
+	? never
+	: Path extends `${infer First}.${infer Rest}`
+		? GroupAt<
+				Source[`${Prefix}${First}` & keyof Source],
+				Rest
+			> extends infer Nested
+			? [Nested] extends [never]
+				? GroupAt<Source, Rest, `${Prefix}${First}.`>
+				: Nested
+			: never
+		: `${Prefix}${Path}` extends keyof Source
+			? Source[`${Prefix}${Path}`]
+			: never;
 
 /**
  * The messages inside a group, or all of them when no group is named.

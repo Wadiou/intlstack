@@ -1,18 +1,16 @@
 import { perLocale } from "../config/per-locale.ts";
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import {
-	createDateFormat,
-	createDateRangeFormat,
-	createTimeFormat,
-	joinRange,
-} from "../formats/date.ts";
+import { createDateFormat, createTimeFormat } from "../formats/date.ts";
+import { createDisplayNameFormat } from "../formats/display-name.ts";
+import { formatDuration } from "../formats/duration.ts";
+import type { StyledFormat, WithParts } from "../formats/formats.types.ts";
 import { createListFormat } from "../formats/list.ts";
 import { createNumberFormat } from "../formats/number.ts";
 import {
 	createRelativeTimeFormat,
 	toRelativeTime,
 } from "../formats/relative-time.ts";
-import type { Formats } from "../formats/styles.types.ts";
+import type { Formats, RelativeTime } from "../formats/styles.types.ts";
 import { fallbackChain } from "../locales/fallback-chain.ts";
 import { memoize } from "../utils/memoize.ts";
 import { safe } from "../utils/safe.ts";
@@ -26,6 +24,7 @@ import type {
 /** Gives what is kept for each time zone. */
 type PerTimeZone<Made> = (timeZone: string | undefined) => Made;
 
+const joinList = (items: readonly string[]) => items.join(", ");
 /**
  * Gives the formats a message can use, with the styles of the app, for each time zone.
  *
@@ -53,21 +52,12 @@ export const localeFormats = /* @__PURE__ */ perLocale<
 });
 
 /** Gives the other formats. They are apart, so an app that only shows messages does not load them. */
-const extraFormats = /* @__PURE__ */ perLocale<PerTimeZone<ExtraFormats>>(
-	({ formats = {} }, locale) => {
-		// The same in every time zone, so they are made once.
-		const list = createListFormat(locale, formats.list);
-		const relativeTime = createRelativeTimeFormat(locale, formats.relativeTime);
-
-		return memoize((timeZone) => ({
-			list,
-			relativeTime,
-			dateRange: createDateRangeFormat(locale, {
-				timeZone,
-				styles: formats.date,
-			}),
-		}));
-	},
+const extraFormats = /* @__PURE__ */ perLocale<ExtraFormats>(
+	({ formats = {} }, locale) => ({
+		displayName: createDisplayNameFormat(locale, formats.displayName),
+		list: createListFormat(locale, formats.list),
+		relativeTime: createRelativeTimeFormat(locale, formats.relativeTime),
+	}),
 );
 
 /**
@@ -110,59 +100,105 @@ export function createFormatter<AppFormats extends Formats>(
 
 	// Both are kept with the config, so they are only built once.
 	const formats = localeFormats(config, best)(timeZone);
-	const extra = extraFormats(config, best)(timeZone);
+	const extra = extraFormats(config, best);
 
 	const reader = { locale, hooks: { error: config.onError } };
 
-	return {
-		number: (value, style) =>
+	// Keep the same failure behavior for presets and one-off options.
+	const wrap =
+		<Value, Options>(
+			name: string,
+			format: StyledFormat<Value, Options>,
+			fallback: (value: Value) => string = String,
+		): StyledFormat<Value, Options> =>
+		(value, style, overrides) =>
 			safe({
 				...reader,
-				name: "number",
-				run: () => formats.number(value, style),
-				fallback: () => String(value),
-			}),
-
-		date: (value, style) =>
+				name,
+				run: () => format(value, style, overrides),
+				fallback: () => fallback(value),
+			});
+	const range =
+		<Value, Options>(name: string, format: WithParts<Value, Options>) =>
+		(
+			start: Value,
+			end: Value,
+			style?: string | Options,
+			overrides?: Partial<Options>,
+		) =>
 			safe({
 				...reader,
-				name: "date",
-				run: () => formats.date(value, style),
-				fallback: () => String(value),
-			}),
+				name,
+				run: () => {
+					const write = format.select(style, overrides);
+					return (
+						write.native?.formatRange?.(start, end) ??
+						`${write(start)} – ${write(end)}`
+					);
+				},
+				fallback: () => `${String(start)} – ${String(end)}`,
+			});
 
-		time: (value, style) =>
+	const parts =
+		<Value, Options>(
+			name: string,
+			method: WithParts<Value, Options>["formatToParts"],
+			fallback: (value: Value) => string = String,
+		) =>
+		(value: Value, style?: string | Options, overrides?: Partial<Options>) =>
 			safe({
 				...reader,
-				name: "time",
-				run: () => formats.time(value, style),
-				fallback: () => String(value),
-			}),
-
-		dateRange: (start, end, style) =>
-			safe({
-				...reader,
-				name: "dateRange",
-				run: () => extra.dateRange([start, end], style),
-				fallback: () => joinRange([start, end], String),
-			}),
-
-		list: (items, style) =>
-			safe({
-				...reader,
-				name: "list",
-				run: () => extra.list(items, style),
-				fallback: () => items.join(", "),
-			}),
-
-		relativeTime: (day, now, style) =>
+				name,
+				run: () => method(value, style, overrides),
+				fallback: () => [{ type: "literal", value: fallback(value) }],
+			});
+	const relative =
+		<Result>(
+			method: (
+				value: RelativeTime,
+				style?: string | Intl.RelativeTimeFormatOptions,
+				overrides?: Intl.RelativeTimeFormatOptions,
+			) => Result,
+			fallback: (day: Date | number) => Result,
+		) =>
+		(
+			day: Date | number,
+			now: Date | number,
+			style?: string | Intl.RelativeTimeFormatOptions,
+			overrides?: Intl.RelativeTimeFormatOptions,
+		) =>
 			safe({
 				...reader,
 				name: "relativeTime",
-				// Three days before `now` => { count: -3, unit: "day" } => "3 days ago"
 				run: () =>
-					extra.relativeTime(toRelativeTime(Number(day) - Number(now)), style),
-				fallback: () => String(day),
+					method(toRelativeTime(Number(day) - Number(now)), style, overrides),
+				fallback: () => fallback(day),
+			});
+	return {
+		numberToParts: parts("number", formats.number.formatToParts),
+		dateToParts: parts("date", formats.date.formatToParts),
+		timeToParts: parts("time", formats.time.formatToParts),
+		duration: (value, style) =>
+			safe({
+				...reader,
+				name: "duration",
+				run: () => formatDuration(best, value, style),
+				fallback: () =>
+					Object.entries(value)
+						.map(([unit, count]) => `${String(count)} ${unit}`)
+						.join(", "),
 			}),
+		displayName: wrap("displayName", extra.displayName),
+		number: wrap("number", formats.number),
+		numberRange: range("numberRange", formats.number),
+		date: wrap("date", formats.date),
+		time: wrap("time", formats.time),
+		dateRange: range("dateRange", formats.date),
+		list: wrap("list", extra.list, joinList),
+		listToParts: parts("list", extra.list.formatToParts, joinList),
+		relativeTime: relative(extra.relativeTime, String),
+		relativeTimeToParts: relative(extra.relativeTime.formatToParts, (day) => [
+			{ type: "literal", value: String(day) },
+		]),
 	};
 }

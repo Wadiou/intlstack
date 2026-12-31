@@ -1,0 +1,103 @@
+import type { LoadedMessages } from "../translator/translator.types.ts";
+import type { Messages } from "./catalogs.types.ts";
+import { catalogStore, type MessageStore } from "./message-store.ts";
+
+/** Each child contributes its own locale trees under the name chosen by the parent. */
+type Bundle<Locale extends string> = {
+	readonly [catalogStore]: MessageStore<Locale>;
+	readonly forLocale: (
+		locale: Locale,
+	) =>
+		| { readonly messages: LoadedMessages<Locale> }
+		| Promise<{ readonly messages: LoadedMessages<Locale> }>;
+};
+
+/** Catalogs by namespace. */
+export type Bundles<Locale extends string> = Readonly<
+	Record<string, Bundle<Locale>>
+>;
+
+/** Read the original message literals from either kind of catalog. */
+type ContentOf<Part extends Bundle<never>> = Awaited<
+	ReturnType<Part["forLocale"]>
+>["messages"];
+
+/** Only include languages actually supplied by at least one child. */
+type ProvidedLocales<Parts extends Bundles<never>> = {
+	[Name in keyof Parts]: keyof ContentOf<Parts[Name]>;
+}[keyof Parts];
+
+/** A provided group is present in the tree even when its locale is optional in a snapshot. */
+type GroupAt<Content, Locale extends string> = Locale extends keyof Content
+	? NonNullable<Content[Locale]>
+	: never;
+
+/** Omit absent groups so the parent can fall back independently for each key. */
+export type BundleTree<Parts extends Bundles<never>, Locale extends string> = {
+	readonly [
+		Name in keyof Parts as Locale extends keyof ContentOf<Parts[Name]>
+			? Name
+			: never
+	]: GroupAt<ContentOf<Parts[Name]>, Locale>;
+};
+
+/** Lazy catalogs keep their promise return type even after all downloads finish. */
+type LazyResults<Parts extends Bundles<never>> = Extract<
+	ReturnType<Parts[keyof Parts]["forLocale"]>,
+	Promise<unknown>
+>;
+
+/** The module wrapper preserves a namespace literally named `default` during source inference. */
+type BundleSource<Parts extends Bundles<never>, Tree> =
+	LazyResults<Parts> extends never
+		? Tree
+		: () => Promise<{ readonly default: Tree }>;
+
+/** Catalog sources indexed by the locales shared with the parent config. */
+export type BundleSources<
+	Locale extends string,
+	Parts extends Bundles<never>,
+> = {
+	readonly [L in Locale & ProvidedLocales<Parts>]: BundleSource<
+		Parts,
+		BundleTree<Parts, L>
+	>;
+};
+
+/**
+ * Combine stores without calling child translators or flattening fallback languages.
+ *
+ * @param bundles - The child catalogs, keyed by namespace
+ * @param base - Existing messages of an instance when adding namespaces
+ * @returns A snapshot of the named groups whenever a translator is created
+ */
+export function bundleStore<Locale extends string>(
+	bundles: Bundles<Locale>,
+	base?: MessageStore<Locale>,
+): MessageStore<Locale> {
+	const entries = Object.entries(bundles);
+	const stores = entries.map(([, catalog]) => catalog[catalogStore]);
+	if (base) stores.push(base);
+	return {
+		invalidate: (locale) => {
+			for (const store of stores) store.invalidate(locale);
+		},
+		revision: (wanted) =>
+			stores.reduce((sum, store) => sum + store.revision(wanted), 0),
+		included: stores.every((store) => store.included),
+		has: (wanted) => stores.every((store) => store.has(wanted)),
+		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
+		get: (locale) => {
+			const groups: [string, Messages][] = [];
+			for (const [name, catalog] of entries) {
+				const messages = catalog[catalogStore].get(locale);
+				if (messages) groups.push([name, messages]);
+			}
+
+			const original = base?.get(locale);
+			if (!groups.length) return original;
+			const named = Object.fromEntries(groups);
+			return original ? { ...named, ...original } : named;
+		},
+	};
+}

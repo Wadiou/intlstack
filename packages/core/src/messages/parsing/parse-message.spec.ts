@@ -137,6 +137,10 @@ describe("mistakes", () => {
 		["{n, plural, one {a}}", "missing the other case at 19"],
 		["{n, plural, many_ {a} other {b}}", 'unknown plural case "many_" at 17'],
 		["{n, plural, other {a} other {b}}", 'repeated case "other" at 27'],
+		[
+			"{n, plural, offset:9007199254740993 other {a}}",
+			"offset too large at 35",
+		],
 		["{n, plural, offset:x other {a}}", "expected a number at 19"],
 		["{n, plural, other {a}", 'expected "}" at 21'],
 		["{n, select, other {a", 'expected "}" at 20'],
@@ -206,5 +210,114 @@ describe("tags, when they are asked for", () => {
 		["{n, plural, other {<b>x}}</b>", 'expected "</b>" at 23'],
 	])("explains %s", (message, detail) => {
 		expect(() => parseTags(message)).toThrow(`INVALID_MESSAGE: ${detail}`);
+	});
+});
+
+describe("ICU skeletons", () => {
+	it("reads a skeleton inside a case without consuming the enclosing braces", () => {
+		const parsed = parseMessage(
+			"{n, plural, other {{n, number, :: currency/EUR .00## group-off }}}",
+		);
+		expect(parsed).toMatchObject([
+			{
+				cases: [
+					{
+						nodes: [
+							{
+								type: "number",
+								style: {
+									style: "currency",
+									currency: "EUR",
+									minimumFractionDigits: 2,
+									maximumFractionDigits: 4,
+									useGrouping: false,
+								},
+							},
+						],
+					},
+				],
+			},
+		]);
+	});
+
+	it("reads quoted literals, flexible hours and explicit cycles", () => {
+		expect(
+			parseMessage(
+				"{a, time, ::K 'o''clock'}{b, time, ::kk}{c, time, ::jjjj}{d, time, ::J}",
+			),
+		).toMatchObject([
+			{ style: { hour: "numeric", hourCycle: "h11" } },
+			{ style: { hour: "2-digit", hourCycle: "h24" } },
+			{ style: { hour: "2-digit" } },
+			{ style: { hour: "numeric", hourCycle: "h23" } },
+		]);
+	});
+
+	it("keeps field widths and the requested hour cycle", () => {
+		expect(
+			parseMessage("{d, date, ::EEEE yyyyMMdd}{d, time, ::hhmmss}"),
+		).toStrictEqual([
+			{
+				type: "date",
+				name: "d",
+				style: {
+					weekday: "long",
+					year: "numeric",
+					month: "2-digit",
+					day: "2-digit",
+				},
+			},
+			{
+				type: "time",
+				name: "d",
+				style: {
+					hour: "2-digit",
+					hourCycle: "h12",
+					minute: "2-digit",
+					second: "2-digit",
+				},
+			},
+		]);
+	});
+
+	it.each([
+		"number, ::",
+		"number, ::currency/USD percent",
+		"number, ::.0 precision-integer",
+		"number, ::.0#0",
+		"number, ::currency/USDX",
+		"number, ::sign-accounting sign-always",
+		"number, ::sign-never ()",
+		"number, ::.00* .##",
+		"number, ::precision-currency-standard .00",
+		"number, ::precision-integer precision-currency-standard",
+		"number, ::scientific/+ee/+eee",
+		"number, ::.00/@r/@s",
+		"number, ::constructor",
+		"number, ::scale/NaN",
+		"number, ::scale/1x",
+		"number, ::scale/0",
+		"number, ::fraction",
+		"number, ::.0/w/w",
+		"number, ::@@/unknown",
+		"number, ::per-measure-unit/duration-second",
+		"number, ::currency/USD/",
+		"number, ::.00 precision-increment/0.05",
+		"number, ::precision-increment/0.05 @@",
+		"date, ::MMMMMM",
+		"date, ::yyyy 'unfinished",
+		"date, ::---",
+		"time, ::HH a",
+		"time, ::SSS S",
+		"time, ::vvvv O",
+		"date, ::ddddd",
+		"date, ::MM L",
+		"time, ::HHhh",
+		"time, ::mm mm",
+		"time, ::xyz",
+	])("rejects %s with a message position", (style) => {
+		expect(() => parseMessage(`Price {x, ${style}}`)).toThrow(
+			/INVALID_MESSAGE: .* at \d+/u,
+		);
 	});
 });

@@ -60,19 +60,22 @@ function localizeCurrentUrl(options: SetupI18nOptions): void {
 export async function initLocale(options: SetupI18nOptions): Promise<void> {
 	const { i18n, router, routing } = options;
 
-	// "/about?page=2"
-	const url = getCurrentUrl(router);
+	// A static page is already interactive. Navigation can happen during either await.
+	const origin = typeof window === "undefined" ? "" : window.location.origin;
+	while (true) {
+		const url = getCurrentUrl(router);
+		const { locale, redirect } = await routing.client.resolveUrl(
+			origin + (url ?? "/"),
+		);
+		if (url !== getCurrentUrl(router)) continue;
 
-	// { locale: "fr", redirect: "/fr/about?page=2" }. Also saves the locale when needed.
-	const { locale, redirect } = await routing.client.resolveUrl(url ?? "/");
+		await i18n.setLocale(locale);
+		if (url !== getCurrentUrl(router)) continue;
 
-	// Loads the messages of "fr".
-	await i18n.setLocale(locale);
-	// A page built in advance already has links, such as "/about".
-	refreshLinks(router);
-
-	// `redirect` is undefined when the URL is already correct.
-	if (url && redirect) replaceCurrentUrl(router, redirect);
+		refreshLinks(router);
+		if (url && redirect) replaceCurrentUrl(router, redirect);
+		return;
+	}
 }
 
 /**
@@ -91,6 +94,7 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
 export function syncLocale(options: SetupI18nOptions): void {
 	const { i18n, router, routing } = options;
 	let lastLocale = i18n.locale;
+	let latest: Promise<string> | undefined;
 
 	i18n.subscribe(() => {
 		const { locale } = i18n;
@@ -106,7 +110,21 @@ export function syncLocale(options: SetupI18nOptions): void {
 		localizeCurrentUrl(options);
 
 		// Saves "fr". Not awaited: a slow account must not delay the URL.
-		void routing.client.changeLocale(getCurrentUrl(router) ?? "/", locale);
+		const save = async () => {
+			const url = getCurrentUrl(router);
+			const saving = routing.client.changeLocale(url ?? "/", locale);
+			latest = saving;
+			const target = await saving;
+			// A slow save must not take the user back to the page they left.
+			if (
+				saving === latest &&
+				url === getCurrentUrl(router) &&
+				!target.startsWith("/")
+			)
+				window.location.replace(target);
+		};
+
+		void save();
 	});
 
 	const history: RouterHistory = router.history;

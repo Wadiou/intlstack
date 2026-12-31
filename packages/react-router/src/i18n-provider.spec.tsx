@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 import { useMemo } from "react";
 import { renderToString } from "react-dom/server";
 import {
@@ -14,26 +20,16 @@ import {
 } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { catalog, config, createPage } from "../tests/app.ts";
 import {
-	createCatalog,
-	createI18n,
 	createI18nMiddleware,
-	defineConfig,
 	defineRouting,
 	I18nProvider,
 	useLocale,
 	useTranslations,
 } from "./index.ts";
 
-const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const routing = defineRouting({ config });
-const catalog = createCatalog({
-	config,
-	messages: {
-		en: { title: "Shop" },
-		fr: async () => ({ title: "Boutique" }),
-	},
-});
 const { i18n, middleware } = createI18nMiddleware({ routing, catalog });
 
 function loader({ context }: LoaderFunctionArgs<RouterContextProvider>) {
@@ -41,21 +37,18 @@ function loader({ context }: LoaderFunctionArgs<RouterContextProvider>) {
 	return { locale, messages };
 }
 
-function createPage(data: ReturnType<typeof loader>) {
-	return createI18n({ config, ...data });
-}
-
-declare module "./index.ts" {
-	interface Register {
-		i18n: ReturnType<typeof createPage>;
-	}
-}
-
 function Title() {
-	const { locale, setLocale } = useLocale();
-	const t = useTranslations();
+	const { locale, pending, setLocale } = useLocale();
+	const t = useTranslations("common");
+	const page = useTranslations("about");
 	return (
-		<button type="button" lang={locale} onClick={() => setLocale("en")}>
+		<button
+			type="button"
+			title={page("name")}
+			lang={locale}
+			data-pending={pending}
+			onClick={() => setLocale("en")}
+		>
 			{t("title")}
 		</button>
 	);
@@ -76,6 +69,47 @@ describe(I18nProvider, () => {
 		cleanup();
 		document.cookie = "LOCALE=; Path=/; Max-Age=0";
 	});
+
+	it.each(["/fr/cart", "/fr/about"])(
+		"discards the pending switch after navigating away and ending at %s",
+		async (destination) => {
+			const slow = Promise.withResolvers<undefined>();
+			const rules = defineRouting({
+				config,
+				persist: [
+					{
+						server: false,
+						client: { read: () => {}, write: () => slow.promise },
+					},
+				],
+			});
+			const { locale, messages } = await catalog.forLocale("fr");
+			const router = createMemoryRouter(
+				[
+					{
+						id: "root",
+						path: "*",
+						element: <Root rules={rules} />,
+						loader: () => ({ locale, messages }),
+					},
+				],
+				{
+					initialEntries: ["/fr/about"],
+					hydrationData: { loaderData: { root: { locale, messages } } },
+				},
+			);
+			render(<RouterProvider router={router} />);
+			fireEvent.click(screen.getByRole("button"));
+			expect(screen.getByRole("button").dataset.pending).toBe("en");
+			await act(async () => router.navigate("/fr/cart"));
+			expect(screen.getByRole("button").dataset.pending).toBeUndefined();
+			if (destination === "/fr/about")
+				await act(async () => router.navigate(-1));
+			await act(async () => slow.resolve(undefined));
+			expect(router.state.location.pathname).toBe(destination);
+			router.dispose();
+		},
+	);
 
 	it("hydrates a lazy French page from the server loader without running a client loader", async () => {
 		const route = { id: "root", path: "*", Component: Root };
@@ -120,6 +154,7 @@ describe(I18nProvider, () => {
 		});
 		expect(screen.getByRole("button")).toBe(original);
 		expect(original.lang).toBe("fr");
+		expect(original.title).toBe("À propos");
 		expect(clientLoader).not.toHaveBeenCalled();
 		expect(onRecoverableError).not.toHaveBeenCalled();
 		router.dispose();
@@ -146,16 +181,25 @@ describe(I18nProvider, () => {
 					},
 				],
 				{
-					initialEntries: [`${start}?q=1#top`],
+					initialEntries: [
+						{
+							pathname: start,
+							search: "?q=1",
+							hash: "#top",
+							state: { from: "cart" },
+						},
+					],
 					basename: "/shop",
 					hydrationData: { loaderData: { root: { locale, messages } } },
 				},
 			);
 			render(<RouterProvider router={router} />);
 			fireEvent.click(screen.getByRole("button", { name: "Boutique" }));
-			await screen.findByRole("button", { name: "Shop" });
+			const button = await screen.findByRole("button", { name: "Shop" });
+			expect(button.title).toBe("About");
 			expect(router.state.location).toMatchObject({
 				pathname: end,
+				state: { from: "cart" },
 				search: "?q=1",
 				hash: "#top",
 			});

@@ -9,11 +9,13 @@ import type {
 	LoadedMessages,
 	Translate,
 } from "../translator/translator.types.ts";
+import { type Bundles, type BundleSources, bundleStore } from "./bundles.ts";
 import type { MessageKey } from "./catalogs.types.ts";
 import {
 	catalogStore,
 	createMessageStore,
 	type MessageStore,
+	snapshot,
 } from "./message-store.ts";
 import type {
 	MessagesFrom,
@@ -37,7 +39,7 @@ import type {
  */
 type FixedTools<
 	Locale extends string,
-	Key extends string,
+	Source,
 	AppFormats extends Formats,
 	Content,
 > = {
@@ -45,7 +47,7 @@ type FixedTools<
 	readonly messages: Content;
 	readonly locale: Locale;
 	readonly timeZone: string | undefined;
-	readonly t: Translate<Key>;
+	readonly t: Translate<MessageKey<Source>, Source>;
 	readonly format: Formatter<AppFormats>;
 };
 
@@ -105,7 +107,8 @@ export type Catalog<
 > = {
 	/** The config of the app. */
 	readonly config: Config<Locale, Default, AppFormats>;
-	/** The messages, for `createI18n({ catalog })`. */
+	/** Reload lazy sources on next access. Existing snapshots remain unchanged. */
+	readonly invalidate: (locale?: Locale) => void;
 	readonly [catalogStore]: MessageStore<Locale>;
 	/** Gives `t` and `format` in one locale. `await` it when a locale is downloaded. */
 	readonly forLocale: (
@@ -115,7 +118,7 @@ export type Catalog<
 		Sources,
 		FixedTools<
 			Locale,
-			MessageKey<SourceFrom<Default, Sources>>,
+			SourceFrom<Default, Sources>,
 			AppFormats,
 			ContentOf<Sources, Default>
 		>
@@ -142,6 +145,26 @@ export type Catalog<
 export type LocaleTools<
 	AppCatalog extends { readonly forLocale: (locale: never) => unknown },
 > = Awaited<ReturnType<AppCatalog["forLocale"]>>;
+
+/**
+ * Make one catalog from named catalogs. Only the parent chooses the fallback order and formats.
+ *
+ * @param options - Parent configuration and named child catalogs
+ * @param options.config - Configuration of the parent
+ * @param options.bundles - One catalog per namespace
+ * @param options.messages - Omit when using bundles
+ * @returns A catalog with keys such as `checkout.pay`
+ */
+export function createCatalog<
+	Locale extends string,
+	Default extends Locale,
+	const Parts extends Bundles<NoInfer<Locale>>,
+	AppFormats extends Formats = Formats,
+>(options: {
+	readonly config: Config<Locale, Default, AppFormats>;
+	readonly bundles: Parts;
+	readonly messages?: never;
+}): Catalog<Locale, Default, BundleSources<Locale, Parts>, AppFormats>;
 
 /**
  * Creates the messages of an app once, for all its requests, emails and jobs.
@@ -172,6 +195,7 @@ export type LocaleTools<
  * @param options - Config and messages
  * @param options.config - The config of the app
  * @param options.messages - The messages of each locale, or a function that downloads them
+ * @param options.bundles - Omit when using messages
  * @returns The catalog
  */
 export function createCatalog<
@@ -182,7 +206,19 @@ export function createCatalog<
 >(options: {
 	readonly config: Config<Locale, Default, AppFormats>;
 	readonly messages: Sources & OnlyLocales<Locale, Sources>;
-}): Catalog<Locale, Default, Sources, AppFormats> {
+	readonly bundles?: never;
+}): Catalog<Locale, Default, Sources, AppFormats>;
+
+export function createCatalog<
+	Locale extends string,
+	Default extends Locale,
+	Sources extends MessageSources<Locale>,
+	AppFormats extends Formats,
+>(
+	options: {
+		readonly config: Config<Locale, Default, AppFormats>;
+	} & ({ readonly messages: Sources } | { readonly bundles: Bundles<Locale> }),
+): Catalog<Locale, Default, Sources, AppFormats> {
 	/** The keys of the app. */
 	type Key = MessageKey<SourceFrom<Default, Sources>>;
 
@@ -190,56 +226,51 @@ export function createCatalog<
 	type Content = ContentOf<Sources, Default>;
 
 	/** What a caller gets: `messages`, `t` and `format`. */
-	type Tools = FixedTools<Locale, Key, AppFormats, Content>;
+	type Tools = FixedTools<
+		Locale,
+		SourceFrom<Default, Sources>,
+		AppFormats,
+		Content
+	>;
 
 	/** `forLocale`, with or without a promise. */
 	type ForLocale = Catalog<Locale, Default, Sources, AppFormats>["forLocale"];
 
-	const { config, messages } = options;
-	const store = createMessageStore<Locale>(config.locales, messages);
-
-	// Read once, so `forLocale` always answers the same way: at once, or with a promise.
-	const isIncluded = store.has(config.locales);
-
-	// The messages are here: makes `t` and `format`.
-	const prepare = (locale: Locale, wantedZone: string | undefined): Tools => {
-		// Checked here once, so a wrong time zone is reported once, and `t` and `format` use the same one.
-		const timeZone = readerTimeZone(config, { locale, timeZone: wantedZone });
-		const reader = { config, locale, timeZone };
-		const loaded = store.loaded();
-
-		// Only what this locale needs: "fr" => { fr, en }, even when Spanish is loaded too.
-		const content = Object.fromEntries(
-			fallbackChain(config, locale).flatMap((key) =>
-				loaded[key] ? [[key, loaded[key]]] : [],
-			),
-		) as Content;
-
-		return Object.freeze({
-			locale,
-			timeZone,
-			messages: content,
-			t: translatorFor<Locale, Key>({ ...reader, messages: loaded }),
-			format: createFormatter(reader),
-		});
-	};
-
-	// Downloads what is missing first: "fr-CA" needs ["fr-CA", "fr", "en"].
-	const loadThenPrepare = async (
-		locale: Locale,
-		timeZone: string | undefined,
-	): Promise<Tools> => {
-		await store.load(fallbackChain(config, locale));
-		return prepare(locale, timeZone);
-	};
+	const { config } = options;
+	const store =
+		"bundles" in options
+			? bundleStore(options.bundles)
+			: createMessageStore<Locale>(config.locales, options.messages);
 
 	return {
 		config,
 		[catalogStore]: store,
-		// TypeScript cannot link `isIncluded` to the type of the messages.
-		forLocale: ((locale, { timeZone } = {}) =>
-			isIncluded
-				? prepare(locale, timeZone)
-				: loadThenPrepare(locale, timeZone)) as ForLocale,
+		invalidate: store.invalidate,
+		// The return type depends on the original sources, even after all downloads finish.
+		forLocale: ((locale, { timeZone: wantedZone } = {}) => {
+			const chain = fallbackChain(config, locale);
+			const ready = (): Tools => {
+				// Checked here once, so a wrong time zone is reported once, and `t` and `format` use the same one.
+				const timeZone = readerTimeZone(config, {
+					locale,
+					timeZone: wantedZone,
+				});
+				const loaded: LoadedMessages<string> = snapshot(store, chain);
+
+				return Object.freeze({
+					locale,
+					timeZone,
+					messages: loaded as Content,
+					t: translatorFor<Locale, Key>(
+						{ config, locale, messages: loaded },
+						chain,
+						timeZone,
+					),
+					format: createFormatter({ config, locale, timeZone }),
+				});
+			};
+
+			return store.included ? ready() : store.load(chain).then(ready);
+		}) as ForLocale,
 	};
 }

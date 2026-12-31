@@ -1,6 +1,5 @@
 import {
 	createI18n,
-	hasLocale,
 	I18nProvider,
 	NavLink,
 	textDirection,
@@ -33,13 +32,9 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 	defaultShouldRevalidate,
 }) => currentUrl.pathname !== nextUrl.pathname || defaultShouldRevalidate;
 
-export function loader({ context, params }: Route.LoaderArgs) {
-	if (params.locale && !hasLocale(config.locales, params.locale)) {
-		throw new Response("Not found", { status: 404 });
-	}
-
+export function loader({ context }: Route.LoaderArgs) {
 	const { locale, messages } = context.get(i18n);
-	return { locale, messages };
+	return { locale, messages, now: Date.now() };
 }
 
 function createPage(data: ReturnType<typeof loader>) {
@@ -73,7 +68,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
 				<Links />
 			</head>
 			<body>
-				<I18nProvider i18n={page} routing={routing}>
+				<I18nProvider i18n={page} now={loaderData.now} routing={routing}>
 					<main>
 						<LanguagePicker />
 						<Menu />

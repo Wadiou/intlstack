@@ -60,6 +60,22 @@ const { setLocale } = useLocale();
 <button onClick={() => setLocale("fr")}>Français</button>;
 ```
 
+## Load a feature on route entry
+
+For a browser router, await the feature in its route loader. Keep the loader result serializable.
+
+```ts
+export async function loader() {
+	const { checkout } = await import("./checkout/messages");
+	await i18n.addBundles({ checkout });
+}
+```
+
+Use `useTranslations("checkout")` on that screen. Add `bundles: { checkout: typeof import("./checkout/messages").checkout }`
+to `Register` for typed keys. Later language changes load the feature alongside the rest of the app.
+
+## TanStack Start
+
 With TanStack Start, `i18nMiddleware` and `setupI18n` come from `@intlstack/tanstack-react/start`.
 
 When requests use the same translations, create one catalog at module scope. Create an i18n instance inside `getRouter()` so each request has its own locale. Start sends that locale to the browser for hydration.
@@ -82,6 +98,26 @@ export async function getRouter() {
 	return router;
 }
 ```
+
+Start restores the locale before calling your router's `hydrate` callback. A server instance's dynamically added
+bundles stay on that instance. For features needed on the first render, create the same composed catalog in both
+environments. If the server selects features per request, include their names in your own `dehydrate` data
+and await the corresponding additions in `hydrate`. For example, inside `getRouter()` after creating `i18n`:
+
+```ts
+const router = createRouter({
+	routeTree,
+	dehydrate: () => ({ checkout: needsCheckout }),
+	hydrate: async (data) => {
+		if (data.checkout) {
+			const { checkout } = await import("./checkout/messages");
+			await i18n.addBundles({ checkout });
+		}
+	},
+});
+```
+
+Here `needsCheckout` records whether the server loader added the checkout catalog to this request's instance.
 
 There is a small app for each case in the [examples](https://github.com/Wadiou/intlstack/tree/main/examples): Router, Start, pages built in advance, and a language that is only suggested.
 

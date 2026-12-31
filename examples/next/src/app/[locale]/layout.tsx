@@ -23,7 +23,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
 	return (
 		<html dir={textDirection(locale)} lang={locale}>
 			<body>
-				<Providers locale={locale} messages={messages}>
+				<Providers locale={locale} messages={messages} now={Date.now()}>
 					<main>
 						<LanguagePicker />
 						<nav className="row">

@@ -4,10 +4,12 @@ import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
+import type { Persist } from "../locale/locale.types.ts";
 import { saveClientLocale } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
+import { createDomains } from "../urls/domains.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
 import { coversPath } from "../urls/paths.ts";
 import type { Routing, RoutingSettings } from "./routing.types.ts";
@@ -41,13 +43,22 @@ const appPath = /^\/(?!\/)/u;
 export function defineRouting<Locale extends string>(
 	settings: RoutingSettings<Locale>,
 ): Routing<Locale> {
-	const { config, prefix = "as-needed", overrides = [] } = settings;
+	const {
+		config,
+		prefix = settings.domains ? "never" : "as-needed",
+		overrides = [],
+	} = settings;
+	const domains =
+		settings.domains && createDomains(config.locales, settings.domains);
 	const urls = createLocalizedUrls<Locale>({
 		locales: config.locales,
 		hasPrefix: (locale) =>
 			prefix === "always" ||
 			(prefix === "as-needed" && locale !== config.defaultLocale),
 		prefixes: settings.prefixes,
+		pathnames: settings.pathnames,
+		inferPathLocale: prefix === "never" && !domains,
+		domain: domains?.lookup,
 		ignore: settings.ignore ?? [],
 	});
 	const closestLocale = createClosestLocale(config.locales);
@@ -57,7 +68,7 @@ export function defineRouting<Locale extends string>(
 		firstVisit: settings.firstVisit ?? "redirect",
 	};
 	// The language of a reader is kept in the URL or in a place. With neither, it is lost on the next page.
-	if (prefix === "never" && usual.persist.length === 0) {
+	if (!domains && prefix === "never" && usual.persist.length === 0) {
 		throw new IntlstackError("NO_PERSIST");
 	}
 
@@ -75,6 +86,14 @@ export function defineRouting<Locale extends string>(
 		};
 	};
 
+	// Keep browser writes in order within this router. Server requests never share this queue.
+	let latest: Promise<boolean> | undefined;
+	const save = (persist: readonly Persist[], locale: Locale) => {
+		const write = () => saveClientLocale(config, persist, locale);
+		latest = latest ? latest.catch(() => false).then(write) : write();
+		return latest;
+	};
+
 	return {
 		delocalizeUrl: (url) => {
 			const { locale, path, rest } = urls.delocalize(url);
@@ -82,6 +101,42 @@ export function defineRouting<Locale extends string>(
 		},
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
+		alternateLinks: (url, { basePath = "", xDefault } = {}) => {
+			const page = new URL(url);
+			if (!["http:", "https:"].includes(page.protocol))
+				throw new IntlstackError("INVALID_VALUE", { detail: page.protocol });
+			// Match the deployment path before reading a locale prefix or translated slug.
+			const base = basePath.replace(/\/$/u, "");
+			const { path, canHaveLocale, domainBase } = urls.delocalize(page, base);
+			if (!canHaveLocale || (base && !domainBase)) return [];
+			// The search identifies the page. A fragment only points inside it.
+			const destination = (locale: Locale, includePrefix?: boolean) => {
+				const target = urls.localize(path, locale, includePrefix) + page.search;
+				return domains
+					? domains.switchTo(target, locale, base)
+					: page.origin + base + target;
+			};
+
+			const links = config.locales.map((locale) => ({
+				rel: "alternate" as const,
+				hrefLang: locale,
+				href: destination(locale),
+			}));
+			// A cookie alone cannot identify a translation to a crawler.
+			if (new Set(links.map((link) => link.href)).size !== links.length)
+				return [];
+			return [
+				...links,
+				{
+					rel: "alternate",
+					hrefLang: "x-default",
+					href: destination(
+						config.defaultLocale,
+						xDefault === "defaultLocale" ? undefined : false,
+					),
+				},
+			];
+		},
 		server: {
 			findLocale: (request) => {
 				const { locale: url, path } = urls.delocalize(request.url);
@@ -108,19 +163,23 @@ export function defineRouting<Locale extends string>(
 			},
 			resolveUrl: (opened) => {
 				const forPath = settingsFor(urls.delocalize(opened).path);
+				const previous = latest;
 				return resolveUrl(opened, {
 					urls,
 					findLocale: (url) =>
 						findLocale(forPath, { url, ...clientSources(forPath) }),
 					saveLocale: (locale) =>
-						saveClientLocale(config, forPath.persist, locale),
+						previous === latest
+							? save(forPath.persist, locale)
+							: Promise.resolve(false),
 				});
 			},
 			changeLocale: async (url, locale) => {
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
 				const { path, rest } = urls.delocalize(url);
-				await saveClientLocale(config, settingsFor(path).persist, locale);
-				return urls.localize(path + rest, locale);
+				await save(settingsFor(path).persist, locale);
+				const target = urls.localize(path + rest, locale);
+				return domains ? domains.switchTo(target, locale) : target;
 			},
 		},
 	};

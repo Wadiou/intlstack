@@ -17,7 +17,7 @@ function visit(path, headers = {}) {
 
 const pages = [
 	{ path: "/about", locale: "en", title: "About us" },
-	{ path: "/fr/about", locale: "fr", title: "À propos" },
+	{ path: "/france/a-propos", locale: "fr", title: "À propos" },
 	{ path: "/ar/about", locale: "ar", title: "من نحن" },
 ];
 
@@ -35,17 +35,17 @@ await Promise.all(
 
 const redirect = await visit("/about?page=2", { cookie: "LOCALE=fr" });
 assert.equal(redirect.status, 307);
-assert.equal(redirect.headers.get("location"), "/fr/about?page=2");
+assert.equal(redirect.headers.get("location"), "/france/a-propos?page=2");
 
-const french = await visit("/fr", { cookie: "LOCALE=en" });
+const french = await visit("/france", { cookie: "LOCALE=en" });
 assert.match(french.headers.get("set-cookie") ?? "", /^LOCALE=fr;/u);
 
 // A client navigation requests data, so the language comes from the URL without changing the cookie.
-const data = await visit("/ar/about.data", {
+const data = await visit("/france/a-propos.data", {
 	accept: "*/*",
-	cookie: "LOCALE=fr",
+	cookie: "LOCALE=ar",
 });
 assert.equal(data.status, 200);
 assert.equal(data.headers.get("set-cookie"), null);
 const payload = await data.text();
-assert.ok(payload.includes("من نحن"));
+assert.ok(payload.includes("À propos"));

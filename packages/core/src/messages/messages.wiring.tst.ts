@@ -17,7 +17,7 @@ const t = createTranslator({ config, locale: "fr", messages });
 describe("the keys", () => {
 	it("are those of the default locale", () => {
 		expect(t).type.toBe<
-			Translate<"title" | "cart.items" | "cart.total.label">
+			Translate<"title" | "cart.items" | "cart.total.label", typeof messages.en>
 		>();
 	});
 
@@ -36,7 +36,7 @@ describe("a group", () => {
 				messages,
 				namespace: "cart.total",
 			}),
-		).type.toBe<Translate<"label">>();
+		).type.toBe<Translate<"label", typeof messages.en.cart.total>>();
 	});
 
 	it("exists", () => {

@@ -40,16 +40,10 @@ export function perLocale<Made>(
 	create: (config: FormatSettings, locale: string) => Made,
 ): (config: FormatSettings, locale: string) => Made {
 	// config => its own `memoize`, with a result for each locale. A `WeakMap`, so it is freed with the config.
-	const byConfig = new WeakMap<FormatSettings, (locale: string) => Made>();
-
-	return (config, locale) => {
-		let ofConfig = byConfig.get(config);
-
-		if (!ofConfig) {
-			ofConfig = memoize((name) => create(config, name));
-			byConfig.set(config, ofConfig);
-		}
-
-		return ofConfig(locale);
-	};
+	const byConfig = memoize(
+		(config: FormatSettings) =>
+			memoize((locale: string) => create(config, locale)),
+		new WeakMap<FormatSettings, (locale: string) => Made>(),
+	);
+	return (config, locale) => byConfig(config)(locale);
 }

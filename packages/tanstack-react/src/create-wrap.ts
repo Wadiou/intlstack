@@ -31,6 +31,8 @@ export type WrapOptions = {
 	readonly i18n: RegisteredI18n;
 	/** The TanStack router. Its own `Wrap` is kept. */
 	readonly router: AnyRouter;
+	/** Restored by Start before React mounts. */
+	readonly now?: number;
 };
 
 /**
@@ -56,6 +58,6 @@ export function createWrap(options: WrapOptions): Wrap {
 		const app = AppWrap
 			? createElement(AppWrap, undefined, children)
 			: children;
-		return createElement(I18nProvider, { i18n }, app);
+		return createElement(I18nProvider, { i18n, now: options.now }, app);
 	};
 }

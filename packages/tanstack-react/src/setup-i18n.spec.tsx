@@ -14,7 +14,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { config, createAppI18n, fr } from "../tests/app.ts";
+import { checkout, config, createAppI18n, fr } from "../tests/app.ts";
+import { initLocale, syncLocale } from "./client-locale.ts";
 import {
 	custom,
 	defineRouting,
@@ -102,6 +103,40 @@ async function openApp(visit: Visit) {
 
 const getHref = (name: string) =>
 	screen.getByRole("link", { name }).getAttribute("href");
+
+function Checkout() {
+	const t = useTranslations("checkout");
+	return <p>{t("pay")}</p>;
+}
+
+describe("route messages", () => {
+	it("loads a feature on entry and changes its language with the layout", async () => {
+		const i18n = createAppI18n();
+		const root = createRootRoute({ component: Layout });
+
+		const route = createRoute({
+			path: "/checkout",
+			getParentRoute: () => root,
+			component: Checkout,
+			loader: async () => {
+				await i18n.addBundles({ checkout });
+			},
+		});
+		const history = createMemoryHistory({ initialEntries: ["/fr/checkout"] });
+		const router = createRouter({
+			history,
+			routeTree: root.addChildren([route]),
+		});
+		setupI18n({ i18n, router, routing: defineRouting({ config }) });
+		render(<RouterProvider router={router} />);
+		await screen.findByText("Payer");
+		expect(screen.getByRole("heading").textContent).toBe("Boutique");
+		expect(history.location.href).toBe("/fr/checkout");
+		fireEvent.click(screen.getByText("English"));
+		await screen.findByText("Pay");
+		expect(history.location.href).toBe("/checkout");
+	});
+});
 
 describe("the links of TanStack", () => {
 	it("go to the URL of the locale", async () => {
@@ -295,6 +330,39 @@ const createAccount = (saved: Promise<string> | string) => {
 };
 
 describe("the locale of the first URL", () => {
+	it.each(["preferences", "messages"])(
+		"uses the latest page when navigation interrupts loading %s",
+		async (pending) => {
+			const history = createMemoryHistory({ initialEntries: ["/about"] });
+			const router = createRouter({ history, routeTree: createRootRoute() });
+			const account = Promise.withResolvers<string>();
+			const messages = Promise.withResolvers<typeof fr>();
+			const started = Promise.withResolvers<undefined>();
+			const french = vi.fn<() => Promise<typeof fr>>(() => {
+				started.resolve(undefined);
+				return messages.promise;
+			});
+			const i18n = createAppI18n(french);
+			const { persist } = createAccount(account.promise);
+			const routing = defineRouting({ config, persist, prefix: "always" });
+			const ready = initLocale({ router, routing, i18n });
+
+			if (pending === "messages") {
+				account.resolve("fr");
+				await started.promise;
+			}
+
+			history.push("/en/cart?q=1#items");
+			account.resolve("fr");
+			messages.resolve(fr);
+			await ready;
+
+			expect(history.location.href).toBe("/en/cart?q=1#items");
+			expect(i18n.locale).toBe("en");
+			expect(french).toHaveBeenCalledTimes(pending === "preferences" ? 0 : 1);
+		},
+	);
+
 	it("is saved when the reader had another one", async () => {
 		const { persist, write } = createAccount("fr");
 		await openApp({ persist, url: "/en/about" });
@@ -347,6 +415,31 @@ describe("changing the locale with a button", () => {
 			expect(getHref("About")).toBe("/fr/about?page=2#team"),
 		);
 		expect(history.location.href).toBe("/api/docs");
+	});
+
+	it("discards a delayed domain navigation after a page change", async () => {
+		const history = createMemoryHistory({ initialEntries: ["/about"] });
+		const router = createRouter({ history, routeTree: createRootRoute() });
+		const i18n = createAppI18n();
+		const saving = Promise.withResolvers<undefined>();
+		const replace = vi
+			.spyOn(window.location, "replace")
+			.mockImplementation(() => {});
+		const routing = defineRouting({
+			config,
+			domains: { en: "example.org", fr: "example.fr" },
+			persist: [
+				{
+					server: false,
+					client: { read: () => {}, write: () => saving.promise },
+				},
+			],
+		});
+		syncLocale({ router, i18n, routing });
+		await i18n.setLocale("fr");
+		history.push("/cart");
+		await act(async () => saving.resolve(undefined));
+		expect(replace).not.toHaveBeenCalled();
 	});
 
 	it("adds no history entry", async () => {

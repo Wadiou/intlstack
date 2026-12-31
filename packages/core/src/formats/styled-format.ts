@@ -1,9 +1,7 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import { memoize } from "../utils/memoize.ts";
+import type { Format, NativeFormat, WithParts } from "./formats.types.ts";
 import type { StyleContext } from "./styles.types.ts";
-
-/** Writes one value as text. */
-type Format<Value> = (value: Value) => string;
 
 /** A function of the app that writes a value. */
 type StyleFunction<Value> = (value: Value, context: StyleContext) => string;
@@ -12,6 +10,7 @@ type StyleFunction<Value> = (value: Value, context: StyleContext) => string;
 type StyledFormatOptions<Options extends object, Value> = {
 	/** Locale to write in. */
 	readonly locale: string;
+	readonly timeZone?: string | undefined;
 	/** Every style, by name. */
 	readonly styles: Readonly<Record<string, Options | StyleFunction<Value>>>;
 	/** Name of the style used when a message names none. */
@@ -64,22 +63,65 @@ function isOptions<Options extends object, Value>(
  */
 export function createStyledFormat<Options extends object, Value>(
 	options: StyledFormatOptions<Options, Value>,
-): (value: Value, style?: string) => string {
+): WithParts<Value, Options> {
 	const { locale, unnamed, build } = options;
 
 	// A Map, so a name such as "constructor" finds nothing.
 	const styles = new Map(Object.entries(options.styles));
 
-	// Builds the format of a style, the first time it is used.
-	const formatOf = memoize((name: string): Format<Value> => {
+	// Named presets live for the lifetime of this locale.
+	const resolve = (
+		name: string,
+		overrides?: Partial<Options>,
+	): Format<Value> => {
 		const style = styles.get(name);
 		if (!style) throw new IntlstackError("UNKNOWN_FORMAT", { detail: name });
+		if (isOptions(style))
+			return build(overrides ? { ...style, ...overrides } : style);
 
-		// `Intl` options are built once. A function of the app is called each time.
-		return isOptions(style)
-			? build(style)
-			: (value) => style(value, { locale });
+		if (overrides) throw new IntlstackError("INVALID_VALUE", { detail: name });
+
+		return (value) => style(value, { locale, timeZone: options.timeZone });
+	};
+
+	const formatOf = memoize((name: string) => resolve(name));
+
+	// Parsed skeletons are frozen. A discarded message can release its native formatter.
+	const compiled = memoize(build, new WeakMap<Options, Format<Value>>());
+	const select = (style?: string | Options, overrides?: Partial<Options>) => {
+		if (typeof style === "object")
+			return Object.isFrozen(style) ? compiled(style) : build(style);
+		const name = style ?? unnamed;
+		return overrides ? resolve(name, overrides) : formatOf(name);
+	};
+
+	const formatToParts: WithParts<Value, Options>["formatToParts"] = (
+		value,
+		style,
+		overrides,
+	) => {
+		const format = select(style, overrides);
+		// A custom function can only supply the final text.
+		return format.parts?.(value) ?? [{ type: "literal", value: format(value) }];
+	};
+
+	return Object.assign(
+		(value: Value, style?: string | Options, overrides?: Partial<Options>) =>
+			select(style, overrides)(value),
+		{ select, formatToParts },
+	);
+}
+
+/**
+ * Reuse the same native formatter for a single value, its parts and ranges.
+ * @param formatter - The resolved number or date preset
+ * @returns A writer with the operations provided by this runtime
+ */
+export function nativeFormat<Value>(
+	formatter: NativeFormat<Value>,
+): Format<Value> {
+	return Object.assign((value: Value) => formatter.format(value), {
+		parts: (value: Value) => formatter.formatToParts(value),
+		native: formatter,
 	});
-
-	return (value, name = unnamed) => formatOf(name)(value);
 }

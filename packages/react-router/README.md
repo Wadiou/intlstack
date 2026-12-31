@@ -44,6 +44,23 @@ export const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" 
 export const routing = defineRouting({ config });
 ```
 
+For translated paths or custom prefixes, register each localized URL in
+`app/routes.ts`. For example, with `prefixes: { fr: "france" }` and
+`pathnames: { "/about": { fr: "/a-propos" } }`, the following routes match
+`/about` and `/france/a-propos`. Give each route a unique ID when reusing a
+module. The root loader can read the locale from context and skip the
+`params.locale` check below because the routes already limit the allowed URLs.
+
+```ts
+import { route, type RouteConfig } from "@react-router/dev/routes";
+import { config, routing } from "./routing";
+
+export default config.locales.flatMap((locale) => [
+	route(routing.localizeUrl("/", locale), "home.tsx", { id: `home-${locale}` }),
+	route(routing.localizeUrl("/about", locale), "about.tsx", { id: `about-${locale}` }),
+]) satisfies RouteConfig;
+```
+
 In `app/i18n.server.ts`, create the catalog and the context key once. Requests share
 message downloads. Each request gets its own translator and formatter.
 
@@ -62,6 +79,20 @@ export const { middleware: localize, i18n } = createI18nMiddleware({ routing, ca
 If your React Router app uses a basename, pass the same value to the middleware.
 For example, `createI18nMiddleware({ catalog, routing, basename: "/shop" })`
 reads French from `/shop/fr/about` and keeps `/shop` in redirects.
+
+### Share a catalog across route loaders
+
+For a group of routes that use the same features, pass a composed catalog to the middleware.
+
+```ts
+const catalog = createCatalog({ config, bundles: { common, checkout } });
+export const { middleware: localize, i18n } = createI18nMiddleware({ routing, catalog });
+```
+
+The loader can call `context.get(i18n).t("checkout.pay")`. The root loader below sends both namespaces to the
+browser. Read them with `useTranslations("common")` and `useTranslations("checkout")`. Every request through
+this middleware loads both bundles. For server-only text on one route, keep its catalog in that route's loader
+and call `await checkout.forLocale(context.get(i18n).locale)` there.
 
 ## Hydrate the root route
 
@@ -178,7 +209,7 @@ the current language even when its destination already has a locale prefix.
 ## Run the example
 
 From the workspace root, run `pnpm example:react-router` and open
-[the shop](http://localhost:5187/fr/about). Add an item, then switch to Arabic.
+[the shop](http://localhost:5187/france/a-propos). Add an item, then switch to Arabic.
 The cart keeps its count while the page changes language and direction.
 The [example](https://github.com/Wadiou/intlstack/tree/main/examples/react-router) uses a root loader for hydration and a
 child loader for the translated opening date.
@@ -198,7 +229,7 @@ rendering the page. Configure the SPA host to serve
 The prerendered site runs the existing server loaders at build time for each
 language. The example's root `shouldRevalidate` reloads the locale and messages
 when the path changes, so shared components switch languages with the child route.
-Serve `/fr/about/index.html` at `/fr/about` and keep the generated
+Serve `/france/a-propos/index.html` at `/france/a-propos` and keep the generated
 `.data` files for client navigation. A direct visit to `/about` always serves
 the English page because the HTML was generated before the visit.
 

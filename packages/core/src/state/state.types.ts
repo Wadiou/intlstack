@@ -1,5 +1,6 @@
 import type { Config } from "../config/config.types.ts";
 import type { Formats } from "../formats/styles.types.ts";
+import type { Bundles, BundleTree } from "../messages/catalogs/bundles.ts";
 import type {
 	MessageGroup,
 	MessageKey,
@@ -69,28 +70,40 @@ export type I18nOptions<
  *
  * @template Locale - Locales of the app
  * @template Key - Keys of its messages
+ * @template Source - Default messages used to infer values
  */
 export type Snapshot<
 	Locale extends string = string,
 	Key extends string = string,
+	Source = unknown,
 > = {
 	/** The current locale. */
 	readonly locale: Locale;
-	/** The locale that is being downloaded, or undefined. */
+	/** Raw messages from the active locale, filled from its fallback chain. */
+	readonly messages: Messages;
+	/** The locale being loaded. */
 	readonly pending: Locale | undefined;
 	/** The time zone of the reader, or the one of the config. */
 	readonly timeZone: string | undefined;
 	/** Gives the texts in the current locale. */
-	readonly t: Translate<Key>;
+	readonly t: Translate<Key, Source>;
 };
+
+/** The same instance after the requested namespaces have loaded successfully. */
+export type WithBundles<
+	Locale extends string,
+	Source,
+	AppFormats extends Formats,
+	Default extends Locale,
+	Parts extends Bundles<Locale>,
+> = I18n<Locale, Source & BundleTree<Parts, Default>, AppFormats, Default>;
 
 /**
  * The locale of an app, its texts, and how to change it. `createI18n` makes it.
  *
  * **Details**
  *
- * An app needs `t`, `locale`, `pending` and `setLocale`. The other two are for adapters, which connect a framework to
- * it: they have the shape that `useSyncExternalStore` of React expects.
+ * Adapters use `getSnapshot` and `subscribe` to follow changes through React’s `useSyncExternalStore`.
  *
  * **Example** (Changing the locale, and an adapter that listens)
  *
@@ -110,20 +123,30 @@ export type Snapshot<
  * @template Locale - Locales of the app
  * @template Source - Messages of its default locale, which type the keys
  * @template AppFormats - Styles of the app, with their names
+ * @template Default - Locale used to type newly added namespaces
  */
 export type I18n<
 	Locale extends string = string,
 	Source = Messages,
 	AppFormats extends Formats = Formats,
+	Default extends Locale = Locale,
 > = {
 	/** The config of the app. */
-	readonly config: Config<Locale, Locale, AppFormats>;
+	readonly config: Config<Locale, Default, AppFormats>;
+	/**
+	 * Load all requested namespaces before making any visible. The returned instance has the new keys typed.
+	 * Adding the same catalog twice is safe. A name conflict rejects with `DUPLICATE_BUNDLE` and a failed
+	 * download rejects with `LOAD_FAILED`. Both leave the previously registered namespaces intact.
+	 */
+	readonly addBundles: <const Parts extends Bundles<Locale>>(
+		bundles: Parts,
+	) => Promise<WithBundles<Locale, Source, AppFormats, Default, Parts>>;
 	/**
 	 * Gives the texts in the current locale.
 	 *
 	 * Call it as `i18n.t(...)`. A `t` that was taken out of `i18n` keeps the locale of that moment.
 	 */
-	readonly t: Translate<MessageKey<Source>>;
+	readonly t: Translate<MessageKey<Source>, Source>;
 	/** The current locale. */
 	readonly locale: Locale;
 	/** The locale that is being downloaded, or undefined. */
@@ -141,7 +164,7 @@ export type I18n<
 	/** For adapters: calls a listener after each change. Gives the function that stops it. */
 	readonly subscribe: (listener: () => void) => () => void;
 	/** For adapters: the locale now, as the same object until something changes. */
-	readonly getSnapshot: () => Snapshot<Locale, MessageKey<Source>>;
+	readonly getSnapshot: () => Snapshot<Locale, MessageKey<Source>, Source>;
 };
 
 /**
@@ -194,9 +217,16 @@ export type RegisteredLocale =
 		: never;
 
 /** The messages of the registered app. */
-type RegisteredMessages =
-	RegisteredI18n extends I18n<infer _Locale, infer Source, infer _Formats>
-		? Source
+type AppMessages =
+	RegisteredI18n extends I18n<
+		infer _Locale,
+		infer Source,
+		infer _Formats,
+		infer Default
+	>
+		? Register extends { readonly bundles: infer Parts extends Bundles<never> }
+			? Source & BundleTree<Parts, Default>
+			: Source
 		: never;
 
 /**
@@ -222,7 +252,13 @@ export type RegisteredFormats =
  * type Group = RegisteredGroup; // "cart"
  * ```
  */
-export type RegisteredGroup = MessageGroup<RegisteredMessages>;
+export type RegisteredGroup = MessageGroup<AppMessages>;
+
+/** Messages inside the registered app's selected namespace. */
+export type RegisteredMessages<Group extends string = never> = MessagesIn<
+	AppMessages,
+	Group
+>;
 
 /**
  * The keys of the registered app, inside a group. For adapters.
@@ -236,5 +272,5 @@ export type RegisteredGroup = MessageGroup<RegisteredMessages>;
  * @template Group - Name of the group, or `never` for none
  */
 export type RegisteredKey<Group extends string = never> = MessageKey<
-	MessagesIn<RegisteredMessages, Group>
+	RegisteredMessages<Group>
 >;

@@ -54,6 +54,6 @@ export function reactTranslate<Key extends string>(
 	return Object.assign(
 		(...[key, values]: Parameters<ReactTranslate<Key>>) =>
 			translate(key, values),
-		{ has: translate.has, rich },
+		{ has: translate.has, raw: translate.raw, rich },
 	);
 }

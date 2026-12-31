@@ -12,6 +12,7 @@ export type {
 	RegisteredI18n,
 	RegisteredKey,
 	RegisteredLocale,
+	RegisteredMessages,
 	Snapshot,
 } from "./state.types.ts";
 export { createI18n } from "./state.wiring.ts";

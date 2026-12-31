@@ -49,7 +49,9 @@ export function createListFormat(
 		build: (options) => {
 			const format = new Intl.ListFormat(locale, options);
 
-			return (items) => format.format(items);
+			return Object.assign((items: readonly string[]) => format.format(items), {
+				parts: (items: readonly string[]) => format.formatToParts(items),
+			});
 		},
 	});
 }
