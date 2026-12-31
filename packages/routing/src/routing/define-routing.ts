@@ -4,6 +4,7 @@ import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
+import type { Persist } from "../locale/locale.types.ts";
 import { saveClientLocale } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
@@ -85,6 +86,14 @@ export function defineRouting<Locale extends string>(
 		};
 	};
 
+	// Keep browser writes in order within this router. Server requests never share this queue.
+	let latest: Promise<boolean> | undefined;
+	const save = (persist: readonly Persist[], locale: Locale) => {
+		const write = () => saveClientLocale(config, persist, locale);
+		latest = latest ? latest.catch(() => false).then(write) : write();
+		return latest;
+	};
+
 	return {
 		delocalizeUrl: (url) => {
 			const { locale, path, rest } = urls.delocalize(url);
@@ -154,18 +163,21 @@ export function defineRouting<Locale extends string>(
 			},
 			resolveUrl: (opened) => {
 				const forPath = settingsFor(urls.delocalize(opened).path);
+				const previous = latest;
 				return resolveUrl(opened, {
 					urls,
 					findLocale: (url) =>
 						findLocale(forPath, { url, ...clientSources(forPath) }),
 					saveLocale: (locale) =>
-						saveClientLocale(config, forPath.persist, locale),
+						previous === latest
+							? save(forPath.persist, locale)
+							: Promise.resolve(false),
 				});
 			},
 			changeLocale: async (url, locale) => {
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
 				const { path, rest } = urls.delocalize(url);
-				await saveClientLocale(config, settingsFor(path).persist, locale);
+				await save(settingsFor(path).persist, locale);
 				const target = urls.localize(path + rest, locale);
 				return domains ? domains.switchTo(target, locale) : target;
 			},

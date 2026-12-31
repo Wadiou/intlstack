@@ -44,7 +44,9 @@ describe("setupI18n in a browser", () => {
 		await i18n.setLocale("fr");
 		expect(french).toHaveBeenCalledOnce();
 		expect(router.history.location.href).toBe("/fr/about");
-		expect(write.mock.calls).toStrictEqual([["en"], ["fr"]]);
+		await vi.waitFor(() =>
+			expect(write.mock.calls).toStrictEqual([["en"], ["fr"]]),
+		);
 	});
 
 	it("stops hydration when a failed download leaves the wrong locale active", async () => {

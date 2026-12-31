@@ -115,3 +115,41 @@ describe("opening a URL in a browser", () => {
 		},
 	);
 });
+
+describe("overlapping client preferences", () => {
+	const config = defineConfig({ defaultLocale: "en", locales: ["en", "fr"] });
+
+	it("persists the latest choice even when the first write is slower", async () => {
+		let saved = "en";
+		const account = custom({
+			server: false,
+			client: {
+				read: () => saved,
+				write: async (locale) => {
+					if (locale === "fr") await Promise.resolve();
+					saved = locale;
+				},
+			},
+		});
+		const { client } = defineRouting({ config, persist: [account] });
+		await Promise.all([
+			client.changeLocale("/", "fr"),
+			client.changeLocale("/fr", "en"),
+		]);
+		expect(saved).toBe("en");
+	});
+
+	it("does not let an earlier URL lookup overwrite a later switch", async () => {
+		const write = vi.fn<(locale: string) => void>();
+		const account = custom({
+			server: false,
+			client: { read: async () => "en", write },
+		});
+		const { client } = defineRouting({ config, persist: [account] });
+		await Promise.all([
+			client.resolveUrl("/fr"),
+			client.changeLocale("/", "en"),
+		]);
+		expect(write).toHaveBeenCalledExactlyOnceWith("en");
+	});
+});

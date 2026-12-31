@@ -239,6 +239,7 @@ export type Routing<Locale extends string = string> = {
 		) => Promise<ResolvedUrl<Locale>>;
 		/**
 		 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
+		 * Writes run in order on this routing instance. Each provider must settle before the next switch can save.
 		 *
 		 * It does not go there: the router of the app does, so the page is not loaded again.
 		 *
