@@ -63,11 +63,22 @@ export type BundleSources<
  * @param keys - Names already in use
  * @returns Whether one path contains the other
  */
-export function overlaps(name: string, keys: readonly string[]): boolean {
+function overlaps(name: string, keys: readonly string[]): boolean {
 	return keys.some(
 		(key) =>
 			key === name || key.startsWith(`${name}.`) || name.startsWith(`${key}.`),
 	);
+}
+
+/**
+ * Check a new namespace against the names already reserved in this batch.
+ * @param name - Proposed namespace
+ * @param names - Previously accepted names
+ * @throws `DUPLICATE_BUNDLE` for equal or overlapping paths
+ */
+export function assertBundleName(name: string, names: readonly string[]): void {
+	if (overlaps(name, names))
+		throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
 }
 
 /**
@@ -104,8 +115,8 @@ export function bundleStore<Locale extends string>(
 ): MessageStore<Locale> {
 	const names: string[] = [];
 	const entries = Object.entries(bundles).map(([name, catalog]) => {
-		if (!base && overlaps(name, names))
-			throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+		// Live registration already checked the full batch before loading.
+		if (!base) assertBundleName(name, names);
 		names.push(name);
 		return [name, storeOf(catalog)] as const;
 	});

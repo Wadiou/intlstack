@@ -1139,3 +1139,40 @@ describe("published messages", () => {
 		expect(app.t("hello")).toBe("Salut");
 	});
 });
+
+describe("locale changes during other updates", () => {
+	it("keeps a language selected by the time zone error hook", async () => {
+		const { config, onError } = setup();
+		const app = createI18n({
+			config,
+			messages: { en, fr },
+			timeZone: "Europe/Paris",
+		});
+		let change: Promise<void> | undefined;
+		onError.mockImplementationOnce(() => {
+			change = app.setLocale("fr");
+		});
+		app.setTimeZone("Invalid/Zone");
+		await change;
+		expect(app.locale).toBe("fr");
+		expect(app.timeZone).toBe(config.timeZone);
+		expect(app.t("hello")).toBe("Bonjour");
+	});
+
+	it("registers bundles for the active language after a failed switch", async () => {
+		const { config } = setup();
+		const failing = download(fr);
+		const app = createI18n({ config, messages: { en, fr: failing.source } });
+		const french = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const cart = createCatalog({ config, messages: { en, fr: french } });
+		const switching = app.setLocale("fr");
+		const adding = app.addBundles({ cart });
+		await Promise.resolve();
+		failing.fail();
+		await switching;
+		const page = await adding;
+		expect(page.locale).toBe("en");
+		expect(page.t("cart.hello")).toBe("Hello");
+		expect(french).not.toHaveBeenCalled();
+	});
+});

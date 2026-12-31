@@ -1,9 +1,8 @@
-import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import {
 	bundleConflict,
 	bundleStore,
 	type Bundles,
-	overlaps,
+	assertBundleName,
 } from "../messages/catalogs/bundles.ts";
 import { storeOf } from "../messages/catalogs/catalog-store.ts";
 import { ownEntry } from "../messages/catalogs/find-message.ts";
@@ -21,7 +20,7 @@ import type { Store } from "./store.ts";
  * @param locales - All configured languages
  * @returns Only stores for namespaces that are still missing
  */
-function missingBundles<Locale extends string>(
+function unregisteredStores<Locale extends string>(
 	registered: Bundles<Locale>,
 	requested: readonly [string, Bundles<Locale>[string]][],
 	base: MessageStore<Locale>,
@@ -30,12 +29,8 @@ function missingBundles<Locale extends string>(
 	const names = Object.keys(registered);
 	const missing: MessageStore<Locale>[] = [];
 	for (const [name, catalog] of requested) {
-		const previous = ownEntry(registered, name);
-		if (previous === catalog) continue;
-		if (overlaps(name, names)) {
-			throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
-		}
-
+		if (ownEntry(registered, name) === catalog) continue;
+		assertBundleName(name, names);
 		names.push(name);
 		missing.push(storeOf(catalog));
 	}
@@ -56,23 +51,23 @@ function missingBundles<Locale extends string>(
  * @param chain - Current fallback chain, absent while a switch is pending
  * @returns A wait that ends on either a state change or download completion
  */
-function waitForBundles<Locale extends string>(
+async function waitForBundles<Locale extends string>(
 	subscribe: (listener: () => void) => () => void,
 	stores: readonly MessageStore<Locale>[],
 	chain: readonly Locale[] | undefined,
 ): Promise<unknown> {
-	let unsubscribe: () => void;
+	let unsubscribe!: () => void;
 	// oxlint-disable-next-line promise/avoid-new -- the store has a callback subscription
 	const changed = new Promise<void>((resolve) => {
 		unsubscribe = subscribe(resolve);
 	});
-	const ready = chain
-		? Promise.race([
-				changed,
-				Promise.all(stores.map((store) => store.load(chain))),
-			])
-		: changed;
-	return ready.finally(() => unsubscribe());
+	try {
+		if (!chain) return await changed;
+		const downloads = stores.map((store) => store.load(chain));
+		return await Promise.race([changed, Promise.all(downloads)]);
+	} finally {
+		unsubscribe();
+	}
 }
 
 /**
@@ -96,7 +91,7 @@ export async function registerBundles<Locale extends string>(
 	// Every await can change the language or let another route claim a name.
 	while (true) {
 		const current = state.get();
-		const missing = missingBundles<Locale>(
+		const missing = unregisteredStores<Locale>(
 			current.bundles,
 			requested,
 			base,

@@ -191,9 +191,10 @@ export function createI18n<
 		},
 
 		setTimeZone: (requested) => {
-			const current = state.get();
 			const next = resolveTimeZone(app.locale, requested);
-			if (next !== app.timeZone)
+			// Validation can call onError, which may have changed the active locale.
+			const current = state.get();
+			if (next !== current.snapshot.timeZone)
 				state.set(current.forTimeZone(next, current.request));
 		},
 	};
