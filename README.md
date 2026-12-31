@@ -31,6 +31,10 @@ TanStack installs the provider during router setup.
 > **Status: early.** The packages are on npm, and the API still changes between `0.x` versions. There is no command
 > line tool yet: finding missing translations is planned.
 
+## Contributing
+
+See [Naming and responsibilities](CONTRIBUTING.md) when contributing to the packages.
+
 ## Credits
 
 Thank you to the people behind these projects, which gave us ideas:
