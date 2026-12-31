@@ -88,3 +88,42 @@ describe("a JSON file imported through a bundler", () => {
 		expect(snapshot(store, ["fr"])).toStrictEqual({ fr: content });
 	});
 });
+
+describe("download invalidation", () => {
+	it("ignores a failed obsolete request after a replacement has succeeded", async () => {
+		let rejectOld!: (error: Error) => void;
+		// oxlint-disable-next-line promise/avoid-new -- fail the original download after its replacement
+		const old = new Promise<typeof fr>((_resolve, reject) => {
+			rejectOld = reject;
+		});
+		const load = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockReturnValueOnce(old)
+			.mockResolvedValue(fr);
+		const store = createMessageStore(["fr"], { fr: load });
+		const original = store.load(["fr"]);
+		store.invalidate("fr");
+		await store.load(["fr"]);
+		const revision = store.revision(["fr"]);
+		rejectOld(new Error("offline"));
+		await original;
+		expect(store.get("fr")).toBe(fr);
+		expect(store.revision(["fr"])).toBe(revision);
+		expect(load).toHaveBeenCalledTimes(2);
+	});
+
+	it("reports the replacement failure once without starting a third download", async () => {
+		const load = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockResolvedValueOnce(fr)
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValue(fr);
+		const store = createMessageStore(["fr"], { fr: load });
+		const original = store.load(["fr"]);
+		store.invalidate("fr");
+		await expect(original).rejects.toMatchObject({ code: "LOAD_FAILED" });
+		expect(load).toHaveBeenCalledTimes(2);
+		await store.load(["fr"]);
+		expect(store.get("fr")).toBe(fr);
+	});
+});
