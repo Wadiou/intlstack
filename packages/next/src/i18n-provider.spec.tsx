@@ -97,6 +97,28 @@ describe("page messages", () => {
 });
 
 describe(Link, () => {
+	it("preserves absolute URL objects including their origin, search and hash", () => {
+		render(
+			<I18nProvider
+				i18n={createAppI18n("fr")}
+				routing={defineRouting({ config })}
+			>
+				<Link
+					href={{
+						protocol: "https:",
+						hostname: "other.test",
+						pathname: "/cart",
+					}}
+				>
+					External
+				</Link>
+				<Link href={new URL("https://other.test/cart?q=1#top")}>URL</Link>
+			</I18nProvider>,
+		);
+		expect.soft(href("External")).toBe("https://other.test/cart");
+		expect(href("URL")).toBe("https://other.test/cart?q=1#top");
+	});
+
 	it("adds the locale of the page to the links of the app only", () => {
 		open("fr", "/fr/about");
 		expect(href("Cart")).toBe("/fr/cart?step=2");

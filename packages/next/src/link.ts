@@ -22,11 +22,22 @@ export function Link(props: ComponentProps<typeof NextLink>): ReactElement {
 	const { href } = props;
 	const localize = useLocalizeUrl();
 
-	// A string, or an object such as { pathname: "/about", query: { page: 2 } }.
-	const localizedHref =
-		typeof href === "string"
-			? localize(href)
-			: { ...href, pathname: href.pathname && localize(href.pathname) };
+	// URL fields are getters on the prototype, so spreading a URL loses its origin.
+	if (href instanceof URL)
+		return createElement(NextLink, { ...props, href: href.href });
+	if (typeof href === "string")
+		return createElement(NextLink, { ...props, href: localize(href) });
+	if (
+		href.protocol ||
+		href.host ||
+		href.hostname ||
+		href.slashes ||
+		!href.pathname
+	)
+		return createElement(NextLink, props);
 
-	return createElement(NextLink, { ...props, href: localizedHref });
+	return createElement(NextLink, {
+		...props,
+		href: { ...href, pathname: localize(href.pathname) },
+	});
 }
