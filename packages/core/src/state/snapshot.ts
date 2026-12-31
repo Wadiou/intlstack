@@ -1,13 +1,16 @@
 import type { Behaviour, Config } from "../config/config.types.ts";
 import type { LocaleChain } from "../locales/fallback-chain.ts";
+import type { Bundles } from "../messages/catalogs/bundles.ts";
 import type {
 	Messages,
 	MessageKey,
 } from "../messages/catalogs/catalogs.types.ts";
 import { findMessage, ownEntry } from "../messages/catalogs/find-message.ts";
-import { snapshot } from "../messages/catalogs/message-store.ts";
+import {
+	type MessageStore,
+	snapshot,
+} from "../messages/catalogs/message-store.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
-import type { BundleRegistry } from "./bundles.ts";
 import type { Snapshot } from "./state.types.ts";
 
 /**
@@ -51,7 +54,9 @@ export type LocaleRequest<Locale extends string> = {
 };
 
 /** Internal state used to build one translator. */
-export type LocaleState<Locale extends string> = BundleRegistry<Locale> & {
+export type LocaleState<Locale extends string> = {
+	readonly bundles: Bundles<Locale>;
+	readonly messages: MessageStore<Locale>;
 	readonly chain: LocaleChain<Locale>;
 	readonly request?: LocaleRequest<Locale> | undefined;
 };

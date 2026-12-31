@@ -1052,3 +1052,29 @@ describe("catalog compatibility", () => {
 		});
 	});
 });
+
+describe("registration during invalidation", () => {
+	it("publishes only the replacement download and keeps the same instance", async () => {
+		const { config } = setup();
+		const stale = download({ hello: "Old" });
+		const source = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockImplementationOnce(async () => {
+				await stale.source();
+				return { hello: "Old" };
+			})
+			.mockResolvedValue(fr);
+		const cart = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ config, messages: { en } });
+		const listener = vi.fn<() => void>();
+		app.subscribe(listener);
+		const pending = app.addBundles({ cart });
+		cart.invalidate("en");
+		stale.finish();
+		const page = await pending;
+		expect(page).toBe(app);
+		expect(page.t("cart.hello")).toBe("Bonjour");
+		expect(listener).toHaveBeenCalledOnce();
+		expect(source).toHaveBeenCalledTimes(2);
+	});
+});

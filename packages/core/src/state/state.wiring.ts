@@ -2,7 +2,7 @@ import { readerTimeZone } from "../config/reader-time-zone.ts";
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
-import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
+import type { Bundles } from "../messages/catalogs/bundles.ts";
 import {
 	storeOf,
 	createMessageStore,
@@ -11,7 +11,7 @@ import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { bundleConflict, missingBundles, waitForBundles } from "./bundles.ts";
+import { bundleConflict, registerBundles } from "./bundles.ts";
 import {
 	createSnapshot,
 	type LocaleRequest,
@@ -145,33 +145,13 @@ export function createI18n<
 	const app: I18n<Locale, Source, AppFormats, Default> = {
 		config,
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
-			// Capture the names now so the same catalogs are loaded and registered.
-			const requested = Object.entries(parts);
-			// Every await can change the language or let another route claim a name.
-			while (true) {
-				const current = state.get();
-				const missing = missingBundles<Locale>(
-					current.bundles,
-					requested,
-					base,
-					config.locales,
-				);
-				if (!missing.length) break;
-				const chain = current.request ? undefined : current.chain;
-				if (!chain || !missing.every((store) => store.has(chain))) {
-					await waitForBundles(state.subscribe, missing, chain);
-					continue;
-				}
-
-				// Check and publish in one turn. A failed batch never exposes partial groups.
-				const bundles = {
-					...current.bundles,
-					...Object.fromEntries(requested),
-				};
-				const messages = bundleStore<Locale>(bundles, base);
-				state.set(snapshotFor({ bundles, messages, chain }, app.timeZone));
-				break;
-			}
+			await registerBundles<Locale>(
+				state,
+				base,
+				config.locales,
+				parts,
+				(next) => state.set(snapshotFor(next, app.timeZone)),
+			);
 
 			// Only the returned reference exposes the newly available keys to TypeScript.
 			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;
