@@ -1,5 +1,8 @@
-import type { FoundLocale } from "../locale/locale.types.ts";
-import type { LocalizedUrls, UrlParts } from "../urls/localized-urls.ts";
+import type { Awaitable, FoundLocale } from "../locale/locale.types.ts";
+import type {
+	LocalizedUrls,
+	DelocalizedParts,
+} from "../urls/localized-urls.ts";
 
 /**
  * The language of a URL, its page, and where to send the reader.
@@ -56,7 +59,7 @@ export type ResolveTools<Locale extends string> = {
 		url: Locale | undefined,
 	) => Promise<FoundLocale<Locale>>;
 	/** Saves a language, and tells whether every place did. */
-	readonly saveLocale: (locale: Locale) => Promise<boolean>;
+	readonly saveLocale: (locale: Locale) => Awaitable<boolean>;
 };
 
 /**
@@ -79,19 +82,19 @@ function isSamePath(one: string, other: string): boolean {
  * **Example** (Someone with French saved opens a page in English)
  *
  * ```ts
- * const { locale, redirect } = await resolveUrl("/en/about", tools);
+ * const { locale, redirect } = await resolveUrl(tools.urls.delocalize("/en/about"), tools);
  *
  * locale; // => "en", which is now saved
  * redirect; // => "/about"
  * ```
  *
  * @internal
- * @param opened - The URL
+ * @param url - The URL parsed before reading preferences
  * @param tools - How to find and save a language, on this side
  * @returns The language, the page, and the redirect
  */
 export async function resolveUrl<Locale extends string>(
-	opened: string | UrlParts,
+	url: DelocalizedParts<Locale>,
 	tools: ResolveTools<Locale>,
 ): Promise<ResolvedUrl<Locale>> {
 	const { findLocale, saveLocale, urls } = tools;
@@ -100,7 +103,6 @@ export async function resolveUrl<Locale extends string>(
 	// before, and now opens "/en/about?page=2".
 
 	// { pathname: "/en/about", locale: "en", path: "/about", rest: "?page=2" }
-	const url = urls.delocalize(opened);
 	// "/about?page=2": the page, without its language.
 	const path = url.path + url.rest;
 	// `true` for "/api/users", when the app ignores "/api".

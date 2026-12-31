@@ -6,7 +6,10 @@ import type {
 	Persist,
 } from "../locale/locale.types.ts";
 import { saveServerLocale } from "../locale/save-locale.ts";
-import type { LocalizedUrls } from "../urls/localized-urls.ts";
+import type {
+	LocalizedUrls,
+	DelocalizedParts,
+} from "../urls/localized-urls.ts";
 import { isPageRequest } from "./is-page-request.ts";
 import { type ResolvedUrl, resolveUrl } from "./resolve-url.ts";
 
@@ -54,6 +57,7 @@ export type ResolvedRequest<Locale extends string = string> =
  *
  * @internal
  * @param request - The request
+ * @param page - Page parsed when selecting the path settings
  * @param tools - What the app has
  * @param tools.config - Its config
  * @param tools.persist - The places that keep a language
@@ -63,6 +67,7 @@ export type ResolvedRequest<Locale extends string = string> =
  */
 export async function resolveRequest<Locale extends string>(
 	request: RoutingRequest,
+	page: DelocalizedParts<Locale>,
 	tools: {
 		readonly config: Config<Locale>;
 		readonly persist: readonly Persist[];
@@ -73,7 +78,7 @@ export async function resolveRequest<Locale extends string>(
 	},
 ): Promise<ResolvedRequest<Locale>> {
 	const { config, findLocale, persist, urls } = tools;
-	const { canHaveLocale, locale, path, rest } = urls.delocalize(request.url);
+	const { canHaveLocale, locale, path, rest } = page;
 
 	// The language is only needed to answer, so nothing is saved, and the reader is sent nowhere:
 	// - An image, a fetch or a form. Nobody opened a page.
@@ -94,7 +99,7 @@ export async function resolveRequest<Locale extends string>(
 
 	// ["LOCALE=en; Path=/; …"], when the language of the URL is saved.
 	let cookies: readonly string[] = [];
-	const resolved = await resolveUrl(request.url, {
+	const resolved = await resolveUrl(page, {
 		urls,
 		findLocale,
 		saveLocale: async (chosen) => {

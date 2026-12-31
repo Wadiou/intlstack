@@ -153,3 +153,120 @@ describe("overlapping client preferences", () => {
 		expect(write).toHaveBeenCalledExactlyOnceWith("en");
 	});
 });
+
+function gate() {
+	let release: () => void;
+	// oxlint-disable-next-line promise/avoid-new -- control the order of provider calls
+	const ready = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	return { ready, release: () => release() };
+}
+
+describe("client preference ordering", () => {
+	const config = defineConfig({
+		locales: ["en", "fr", "de"],
+		defaultLocale: "en",
+	});
+
+	function delayedRead() {
+		const started = gate();
+		const slow = gate();
+		const read = vi
+			.fn<() => Promise<string>>()
+			.mockImplementationOnce(async () => {
+				started.release();
+				await slow.ready;
+				return "en";
+			})
+			.mockResolvedValue("en");
+		const write = vi.fn<(locale: string) => void>();
+		const account = custom({ server: false, client: { read, write } });
+		const { client } = defineRouting({
+			config,
+			persist: [account],
+			ignore: ["/api"],
+		});
+		return { client, release: slow.release, write, started: started.ready };
+	}
+
+	it.each(["/en", "/api"])(
+		"does not save a stale choice after %s needs no write",
+		async (url) => {
+			const { client, release, write, started } = delayedRead();
+			const first = client.resolveUrl("/fr");
+			await started;
+			await client.resolveUrl(url);
+			release();
+			await first;
+			expect(write).not.toHaveBeenCalled();
+		},
+	);
+
+	it("saves only the newer URL when the earlier lookup finishes last", async () => {
+		const { client, release, write, started } = delayedRead();
+		const first = client.resolveUrl("/fr");
+		await started;
+		await client.resolveUrl("/de");
+		release();
+		await first;
+		expect(write).toHaveBeenCalledExactlyOnceWith("de");
+	});
+
+	it("saves only the newer URL even when the earlier lookup finishes first", async () => {
+		const { client, release, write, started } = delayedRead();
+		const first = client.resolveUrl("/fr");
+		await started;
+		const second = client.resolveUrl("/de");
+		release();
+		await Promise.all([first, second]);
+		expect(write).toHaveBeenCalledExactlyOnceWith("de");
+	});
+
+	it("leaves a pending choice alone during a read-only lookup", async () => {
+		const { client, release, write, started } = delayedRead();
+		const first = client.resolveUrl("/fr");
+		await started;
+		await client.findLocale("/en");
+		release();
+		await first;
+		expect(write).toHaveBeenCalledExactlyOnceWith("fr");
+	});
+
+	it("captures a live browser location before waiting for preferences", async () => {
+		const { client, release } = delayedRead();
+		const opened = new URL("https://example.com/fr/cart");
+		const pending = client.resolveUrl(opened);
+		opened.pathname = "/de/shop";
+		release();
+		await expect(pending).resolves.toMatchObject({
+			locale: "fr",
+			path: "/cart",
+		});
+	});
+
+	it("checks the saved language after an outstanding explicit switch finishes", async () => {
+		let saved = "en";
+		const slow = gate();
+		const started = gate();
+		const account = custom({
+			server: false,
+			client: {
+				read: () => saved,
+				write: async (locale) => {
+					started.release();
+					await slow.ready;
+					saved = locale;
+				},
+			},
+		});
+		const { client } = defineRouting({ config, persist: [account] });
+		const first = client.changeLocale("/", "fr");
+		await started.ready;
+		const second = client.resolveUrl("/en");
+		await Promise.resolve();
+		slow.release();
+		await Promise.all([first, second]);
+		expect(saved).toBe("en");
+	});
+});
