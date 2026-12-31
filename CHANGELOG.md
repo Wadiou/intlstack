@@ -1,3 +1,63 @@
+## [0.2.6](https://github.com/Wadiou/intlstack/compare/v0.2.5...v0.2.6) (2026-12-31)
+
+### Features
+
+* **core:** add typed bundles atomically to a running instance ([67d20aa](https://github.com/Wadiou/intlstack/commit/67d20aa62eadd8925ea17d3d2c9e1d0892ccf70b))
+* **core:** compose named catalogs with shared locale downloads ([582733e](https://github.com/Wadiou/intlstack/commit/582733e6644ae95735394849356294fc166eb3ee))
+* **core:** expose list and relative time parts on formatters ([0b17a08](https://github.com/Wadiou/intlstack/commit/0b17a081381be0b95b3c8645b01d68b7eef2377d))
+* **core:** expose number and date parts, duration formatting and common ICU skeletons ([01b5e0e](https://github.com/Wadiou/intlstack/commit/01b5e0e0caaa88b6bf6a9af6558b176592614f1c))
+* **core:** format number ranges with shared presets and endpoint fallback ([c3c7524](https://github.com/Wadiou/intlstack/commit/c3c752408b799e04223a3bd5fc0865a9cfdf4cde))
+* **core:** infer translation arguments from literal messages in core and React ([79be7a4](https://github.com/Wadiou/intlstack/commit/79be7a429c2cd1e12b74281e1a911b41104324f2))
+* **core:** parse number skeletons and apply scaling to message values ([b9e4c21](https://github.com/Wadiou/intlstack/commit/b9e4c212b50f12abde2d57cfade1f572ad64f413))
+* **core:** support date skeleton fields, quoted literals and hour cycles ([0985f84](https://github.com/Wadiou/intlstack/commit/0985f84e81ac8be2f3b233db289b154af49b0172))
+* **core:** support full number and date skeletons through optional ICU4C ([ba3849b](https://github.com/Wadiou/intlstack/commit/ba3849bac69a1c55c0a90b1dfcb55449c9a057b8))
+* **core:** support inline format options, preset overrides and display names ([943a852](https://github.com/Wadiou/intlstack/commit/943a852f8f1197fb9214413523ae4eb2b610acee))
+* **monorepo:** expose raw messages, React clocks and lazy catalog invalidation ([99e268e](https://github.com/Wadiou/intlstack/commit/99e268e92d459ac18cf263c0c04f71c2d82e801e))
+* **react:** type lazy namespaces through the existing registration ([7af0917](https://github.com/Wadiou/intlstack/commit/7af091793706f30147f5f8b2344a27ab7e706c8f))
+* **routing:** generate hreflang links for translated paths and domains ([e865f99](https://github.com/Wadiou/intlstack/commit/e865f99d1966dc05d42882e975edde2fbf2fe1af))
+* **routing:** resolve dedicated locale hosts and navigate across domains ([07f4d72](https://github.com/Wadiou/intlstack/commit/07f4d7255948cadf313538da0ca234430213bf28))
+* **routing:** resolve localized pathnames in both directions ([089f02e](https://github.com/Wadiou/intlstack/commit/089f02e9124cc2cf76f0c8540ab5f561b1bc3c4b))
+
+### Bug Fixes
+
+* **adapters:** discard stale navigation after async locale persistence ([b5d098d](https://github.com/Wadiou/intlstack/commit/b5d098dcb4b2b08c511e0263f175b48f4ec26a7b))
+* **adapters:** scope pending locale navigation to the current page ([0a8f88e](https://github.com/Wadiou/intlstack/commit/0a8f88e0bc5c35c5bee7bd0daa26650c79ee0e6f))
+* **adapters:** track pending locale switches through page navigation ([ad3225d](https://github.com/Wadiou/intlstack/commit/ad3225d775853705866fb3d20f6995c52a7515c1))
+* **core:** clear failed locale requests before reporting errors ([1a919ff](https://github.com/Wadiou/intlstack/commit/1a919ff33962d5da0adc23ca4c6d2d66f6787cda))
+* **core:** infer optional inputs for conditional ICU branches ([7f0d0a6](https://github.com/Wadiou/intlstack/commit/7f0d0a6dfe5fb4c0f2af646b75f66934057862fd))
+* **core:** parse ICU skeletons with the message reader and reject conflicting fields ([a1c43ec](https://github.com/Wadiou/intlstack/commit/a1c43ec79deddf0bdde6e6d5e543c273755acb53))
+* **core:** preserve catalog keys and correct plural and relative time rounding ([4574c9b](https://github.com/Wadiou/intlstack/commit/4574c9b33c081ebc5cf35d97a8522467f41cba3a))
+* **core:** preserve scoped translation keys and argument types ([ee3d56e](https://github.com/Wadiou/intlstack/commit/ee3d56e591657c2e39bfec58ad0b07e1a3cb7955))
+* **core:** refresh shared catalog snapshots on locale reselection ([1b38f55](https://github.com/Wadiou/intlstack/commit/1b38f5571121c7e0575a66434272703a2cd3d047))
+* **core:** release parsed messages with their source catalogs ([75bce7d](https://github.com/Wadiou/intlstack/commit/75bce7df7dbf733b08c6b80453c844337ec505d4))
+* **core:** respect dotted keys when filling nested fallback messages ([e2d5b82](https://github.com/Wadiou/intlstack/commit/e2d5b8254c3c2d2b17e2733dd1dcb5dbf242d065))
+* **core:** skip obsolete locale downloads before invoking bundle loaders ([7d1f0b2](https://github.com/Wadiou/intlstack/commit/7d1f0b2d05805c60b9ba335c2482028568262e3b))
+* **core:** skip repeat registrations and reject conflicts before downloading ([73f9a4a](https://github.com/Wadiou/intlstack/commit/73f9a4a30e6cc066b88b779c83dfa245ed1d50fd))
+* **core:** unblock bundle additions when locale changes are cancelled ([8d4ea25](https://github.com/Wadiou/intlstack/commit/8d4ea25dcb92895c557499334902bae03ea0b7ef))
+* **core:** unwrap a JSON file that a bundler imports with named exports ([23a121e](https://github.com/Wadiou/intlstack/commit/23a121ed95b4d3d5817df61454e0ca3b4b7a35f8))
+* **next:** preserve absolute URL objects in localized links ([b51e9bc](https://github.com/Wadiou/intlstack/commit/b51e9bcf0e95f76f107db853267443d788603827))
+* **next:** use native URL parsing and respect navigation during locale saves ([040cff7](https://github.com/Wadiou/intlstack/commit/040cff7c2bd3994638dd4fc1353b6df172cb5c96))
+* **react-router:** match localized paths and custom prefixes in the framework example ([2938161](https://github.com/Wadiou/intlstack/commit/2938161aaf117b9810017e10ca940df36b7ed3d3))
+* **react:** hydrate useNow from the request timestamp ([840019d](https://github.com/Wadiou/intlstack/commit/840019d04d7214ffee56db8d4e1cb5c7581da1ef))
+* **react:** refresh live clocks after hydrating prerendered pages ([f15ab8e](https://github.com/Wadiou/intlstack/commit/f15ab8e8abca1311401c98e71931c95e625d2b01))
+* **react:** resolve fallback messages lazily without changing translation rules ([280c36c](https://github.com/Wadiou/intlstack/commit/280c36cf50ce1ec7909344ba88bfc6c3bf6f59d5))
+* **routing:** order browser locale writes and ignore stale URL lookups ([adac72b](https://github.com/Wadiou/intlstack/commit/adac72b61eb0f25b8bd7d659f166d4ef4c452427))
+* **routing:** preserve deployment paths across domain redirects ([31caa65](https://github.com/Wadiou/intlstack/commit/31caa651fbdb7dfc00c1813dcd15dd8ac32325da))
+* **routing:** preserve deployment paths and support static hreflang defaults ([ed3aa87](https://github.com/Wadiou/intlstack/commit/ed3aa87107b7b05015dbf3397691f13094d29636))
+* **routing:** resolve unambiguous translations without locale prefixes ([89ee0bf](https://github.com/Wadiou/intlstack/commit/89ee0bf2929568b18390fabe37f7f255af910347))
+* **tanstack:** resolve the latest URL when navigation interrupts startup ([0847cee](https://github.com/Wadiou/intlstack/commit/0847ceef9f9c41ffa0a00b15e5c1b3380769354f))
+
+### Performance Improvements
+
+* **core:** add repeatable bundle lifecycle benchmarks ([4810e75](https://github.com/Wadiou/intlstack/commit/4810e75fa707e9d137366a67f24c41a999733b66))
+* **core:** load child catalogs directly before registering a bundle batch ([d982b3b](https://github.com/Wadiou/intlstack/commit/d982b3b330d4d36837fb4ceabd05fb7ad198218f))
+* **core:** read skeleton modifiers in place and budget the extended parser ([b1003b2](https://github.com/Wadiou/intlstack/commit/b1003b21c1d63c942938cedf56c4e95ce5999936))
+* **core:** reduce bundle allocations and avoid redundant initial snapshots ([c1fd1b9](https://github.com/Wadiou/intlstack/commit/c1fd1b9ac2e72268c78ea88d7dcb7ba96f2b6ca6))
+* **core:** reuse native formatters and update bundle size budgets ([caada05](https://github.com/Wadiou/intlstack/commit/caada05bc74e0b4485351e9abd97b174ea4959d2))
+* **core:** reuse native formatters for frozen skeleton options ([bdf3176](https://github.com/Wadiou/intlstack/commit/bdf317657dbeb4512052980433e70d01d2b21438))
+* **core:** share weak memoization and update measured size budgets ([f1a3595](https://github.com/Wadiou/intlstack/commit/f1a35951248e66c0ac3cf9fc52a33faddcf31cd5))
+* **core:** skip literal prefixes when inferring message inputs ([5f825f5](https://github.com/Wadiou/intlstack/commit/5f825f52c39ce484b3072262c73372effaa00fd3))
+
 ## [0.2.5](https://github.com/Wadiou/intlstack/compare/v0.2.4...v0.2.5) (2026-12-27)
 
 ### Features
