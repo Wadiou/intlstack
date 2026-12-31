@@ -4,8 +4,7 @@ import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
-import type { Persist } from "../locale/locale.types.ts";
-import { saveClientLocale } from "../locale/save-locale.ts";
+import { createClientPersistence } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
@@ -86,15 +85,7 @@ export function defineRouting<Locale extends string>(
 
 	// A newer navigation supersedes a lookup even if it needs no write.
 	let navigation = 0;
-	let written = Promise.resolve(true);
-	const save = (persist: readonly Persist[], locale: Locale) => {
-		const result = written.then(() =>
-			saveClientLocale(config, persist, locale),
-		);
-		// Report a failed write to its caller without blocking later navigations.
-		written = result.catch(() => false);
-		return result;
-	};
+	const { read, save } = createClientPersistence(config);
 
 	return {
 		delocalizeUrl: (url) => {
@@ -169,12 +160,13 @@ export function defineRouting<Locale extends string>(
 				const current = navigation;
 				const url = urls.delocalize(opened);
 				const forPath = settingsFor(url.path);
-				// Read after any outstanding switch so an old preference cannot look current.
-				await written;
 				return resolveUrl(url, {
 					urls,
 					findLocale: (locale) =>
-						findLocale(forPath, { url: locale, ...clientSources(forPath) }),
+						findLocale(forPath, {
+							url: locale,
+							...clientSources(forPath, read),
+						}),
 					saveLocale: (locale) =>
 						current === navigation && save(forPath.persist, locale),
 				});

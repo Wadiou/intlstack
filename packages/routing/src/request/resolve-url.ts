@@ -41,10 +41,11 @@ export type ResolvedUrl<Locale extends string = string> =
  * **Example** (Someone with French saved, in a browser)
  *
  * ```ts
+ * const { read, save } = createClientPersistence(config);
  * const tools: ResolveTools<"en" | "fr"> = {
  * 	urls,
- * 	findLocale: (url) => findLocale(settings, { url, ...clientSources(places) }),
- * 	saveLocale: (locale) => saveClientLocale(config, [cookie()], locale),
+ * 	findLocale: (url) => findLocale(settings, { url, ...clientSources(places, read) }),
+ * 	saveLocale: (locale) => save(places.persist, locale),
  * };
  * ```
  *

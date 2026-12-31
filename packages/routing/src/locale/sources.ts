@@ -2,6 +2,7 @@ import type {
 	Awaitable,
 	Infer,
 	Persist,
+	PersistClient,
 	RoutingRequest,
 } from "./locale.types.ts";
 
@@ -82,12 +83,17 @@ export function serverSources(
  * @param places - The places of the app
  * @param places.persist - Where a choice is saved
  * @param places.infer - How one is guessed
+ * @param read - Wait for outstanding writes when resolving a navigation
  * @returns What to ask, in order
  */
-export function clientSources({ persist, infer }: Places): Sources {
+export function clientSources(
+	{ persist, infer }: Places,
+	read: (client: PersistClient) => Awaitable<string | undefined> = (client) =>
+		client.read(),
+): Sources {
 	return {
 		persist: persist.flatMap(({ client }) =>
-			client === false ? [] : [() => client.read()],
+			client === false ? [] : [() => read(client)],
 		),
 		infer: infer.flatMap(({ client }) =>
 			client === false ? [] : [() => client.read()],

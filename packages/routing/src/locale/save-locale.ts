@@ -1,7 +1,7 @@
 import type { Config } from "intlstack";
 import { attempt } from "intlstack/utils";
 
-import type { Persist, RoutingRequest } from "./locale.types.ts";
+import type { Persist, PersistClient, RoutingRequest } from "./locale.types.ts";
 
 /**
  * Saves a language in every place that is on the server.
@@ -51,39 +51,40 @@ export async function saveServerLocale<Locale extends string>(
 }
 
 /**
- * Saves a language in every place that is in the browser.
- *
- * **Example** (In the storage of the browser)
- *
- * ```ts
- * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
- *
- * await saveClientLocale(config, [localStorage()], "fr"); // => true
- * window.localStorage.getItem("LOCALE"); // => "fr"
- * ```
- *
- * @internal
- * @param config - Config of the app
- * @param persist - The places
- * @param locale - The language to save
- * @returns Whether every place saved it
+ * Keep writes ordered for each browser provider shared by this router's paths.
+ * @param config - Reports provider failures
+ * @returns Reads and writes that wait only for the same provider
  */
-export async function saveClientLocale<Locale extends string>(
+export function createClientPersistence<Locale extends string>(
 	config: Config<Locale>,
-	persist: readonly Persist[],
-	locale: Locale,
-): Promise<boolean> {
-	let isSaved = true;
-	for (const { client } of persist) {
-		// Only on the server, such as a cookie that the page cannot read.
-		if (client === false) continue;
-		// When the place fails, `onError` is told, and the next places are still tried.
-		const isWritten = await attempt(config, "PERSIST_FAILED", async () => {
-			await client.write(locale);
-			return true;
-		});
-		if (!isWritten) isSaved = false;
-	}
+) {
+	const writes = new WeakMap<PersistClient, Promise<unknown>>();
 
-	return isSaved;
+	const read = async (client: PersistClient) => {
+		await writes.get(client);
+		return client.read();
+	};
+
+	const save = async (persist: readonly Persist[], locale: Locale) => {
+		const results = await Promise.all(
+			persist.map(({ client }) => {
+				if (!client) return true;
+				const previous = writes.get(client);
+				const result = attempt(config, "PERSIST_FAILED", async () => {
+					await previous;
+					await client.write(locale);
+					return true;
+				});
+				// A throwing error hook rejects this caller without blocking future writes.
+				writes.set(
+					client,
+					result.catch(() => false),
+				);
+				return result;
+			}),
+		);
+		return results.every(Boolean);
+	};
+
+	return { read, save };
 }
