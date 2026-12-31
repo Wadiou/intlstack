@@ -1,5 +1,10 @@
 import type { Behaviour, Config } from "../../config/config.types.ts";
-import type { MessageGroup, Messages } from "../catalogs/catalogs.types.ts";
+import type { MessageGroup } from "../catalogs/messages.types.ts";
+import type {
+	LoadedMessages,
+	DefaultMessages,
+	OnlyLocales,
+} from "../catalogs/sources.types.ts";
 import type {
 	RenderTag,
 	RichValues,
@@ -79,64 +84,6 @@ export type MessageWriter = {
 };
 
 /**
- * The messages an app has loaded, by locale. Not every locale has to be there.
- *
- * **Example** (French is not there yet)
- *
- * ```ts
- * const messages: LoadedMessages<"en" | "fr"> = { en: { title: "Shop" } };
- * ```
- *
- * @template Locale - Locales of the app
- */
-export type LoadedMessages<Locale extends string> = Readonly<
-	Partial<Record<Locale, Messages>>
->;
-
-/**
- * The messages of the default locale, which type the keys.
- *
- * **Details**
- *
- * It is `never` when they are not among the loaded ones. `MessageKey` then allows any string.
- *
- * **Example** (English is the default)
- *
- * ```ts
- * type Loaded = { en: { title: string }; fr: { title: string } };
- *
- * type Source = DefaultMessages<"en", Loaded>;
- * // => { title: string }
- *
- * type NotLoaded = DefaultMessages<"en", { fr: { title: string } }>;
- * // => never
- * ```
- *
- * @template Default - Default locale of the app
- * @template Loaded - Messages by locale
- */
-export type DefaultMessages<
-	Default extends string,
-	Loaded,
-> = Default extends keyof Loaded ? Loaded[Default] : never;
-
-/**
- * Makes messages of a locale that is not in the config a type error.
- *
- * Joined to the loaded messages, it says that any other locale must be `never`, which no messages are.
- *
- * **Example** (`de` is not in the config)
- *
- * ```ts
- * type Refused = UnknownLocales<"en" | "fr", { en: Messages; de: Messages }>;
- * // => { readonly de: never }
- * ```
- */
-type UnknownLocales<Locale extends string, Loaded> = Readonly<
-	Record<Exclude<keyof Loaded, Locale>, never>
->;
-
-/**
  * What `createTranslator` needs.
  *
  * **Details**
@@ -176,7 +123,7 @@ export type TranslatorOptions<
 	/** Time zone of the reader, such as `Asia/Tokyo`. The one of the config when it is unknown or wrong. */
 	readonly timeZone?: string | undefined;
 	/** The messages of that locale, and of those it falls back to. */
-	readonly messages: Loaded & UnknownLocales<Locale, Loaded>;
+	readonly messages: Loaded & OnlyLocales<Locale, Loaded>;
 	/** A group to look in, such as `cart`, so its keys can be written without it. */
 	readonly namespace?: Group;
 };

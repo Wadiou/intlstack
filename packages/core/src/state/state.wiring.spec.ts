@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Behaviour } from "../config/config.types.ts";
 import { defineConfig } from "../config/define-config.ts";
 import { catalogStore } from "../messages/catalogs/catalog-store.ts";
-import type { Messages } from "../messages/catalogs/catalogs.types.ts";
 import { createCatalog } from "../messages/catalogs/create-catalog.ts";
+import type { Messages } from "../messages/catalogs/messages.types.ts";
 import { createI18n } from "./state.wiring.ts";
 
 const en = { hello: "Hello", onlyEnglish: "English" };

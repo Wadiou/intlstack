@@ -1,56 +1,48 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
-import type { LoadedMessages } from "../translator/translator.types.ts";
 import { type StoredCatalog, storeOf } from "./catalog-store.ts";
-import type { Messages } from "./catalogs.types.ts";
+import type { Catalog } from "./catalog.types.ts";
 import type { MessageStore } from "./message-store.ts";
+import type { Messages } from "./messages.types.ts";
+import type { LoadedMessages, MessagesFrom } from "./sources.types.ts";
 
-/** Each child contributes its own locale trees under the name chosen by the parent. */
-type Bundle<Locale extends string> = StoredCatalog<Locale> & {
-	readonly forLocale: (
-		locale: Locale,
-	) =>
-		| { readonly messages: LoadedMessages<Locale> }
-		| Promise<{ readonly messages: LoadedMessages<Locale> }>;
-};
-
-/** Catalogs by namespace. */
+/** Only catalogs can contribute a namespace. Their stored sources determine the keys. */
 export type Bundles<Locale extends string> = Readonly<
-	Record<string, Bundle<Locale>>
+	Record<string, StoredCatalog<Locale>>
 >;
 
-/** Read the original message literals from either kind of catalog. */
-type ContentOf<Part extends Bundle<never>> = Awaited<
-	ReturnType<Part["forLocale"]>
->["messages"];
+/** Read source declarations independently of the fixed reader's hydration payload. */
+type SourcesOf<Part> =
+	Part extends Catalog<
+		infer _Locale,
+		infer _Default,
+		infer Sources,
+		infer _Formats
+	>
+		? Sources
+		: never;
 
 /** Only include languages actually supplied by at least one child. */
 type ProvidedLocales<Parts extends Bundles<never>> = {
-	[Name in keyof Parts]: keyof ContentOf<Parts[Name]>;
+	[Name in keyof Parts]: keyof SourcesOf<Parts[Name]>;
 }[keyof Parts];
 
 /** A provided group is present in the tree even when its locale is optional in a snapshot. */
 type GroupAt<Content, Locale extends string> = Locale extends keyof Content
-	? NonNullable<Content[Locale]>
+	? MessagesFrom<NonNullable<Content[Locale]>>
 	: never;
 
 /** Omit absent groups so the parent can fall back independently for each key. */
 export type BundleTree<Parts extends Bundles<never>, Locale extends string> = {
 	readonly [
-		Name in keyof Parts as Locale extends keyof ContentOf<Parts[Name]>
+		Name in keyof Parts as Locale extends keyof SourcesOf<Parts[Name]>
 			? Name
 			: never
-	]: GroupAt<ContentOf<Parts[Name]>, Locale>;
+	]: GroupAt<SourcesOf<Parts[Name]>, Locale>;
 };
-
-/** Lazy catalogs keep their promise return type even after all downloads finish. */
-type LazyResults<Parts extends Bundles<never>> = Extract<
-	ReturnType<Parts[keyof Parts]["forLocale"]>,
-	Promise<unknown>
->;
 
 /** The module wrapper preserves a namespace literally named `default` during source inference. */
 type BundleSource<Parts extends Bundles<never>, Tree> =
-	LazyResults<Parts> extends never
+	SourcesOf<Parts[keyof Parts]> extends LoadedMessages<string>
 		? Tree
 		: () => Promise<{ readonly default: Tree }>;
 

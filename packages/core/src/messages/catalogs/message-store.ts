@@ -1,7 +1,10 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
-import type { LoadedMessages } from "../translator/translator.types.ts";
-import type { Messages } from "./catalogs.types.ts";
-import type { MessageSource, MessageSources } from "./sources.types.ts";
+import type { Messages } from "./messages.types.ts";
+import type {
+	LoadedMessages,
+	MessageSource,
+	MessageSources,
+} from "./sources.types.ts";
 
 /**
  * Keeps the messages of each locale, and downloads those that are missing.

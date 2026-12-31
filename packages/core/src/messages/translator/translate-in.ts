@@ -2,7 +2,7 @@ import type {
 	MessageGroup,
 	MessageKey,
 	MessagesIn,
-} from "../catalogs/catalogs.types.ts";
+} from "../catalogs/messages.types.ts";
 import type { Values } from "../formatting/formatting.types.ts";
 import type { Translate } from "./translator.types.ts";
 

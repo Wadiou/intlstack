@@ -1,5 +1,46 @@
-import type { DefaultMessages } from "../translator/translator.types.ts";
-import type { Messages } from "./catalogs.types.ts";
+import type { Messages } from "./messages.types.ts";
+
+/**
+ * The messages an app has loaded, by locale. Not every locale has to be there.
+ *
+ * **Example** (French is not there yet)
+ *
+ * ```ts
+ * const messages: LoadedMessages<"en" | "fr"> = { en: { title: "Shop" } };
+ * ```
+ *
+ * @template Locale - Locales of the app
+ */
+export type LoadedMessages<Locale extends string> = Readonly<
+	Partial<Record<Locale, Messages>>
+>;
+
+/**
+ * The messages of the default locale, which type the keys.
+ *
+ * **Details**
+ *
+ * It is `never` when they are not among the loaded ones. `MessageKey` then allows any string.
+ *
+ * **Example** (English is the default)
+ *
+ * ```ts
+ * type Loaded = { en: { title: string }; fr: { title: string } };
+ *
+ * type Source = DefaultMessages<"en", Loaded>;
+ * // => { title: string }
+ *
+ * type NotLoaded = DefaultMessages<"en", { fr: { title: string } }>;
+ * // => never
+ * ```
+ *
+ * @template Default - Default locale of the app
+ * @template Loaded - Messages by locale
+ */
+export type DefaultMessages<
+	Default extends string,
+	Loaded,
+> = Default extends keyof Loaded ? Loaded[Default] : never;
 
 /**
  * The messages of a locale, or a function that downloads them.

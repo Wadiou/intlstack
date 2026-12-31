@@ -1,13 +1,13 @@
 import type { Config } from "../config/config.types.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import type { Bundles, BundleTree } from "../messages/catalogs/bundles.ts";
+import type { Catalog } from "../messages/catalogs/catalog.types.ts";
 import type {
 	MessageGroup,
 	MessageKey,
 	Messages,
 	MessagesIn,
-} from "../messages/catalogs/catalogs.types.ts";
-import type { Catalog } from "../messages/catalogs/create-catalog.ts";
+} from "../messages/catalogs/messages.types.ts";
 import type {
 	MessageSources,
 	OnlyLocales,

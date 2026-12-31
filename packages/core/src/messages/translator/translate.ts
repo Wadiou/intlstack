@@ -2,12 +2,9 @@ import type { Behaviour } from "../../config/config.types.ts";
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import { safe } from "../../utils/safe.ts";
 import { findMessage } from "../catalogs/find-message.ts";
+import type { LoadedMessages } from "../catalogs/sources.types.ts";
 import type { RichValues, Values } from "../formatting/formatting.types.ts";
-import type {
-	LoadedMessages,
-	MessageWriter,
-	Translate,
-} from "./translator.types.ts";
+import type { MessageWriter, Translate } from "./translator.types.ts";
 
 /** What the translate function works with. */
 type TranslateParts<Locale extends string> = Pick<

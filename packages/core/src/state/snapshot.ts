@@ -1,15 +1,15 @@
 import type { Behaviour, Config } from "../config/config.types.ts";
 import type { LocaleChain } from "../locales/fallback-chain.ts";
 import type { Bundles } from "../messages/catalogs/bundles.ts";
-import type {
-	Messages,
-	MessageKey,
-} from "../messages/catalogs/catalogs.types.ts";
 import { findMessage, ownEntry } from "../messages/catalogs/find-message.ts";
 import {
 	type MessageStore,
 	snapshot,
 } from "../messages/catalogs/message-store.ts";
+import type {
+	Messages,
+	MessageKey,
+} from "../messages/catalogs/messages.types.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
 import type { Snapshot } from "./state.types.ts";
 

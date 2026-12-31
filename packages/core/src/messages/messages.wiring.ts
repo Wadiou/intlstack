@@ -8,15 +8,17 @@ import type {
 	MessageGroup,
 	MessageKey,
 	MessagesIn,
-} from "./catalogs/catalogs.types.ts";
+} from "./catalogs/messages.types.ts";
+import type {
+	DefaultMessages,
+	LoadedMessages,
+} from "./catalogs/sources.types.ts";
 import { formatMessage } from "./formatting/format-message.ts";
 import { formatRich } from "./formatting/format-rich.ts";
 import type { MessageFormats } from "./formatting/formatting.types.ts";
 import { parseMessage } from "./parsing/parse-message.ts";
 import { createTranslate } from "./translator/translate.ts";
 import type {
-	DefaultMessages,
-	LoadedMessages,
 	MessageWriter,
 	Translate,
 	TranslatorOptions,

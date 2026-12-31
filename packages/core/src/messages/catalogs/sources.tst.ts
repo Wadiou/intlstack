@@ -1,6 +1,6 @@
 import { describe, expect, it } from "tstyche";
 
-import type { DefaultMessages } from "./translator.types.ts";
+import type { DefaultMessages } from "./sources.types.ts";
 
 type En = { title: string };
 type Fr = { title: string; extra: string };
