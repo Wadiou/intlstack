@@ -34,9 +34,7 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const { revalidate } = useRevalidator();
 
 	// A later switch, a new page or unmount supersedes a pending navigation.
-	const latest = useRef<{ key: string; saving: Promise<string> } | undefined>(
-		undefined,
-	);
+	const latest = useRef<{ key: string } | undefined>(undefined);
 	useEffect(
 		() => () => {
 			if (latest.current?.key === location.key) latest.current = undefined;
@@ -46,10 +44,10 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const setLocale = useCallback(
 		async (locale: RegisteredLocale) => {
 			// React Router removes the basename in useLocation and restores it on navigation.
-			const saving = routing.client.changeLocale(location, locale);
-			latest.current = { key: location.key, saving };
-			const url = await saving;
-			if (latest.current?.saving !== saving) return;
+			const request = { key: location.key };
+			latest.current = request;
+			const url = await routing.client.changeLocale(location, locale);
+			if (latest.current !== request) return;
 			if (!url.startsWith("/")) {
 				window.location.replace(url);
 				return;

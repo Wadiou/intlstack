@@ -44,22 +44,22 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const pathname = usePathname();
 
 	// A later switch, a new page or unmount supersedes a pending navigation.
-	const latest = useRef<Promise<string> | undefined>(undefined);
+	const latest = useRef<{ pathname: string } | undefined>(undefined);
 	useEffect(
 		() => () => {
-			latest.current = undefined;
+			if (latest.current?.pathname === pathname) latest.current = undefined;
 		},
-		[],
+		[pathname],
 	);
 	const setLocale = useCallback(
 		async (locale: RegisteredLocale) => {
 			// Next supplies the app path without its basePath. Compare browser paths separately.
-			const current = window.location.pathname;
-			const saving = routing.client.changeLocale(pathname, locale);
-			latest.current = saving;
-			const target = await saving;
-			if (latest.current !== saving) return;
-			if (window.location.pathname !== current) return;
+			const { location } = window;
+			const current = location.pathname;
+			const request = { pathname };
+			latest.current = request;
+			const target = await routing.client.changeLocale(pathname, locale);
+			if (latest.current !== request || location.pathname !== current) return;
 
 			// An unprefixed route needs fresh server data even when its URL stays the same.
 			if (target === pathname) {
@@ -68,10 +68,9 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 			}
 
 			// Search and hash can change while persistence is pending.
-			const { search, hash } = window.location;
-			const href = target + search + hash;
+			const href = target + location.search + location.hash;
 			if (target.startsWith("/")) router.replace(href, { scroll: false });
-			else window.location.replace(href);
+			else location.replace(href);
 		},
 		[pathname, router, routing],
 	);

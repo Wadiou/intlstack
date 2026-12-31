@@ -67,6 +67,15 @@ function open(
 
 const href = (name: string) => screen.getByText(name).getAttribute("href");
 
+function SwitchToFrench() {
+	const { setLocale } = useLocale();
+	return (
+		<button type="button" onClick={() => setLocale("fr")}>
+			French
+		</button>
+	);
+}
+
 function Cart() {
 	const t = useTranslations("common");
 	const cart = useTranslations("cart");
@@ -153,6 +162,35 @@ describe("setLocale in Next", () => {
 		await act(async () => slow.resolve(undefined));
 		expect(write).toHaveBeenCalledTimes(2);
 		expect(next.router.replace).toHaveBeenCalledOnce();
+	});
+
+	it("discards a pending switch after leaving and returning to the same pathname", async () => {
+		const slow = Promise.withResolvers<undefined>();
+		const routing = defineRouting({
+			config,
+			persist: [
+				{
+					server: false,
+					client: { read: () => {}, write: () => slow.promise },
+				},
+			],
+		});
+		const page = (pathname: string) => {
+			next.pathname = pathname;
+			window.history.replaceState(null, "", pathname);
+			return (
+				<I18nProvider i18n={createAppI18n("en")} routing={routing}>
+					<SwitchToFrench />
+				</I18nProvider>
+			);
+		};
+
+		const { rerender } = render(page("/about"));
+		screen.getByRole("button").click();
+		rerender(page("/cart"));
+		rerender(page("/about"));
+		await act(async () => slow.resolve(undefined));
+		expect(next.router.replace).not.toHaveBeenCalled();
 	});
 
 	it("saves the locale, and opens the same page in it", async () => {

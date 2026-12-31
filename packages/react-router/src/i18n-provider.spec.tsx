@@ -69,39 +69,44 @@ describe(I18nProvider, () => {
 		document.cookie = "LOCALE=; Path=/; Max-Age=0";
 	});
 
-	it("does not reopen the previous page when persistence finishes after navigation", async () => {
-		const slow = Promise.withResolvers<undefined>();
-		const rules = defineRouting({
-			config,
-			persist: [
+	it.each(["/fr/cart", "/fr/about"])(
+		"discards the pending switch after navigating away and ending at %s",
+		async (destination) => {
+			const slow = Promise.withResolvers<undefined>();
+			const rules = defineRouting({
+				config,
+				persist: [
+					{
+						server: false,
+						client: { read: () => {}, write: () => slow.promise },
+					},
+				],
+			});
+			const { locale, messages } = await catalog.forLocale("fr");
+			const router = createMemoryRouter(
+				[
+					{
+						id: "root",
+						path: "*",
+						element: <Root rules={rules} />,
+						loader: () => ({ locale, messages }),
+					},
+				],
 				{
-					server: false,
-					client: { read: () => {}, write: () => slow.promise },
+					initialEntries: ["/fr/about"],
+					hydrationData: { loaderData: { root: { locale, messages } } },
 				},
-			],
-		});
-		const { locale, messages } = await catalog.forLocale("fr");
-		const router = createMemoryRouter(
-			[
-				{
-					id: "root",
-					path: "*",
-					element: <Root rules={rules} />,
-					loader: () => ({ locale, messages }),
-				},
-			],
-			{
-				initialEntries: ["/fr/about"],
-				hydrationData: { loaderData: { root: { locale, messages } } },
-			},
-		);
-		render(<RouterProvider router={router} />);
-		fireEvent.click(screen.getByRole("button"));
-		await act(async () => router.navigate("/fr/cart"));
-		await act(async () => slow.resolve(undefined));
-		expect(router.state.location.pathname).toBe("/fr/cart");
-		router.dispose();
-	});
+			);
+			render(<RouterProvider router={router} />);
+			fireEvent.click(screen.getByRole("button"));
+			await act(async () => router.navigate("/fr/cart"));
+			if (destination === "/fr/about")
+				await act(async () => router.navigate(-1));
+			await act(async () => slow.resolve(undefined));
+			expect(router.state.location.pathname).toBe(destination);
+			router.dispose();
+		},
+	);
 
 	it("hydrates a lazy French page from the server loader without running a client loader", async () => {
 		const route = { id: "root", path: "*", Component: Root };

@@ -19,25 +19,20 @@ import { type ComponentProps, createElement, type ReactElement } from "react";
  * @throws `NO_PROVIDER` outside an `I18nProvider`
  */
 export function Link(props: ComponentProps<typeof NextLink>): ReactElement {
-	const { href } = props;
 	const localize = useLocalizeUrl();
+	let { href } = props;
 
 	// URL fields are getters on the prototype, so spreading a URL loses its origin.
-	if (href instanceof URL)
-		return createElement(NextLink, { ...props, href: href.href });
-	if (typeof href === "string")
-		return createElement(NextLink, { ...props, href: localize(href) });
-	if (
-		href.protocol ||
-		href.host ||
-		href.hostname ||
-		href.slashes ||
-		!href.pathname
+	if (href instanceof URL) href = href.toString();
+	else if (typeof href === "string") href = localize(href);
+	else if (
+		href.pathname &&
+		!href.protocol &&
+		!href.host &&
+		!href.hostname &&
+		!href.slashes
 	)
-		return createElement(NextLink, props);
+		href = { ...href, pathname: localize(href.pathname) };
 
-	return createElement(NextLink, {
-		...props,
-		href: { ...href, pathname: localize(href.pathname) },
-	});
+	return createElement(NextLink, { ...props, href });
 }
