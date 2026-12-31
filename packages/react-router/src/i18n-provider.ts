@@ -14,7 +14,7 @@ export type I18nProviderProps = ReactI18nProviderProps & {
 
 /**
  * Renders the locale and messages from the root loader on both server and client.
- * A locale change navigates to the same page in the new language.
+ * A locale change waits for the navigation or revalidation promise returned by the data router.
  *
  * **Example** (Inside the root route)
  *
@@ -33,22 +33,22 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const navigate = useNavigate();
 	const { revalidate } = useRevalidator();
 
-	const prepare = useCallback(
+	const prepareNavigation = useCallback(
 		async (locale: RegisteredLocale) => {
 			// React Router removes the basename in useLocation and restores it on navigation.
-			const url = await routing.client.changeLocale(location, locale);
+			const target = await routing.client.changeLocale(location, locale);
 			return () => {
-				if (!url.startsWith("/")) {
-					window.location.replace(url);
+				if (!target.startsWith("/")) {
+					window.location.replace(target);
 					return;
 				}
 
 				// With no prefix the URL stays the same. Read the saved locale again.
-				if (url === location.pathname + location.search + location.hash) {
+				if (target === location.pathname + location.search + location.hash) {
 					return revalidate();
 				}
 
-				return navigate(url, {
+				return navigate(target, {
 					replace: true,
 					preventScrollReset: true,
 					state: location.state,
@@ -58,5 +58,5 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 		[location, navigate, revalidate, routing],
 	);
 
-	return usePageProvider(props, prepare, location.key);
+	return usePageProvider(props, prepareNavigation, location.key);
 }

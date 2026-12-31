@@ -19,7 +19,7 @@ import {
  *
  * @returns A function that preserves both forms of React Router's `to` prop
  */
-function useLocalize(): (to: To) => To {
+function useLocalizeTo(): (to: To) => To {
 	const localize = useLocalizeUrl();
 	return useCallback(
 		(to: To) => {
@@ -37,7 +37,7 @@ function useLocalize(): (to: To) => To {
  * @returns A localized link
  */
 export function Link(props: ComponentProps<typeof RouterLink>): ReactElement {
-	const localize = useLocalize();
+	const localize = useLocalizeTo();
 	return createElement(RouterLink, { ...props, to: localize(props.to) });
 }
 
@@ -50,13 +50,14 @@ export function Link(props: ComponentProps<typeof RouterLink>): ReactElement {
 export function NavLink(
 	props: ComponentProps<typeof RouterNavLink>,
 ): ReactElement {
-	const localize = useLocalize();
-	const path = typeof props.to === "string" ? props.to : props.to.pathname;
-	// React Router treats "/" as an exact match. Keep that behavior when it becomes "/fr".
+	const localize = useLocalizeTo();
+	const to = localize(props.to);
+	const path = typeof to === "string" ? to.split(/[?#]/u, 1)[0] : to.pathname;
+	// Compare destinations so an already prefixed home link keeps exact matching too.
 	return createElement(RouterNavLink, {
 		...props,
-		to: localize(props.to),
-		end: props.end ?? /^\/(?:[?#]|$)/u.test(path ?? ""),
+		to,
+		end: props.end ?? path === localize("/"),
 	});
 }
 
@@ -67,7 +68,7 @@ export function NavLink(
  */
 export function useNavigate(): NavigateFunction {
 	const navigate = useRouterNavigate();
-	const localize = useLocalize();
+	const localize = useLocalizeTo();
 	return useCallback(
 		(to: To | number, options?: NavigateOptions) =>
 			typeof to === "number" ? navigate(to) : navigate(localize(to), options),

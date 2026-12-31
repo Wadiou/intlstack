@@ -106,6 +106,26 @@ describe("localized navigation", () => {
 		router.dispose();
 	});
 
+	it("matches an already localized home link exactly unless end is explicitly false", () => {
+		const router = openPage(
+			<>
+				<NavLink to="/fr?src=cart">Home</NavLink>
+				<NavLink to={{ pathname: "/en", hash: "#top" }}>Other prefix</NavLink>
+				<NavLink to="/fr" end={false}>
+					All pages
+				</NavLink>
+			</>,
+		);
+		expect(screen.getByText("Home").hasAttribute("aria-current")).toBeFalsy();
+		expect(
+			screen.getByText("Other prefix").hasAttribute("aria-current"),
+		).toBeFalsy();
+		expect(screen.getByText("All pages").getAttribute("aria-current")).toBe(
+			"page",
+		);
+		router.dispose();
+	});
+
 	it("updates the active link after client navigation", async () => {
 		const router = openPage(
 			<>
