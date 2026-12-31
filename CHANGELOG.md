@@ -1,3 +1,12 @@
+## [0.2.7](https://github.com/Wadiou/intlstack/compare/v0.2.6...v0.2.7) (2026-12-31)
+
+### Bug Fixes
+
+* **core:** protect bundle namespaces across locales and lazy refreshes ([ca43a9f](https://github.com/Wadiou/intlstack/commit/ca43a9fefddd9026b548859ffb00e7d436eca46f))
+* **core:** share compatible catalogs across package copies ([d27bd3a](https://github.com/Wadiou/intlstack/commit/d27bd3a9eea28f4f86ea675794e96523833c88b0))
+* **routing:** honor the latest navigation when saving locale preferences ([921bf12](https://github.com/Wadiou/intlstack/commit/921bf12bc2aa32a8d05f3e90f4b23443eafb0b61))
+* **routing:** isolate browser preference writes by provider ([9279508](https://github.com/Wadiou/intlstack/commit/9279508c4d1af3cb37084049f48c82af44092fa4))
+
 ## [0.2.6](https://github.com/Wadiou/intlstack/compare/v0.2.5...v0.2.6) (2026-12-31)
 
 ### Features
