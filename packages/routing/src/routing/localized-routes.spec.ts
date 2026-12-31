@@ -118,3 +118,25 @@ describe("dedicated domains", () => {
 		).toThrow("INVALID_VALUE");
 	});
 });
+
+describe("canonical route matching", () => {
+	it("reads the same translated path from an absolute URL string and a URL object", () => {
+		const routing = defineRouting({ config, pathnames });
+		const url = "https://shop.test/fr/produits/../nouveautés?q=1#top";
+		expect(routing.delocalizeUrl(url)).toStrictEqual(
+			routing.delocalizeUrl(new URL(url)),
+		);
+		expect(routing.delocalizeUrl(url).path).toBe("/products/new?q=1#top");
+	});
+
+	it("lets an explicitly unchanged child override a translated parent", () => {
+		const routing = defineRouting({
+			config,
+			pathnames: { ...pathnames, "/products/help": { fr: "/products/help" } },
+		});
+		expect(routing.localizeUrl("/products/help/42", "fr")).toBe(
+			"/fr/products/help/42",
+		);
+		expect(routing.localizeUrl("/products/42", "fr")).toBe("/fr/produits/42");
+	});
+});

@@ -3,8 +3,19 @@ import { coversPath, type Paths } from "./paths.ts";
 import { createPrefixes } from "./prefixes.ts";
 import { splitPath } from "./split-path.ts";
 
-/** The start of a full URL, up to the path: `https://shop.test` in `https://shop.test/fr/about`. */
-const origin = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/iu;
+/** Parse absolute strings once so domain and path matching see the same URL as the browser.
+ * @param input - Page URL or application path
+ * @returns URL parts for absolute URLs and the original text for relative paths
+ */
+function parseUrl(input: string | UrlParts): string | UrlParts {
+	if (typeof input !== "string" || input.startsWith("/")) return input;
+	try {
+		return new URL(input);
+	} catch {
+		// A relative path carries no host.
+		return input;
+	}
+}
 
 /** What decides how the URLs of an app look. */
 type UrlSettings<Locale extends string> = {
@@ -14,7 +25,7 @@ type UrlSettings<Locale extends string> = {
 	/** Prefixes that are not the name of the locale. */
 	readonly prefixes?: Readonly<Partial<Record<Locale, string>>> | undefined;
 	readonly domain?:
-		| ((url: string | UrlParts) => { locale: Locale; base: string } | undefined)
+		| ((host: string) => { locale: Locale; base: string } | undefined)
 		| undefined;
 	readonly inferPathLocale?: boolean;
 	readonly pathnames?: Pathnames<Locale> | undefined;
@@ -145,15 +156,15 @@ export function createLocalizedUrls<Locale extends string>(
 	};
 
 	return {
-		delocalize: (url, basePath) => {
-			// `window.location` becomes "/fr/about?page=2", and so does "https://shop.test/fr/about?page=2".
+		delocalize: (input, basePath) => {
+			const url = parseUrl(input);
 			const whole =
-				typeof url === "string"
-					? url.replace(origin, "")
-					: url.pathname + url.search + url.hash;
-			// "/fr/about?page=2" becomes "/fr/about" and "?page=2".
+				typeof url === "string" ? url : url.pathname + url.search + url.hash;
 			const { pathname: full, rest } = splitPath(whole);
-			const domain = settings.domain?.(url);
+			const domain =
+				typeof url === "string" || !url.host
+					? undefined
+					: settings.domain?.(url.host);
 			// Frameworks can already have removed the deployment path.
 			let domainBase = domain?.base || basePath;
 			if (

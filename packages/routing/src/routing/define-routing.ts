@@ -7,6 +7,7 @@ import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
+import { createAlternateLinks } from "../urls/alternate-links.ts";
 import { createDomains } from "../urls/domains.ts";
 import { createLocalizedUrls } from "../urls/localized-urls.ts";
 import { coversPath } from "../urls/paths.ts";
@@ -93,42 +94,7 @@ export function defineRouting<Locale extends string>(
 		},
 		localizeUrl: (path, locale) =>
 			appPath.test(path) ? urls.localize(path, locale) : path,
-		alternateLinks: (url, { basePath = "", xDefault } = {}) => {
-			const page = new URL(url);
-			if (!["http:", "https:"].includes(page.protocol))
-				throw new IntlstackError("INVALID_VALUE", { detail: page.protocol });
-			// Match the deployment path before reading a locale prefix or translated slug.
-			const base = basePath.replace(/\/$/u, "");
-			const { path, canHaveLocale, domainBase } = urls.delocalize(page, base);
-			if (!canHaveLocale || (base && !domainBase)) return [];
-			// The search identifies the page. A fragment only points inside it.
-			const destination = (locale: Locale, includePrefix?: boolean) => {
-				const target = urls.localize(path, locale, includePrefix) + page.search;
-				return domains
-					? domains.switchTo(target, locale, base)
-					: page.origin + base + target;
-			};
-
-			const links = config.locales.map((locale) => ({
-				rel: "alternate" as const,
-				hrefLang: locale,
-				href: destination(locale),
-			}));
-			// A cookie alone cannot identify a translation to a crawler.
-			if (new Set(links.map((link) => link.href)).size !== links.length)
-				return [];
-			return [
-				...links,
-				{
-					rel: "alternate",
-					hrefLang: "x-default",
-					href: destination(
-						config.defaultLocale,
-						xDefault === "defaultLocale" ? undefined : false,
-					),
-				},
-			];
-		},
+		alternateLinks: createAlternateLinks(config, urls, domains),
 		server: {
 			findLocale: (request) => {
 				const { locale, path } = urls.delocalize(request.url);
