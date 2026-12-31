@@ -13,7 +13,7 @@ import {
 	useState,
 } from "react";
 
-import { LocaleContext, useI18n } from "./i18n-context.ts";
+import { ToolsContext, useI18n } from "./i18n-context.ts";
 import { type I18nProviderProps, useProvider } from "./i18n-provider.ts";
 
 /**
@@ -38,25 +38,27 @@ type PageProps = I18nProviderProps & {
  *
  * @internal
  * @param props - The current page and router callbacks
- * @param prepare - Save the choice and return the navigation to run if still current
+ * @param prepareNavigation - Save the choice and return the navigation to run if still current
  * @param pageKey - The pathname or history entry that owns the switch
  * @returns The page with localized navigation
  */
 export function usePageProvider(
 	props: PageProps,
-	prepare: (
+	prepareNavigation: (
 		locale: RegisteredLocale,
 	) => Promise<void> | Promise<() => void | Promise<void>>,
 	pageKey?: string,
 ): ReactElement {
-	const latest = useRef<{ pageKey: string | undefined } | undefined>(undefined);
+	const latestRequest = useRef<{ pageKey: string | undefined } | undefined>(
+		undefined,
+	);
 	const [pending, setPending] = useState<RegisteredLocale>();
 
 	// A save can finish after navigation, even after returning to the original URL.
 	useEffect(
 		() => () => {
-			if (latest.current && latest.current.pageKey === pageKey) {
-				latest.current = undefined;
+			if (latestRequest.current?.pageKey === pageKey) {
+				latestRequest.current = undefined;
 				setPending(undefined);
 			}
 		},
@@ -66,31 +68,35 @@ export function usePageProvider(
 	const setLocale = useCallback(
 		(locale: RegisteredLocale) => {
 			const request = { pageKey };
-			latest.current = request;
+			latestRequest.current = request;
 			setPending(locale);
 			const finish = () => {
-				if (latest.current !== request) return;
-				latest.current = undefined;
+				if (latestRequest.current !== request) return;
+				latestRequest.current = undefined;
 				setPending(undefined);
 			};
 
 			const run = async () => {
-				const navigate = await prepare(locale);
-				if (!navigate || latest.current !== request) return;
+				const navigate = await prepareNavigation(locale);
+				if (!navigate || latestRequest.current !== request) return;
+				// Keep synchronous router failures on the caller's promise, outside React's error handling.
+				const openPage = async () => {
+					const loaders = navigate();
+					// Next schedules a render. Clear pending in that same transition.
+					if (!loaders) finish();
+					return loaders;
+				};
 
-				// Next schedules a render. React Router can also return a promise for its loaders.
 				let navigation: Promise<void> | undefined;
 				startTransition(() => {
-					const loaders = navigate();
-					if (loaders) navigation = loaders;
-					else finish();
+					navigation = openPage();
 				});
 				return navigation;
 			};
 
 			return run().finally(finish);
 		},
-		[prepare, pageKey],
+		[prepareNavigation, pageKey],
 	);
 
 	const page = useProvider(props, setLocale, pending);
@@ -105,7 +111,7 @@ export function usePageProvider(
  */
 export function useLocalizeUrl(): (path: string) => string {
 	const routing = useI18n(UrlContext);
-	const { locale } = useI18n(LocaleContext);
+	const { locale } = useI18n(ToolsContext);
 	return useCallback(
 		(path: string) => routing.localizeUrl(path, locale),
 		[routing, locale],

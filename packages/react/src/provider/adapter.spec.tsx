@@ -82,6 +82,29 @@ describe(usePageProvider, () => {
 		expect(result.current.pending).toBeUndefined();
 	});
 
+	it("rejects the caller and clears pending when navigation throws synchronously", async () => {
+		const i18n = createApp();
+		const error = new Error("cannot navigate");
+		const prepare = async () => () => {
+			throw error;
+		};
+
+		function Wrapper({ children }: { readonly children: ReactNode }) {
+			return usePageProvider(
+				{ i18n, children, routing: { localizeUrl } },
+				prepare,
+			);
+		}
+
+		const { result } = renderHook(useLocale, { wrapper: Wrapper });
+		await act(async () => {
+			await expect(result.current.setLocale("fr")).rejects.toThrow(
+				"cannot navigate",
+			);
+		});
+		expect(result.current.pending).toBeUndefined();
+	});
+
 	it("routes locale requests while the original store supplies live snapshots", async () => {
 		const i18n = createApp();
 		const setLocale = vi

@@ -3,5 +3,5 @@
 	"provider": ["react", "intlstack", "intlstack/state"],
 	"translations": ["react", "intlstack", "intlstack/state", "provider"],
 	"formatter": ["react", "intlstack", "intlstack/state", "provider"],
-	"locale": ["intlstack/state", "provider"]
+	"locale": ["react", "provider"]
 }

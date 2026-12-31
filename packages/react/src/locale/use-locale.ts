@@ -11,6 +11,8 @@ import {
  *
  * `pending` is the destination locale while messages load or a page router
  * saves and navigates. The active locale remains available until the switch.
+ * A later request supersedes an earlier one. Read `locale` for the active language after awaiting a switch.
+ * Page adapters wait for navigation when the router provides a promise. A scheduled render may still be pending.
  *
  * **Example** (A button)
  *

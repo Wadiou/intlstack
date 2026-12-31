@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import {
 	type TimeZoneControls,
 	ToolsContext,
@@ -24,5 +26,5 @@ import {
  */
 export function useTimeZone(): TimeZoneControls {
 	const { timeZone, setTimeZone } = useI18n(ToolsContext);
-	return { timeZone, setTimeZone };
+	return useMemo(() => ({ timeZone, setTimeZone }), [timeZone, setTimeZone]);
 }

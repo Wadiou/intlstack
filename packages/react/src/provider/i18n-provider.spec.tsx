@@ -11,6 +11,8 @@ import {
 	I18nProvider,
 	useFormatter,
 	useLocale,
+	useTimeZone,
+	useMessages,
 	useTranslations,
 } from "../index.ts";
 
@@ -150,6 +152,7 @@ describe("sharing the active language", () => {
 		function Price() {
 			const t = useTranslations();
 			const format = useFormatter();
+			useMessages();
 			draws();
 			return (
 				<p>
@@ -176,6 +179,20 @@ describe("sharing the active language", () => {
 		expect(screen.getByRole("paragraph").textContent).toMatch(
 			/^Boutique 5,00\s€$/u,
 		);
+	});
+
+	it("keeps time zone controls stable when only the language changes", async () => {
+		const i18n = createApp();
+		const { result } = renderHook(useTimeZone, {
+			wrapper: ({ children }) => (
+				<I18nProvider i18n={i18n}>{children}</I18nProvider>
+			),
+		});
+		const original = result.current;
+		await act(async () => i18n.setLocale("fr"));
+		expect(result.current).toBe(original);
+		act(() => i18n.setTimeZone("Europe/Paris"));
+		expect(result.current.timeZone).toBe("Europe/Paris");
 	});
 
 	it("updates mounted translations after a bundle arrives and keeps the root messages", async () => {
