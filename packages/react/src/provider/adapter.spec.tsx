@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { createApp } from "../../tests/app.ts";
@@ -9,6 +9,79 @@ import { usePageProvider, useLocalizeUrl } from "./adapter.ts";
 const localizeUrl = (path: string, locale: string) => `/${locale}${path}`;
 
 describe(usePageProvider, () => {
+	it("keeps the destination pending until the router can render the new page", async () => {
+		const i18n = createApp();
+		let ready = false;
+		let finish!: () => void;
+		// oxlint-disable-next-line promise/avoid-new -- the test controls when the route can render
+		const loading = new Promise<undefined>((resolve) => {
+			finish = () => resolve(undefined);
+		});
+
+		function Wrapper({ children }: { readonly children: ReactNode }) {
+			const [opened, setOpened] = useState(false);
+			const page = usePageProvider(
+				{ i18n, children, routing: { localizeUrl } },
+				async () => () => setOpened(true),
+				"/about",
+			);
+			if (opened && !ready) throw loading;
+			return page;
+		}
+
+		const { result } = renderHook(useLocale, { wrapper: Wrapper });
+		await act(async () => result.current.setLocale("fr"));
+		expect(result.current.pending).toBe("fr");
+		await act(async () => {
+			ready = true;
+			finish();
+		});
+		expect(result.current.pending).toBeUndefined();
+	});
+
+	it("keeps the newer request pending and clears it on navigation failure", async () => {
+		const i18n = createApp();
+		let finish!: () => void;
+		let fail!: (error: Error) => void;
+		// oxlint-disable-next-line promise/avoid-new -- settle the two requests independently
+		const older = new Promise<undefined>((resolve) => {
+			finish = () => resolve(undefined);
+		});
+		// oxlint-disable-next-line promise/avoid-new -- simulate a router rejecting navigation
+		const newer = new Promise<undefined>((_resolve, reject) => {
+			fail = reject;
+		});
+		const prepare = vi
+			.fn<() => Promise<() => Promise<void>>>()
+			.mockResolvedValueOnce(() => older)
+			.mockResolvedValueOnce(() => newer);
+
+		function Wrapper({ children }: { readonly children: ReactNode }) {
+			return usePageProvider(
+				{ i18n, children, routing: { localizeUrl } },
+				prepare,
+			);
+		}
+
+		const { result } = renderHook(useLocale, { wrapper: Wrapper });
+		await act(async () => {
+			void result.current.setLocale("fr");
+		});
+		let switching!: Promise<void>;
+		await act(async () => {
+			switching = result.current.setLocale("en");
+		});
+		await act(async () => {
+			finish();
+		});
+		expect(result.current.pending).toBe("en");
+		await act(async () => {
+			fail(new Error("navigation failed"));
+			await expect(switching).rejects.toThrow("navigation failed");
+		});
+		expect(result.current.pending).toBeUndefined();
+	});
+
 	it("routes locale requests while the original store supplies live snapshots", async () => {
 		const i18n = createApp();
 		const setLocale = vi

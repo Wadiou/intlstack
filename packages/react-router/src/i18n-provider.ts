@@ -4,7 +4,7 @@ import type {
 } from "@intlstack/react";
 import { usePageProvider } from "@intlstack/react/adapter";
 import type { Routing } from "@intlstack/routing";
-import { type ReactElement, useCallback, useEffect, useRef } from "react";
+import { type ReactElement, useCallback } from "react";
 import { useLocation, useNavigate, useRevalidator } from "react-router";
 
 /** The page state built from loader data and the routing used by the server. */
@@ -33,40 +33,30 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	const navigate = useNavigate();
 	const { revalidate } = useRevalidator();
 
-	// A later switch, a new page or unmount supersedes a pending navigation.
-	const latest = useRef<{ key: string } | undefined>(undefined);
-	useEffect(
-		() => () => {
-			if (latest.current?.key === location.key) latest.current = undefined;
-		},
-		[location.key],
-	);
-	const setLocale = useCallback(
+	const prepare = useCallback(
 		async (locale: RegisteredLocale) => {
 			// React Router removes the basename in useLocation and restores it on navigation.
-			const request = { key: location.key };
-			latest.current = request;
 			const url = await routing.client.changeLocale(location, locale);
-			if (latest.current !== request) return;
-			if (!url.startsWith("/")) {
-				window.location.replace(url);
-				return;
-			}
+			return () => {
+				if (!url.startsWith("/")) {
+					window.location.replace(url);
+					return;
+				}
 
-			// With no prefix the URL stays the same. Read the saved locale again.
-			if (url === location.pathname + location.search + location.hash) {
-				await revalidate();
-				return;
-			}
+				// With no prefix the URL stays the same. Read the saved locale again.
+				if (url === location.pathname + location.search + location.hash) {
+					return revalidate();
+				}
 
-			await navigate(url, {
-				replace: true,
-				preventScrollReset: true,
-				state: location.state,
-			});
+				return navigate(url, {
+					replace: true,
+					preventScrollReset: true,
+					state: location.state,
+				});
+			};
 		},
 		[location, navigate, revalidate, routing],
 	);
 
-	return usePageProvider(props, setLocale);
+	return usePageProvider(props, prepare, location.key);
 }

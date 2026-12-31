@@ -7,7 +7,7 @@ import type {
 import { usePageProvider } from "@intlstack/react/adapter";
 import type { Routing } from "@intlstack/routing";
 import { usePathname, useRouter } from "next/navigation.js";
-import { type ReactElement, useCallback, useEffect, useRef } from "react";
+import { type ReactElement, useCallback } from "react";
 
 /**
  * What `I18nProvider` needs in Next.
@@ -43,37 +43,29 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	// Without the `basePath`, which the router adds again: "/fr/about"
 	const pathname = usePathname();
 
-	// A later switch, a new page or unmount supersedes a pending navigation.
-	const latest = useRef<{ pathname: string } | undefined>(undefined);
-	useEffect(
-		() => () => {
-			if (latest.current?.pathname === pathname) latest.current = undefined;
-		},
-		[pathname],
-	);
-	const setLocale = useCallback(
+	const prepare = useCallback(
 		async (locale: RegisteredLocale) => {
 			// Next supplies the app path without its basePath. Compare browser paths separately.
 			const { location } = window;
 			const current = location.pathname;
-			const request = { pathname };
-			latest.current = request;
 			const target = await routing.client.changeLocale(pathname, locale);
-			if (latest.current !== request || location.pathname !== current) return;
+			return () => {
+				if (location.pathname !== current) return;
 
-			// An unprefixed route needs fresh server data even when its URL stays the same.
-			if (target === pathname) {
-				router.refresh();
-				return;
-			}
+				// An unprefixed route needs fresh server data even when its URL stays the same.
+				if (target === pathname) {
+					router.refresh();
+					return;
+				}
 
-			// Search and hash can change while persistence is pending.
-			const href = target + location.search + location.hash;
-			if (target.startsWith("/")) router.replace(href, { scroll: false });
-			else location.replace(href);
+				// Search and hash can change while persistence is pending.
+				const href = target + location.search + location.hash;
+				if (target.startsWith("/")) router.replace(href, { scroll: false });
+				else location.replace(href);
+			};
 		},
 		[pathname, router, routing],
 	);
 
-	return usePageProvider(props, setLocale);
+	return usePageProvider(props, prepare, pathname);
 }

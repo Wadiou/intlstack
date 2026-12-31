@@ -38,7 +38,7 @@ function loader({ context }: LoaderFunctionArgs<RouterContextProvider>) {
 }
 
 function Title() {
-	const { locale, setLocale } = useLocale();
+	const { locale, pending, setLocale } = useLocale();
 	const t = useTranslations("common");
 	const page = useTranslations("about");
 	return (
@@ -46,6 +46,7 @@ function Title() {
 			type="button"
 			title={page("name")}
 			lang={locale}
+			data-pending={pending}
 			onClick={() => setLocale("en")}
 		>
 			{t("title")}
@@ -99,7 +100,9 @@ describe(I18nProvider, () => {
 			);
 			render(<RouterProvider router={router} />);
 			fireEvent.click(screen.getByRole("button"));
+			expect(screen.getByRole("button").dataset.pending).toBe("en");
 			await act(async () => router.navigate("/fr/cart"));
+			expect(screen.getByRole("button").dataset.pending).toBeUndefined();
 			if (destination === "/fr/about")
 				await act(async () => router.navigate(-1));
 			await act(async () => slow.resolve(undefined));

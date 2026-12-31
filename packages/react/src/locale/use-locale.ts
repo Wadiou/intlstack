@@ -9,6 +9,9 @@ import {
 /**
  * Gives the current language, and the function that changes it.
  *
+ * `pending` is the destination locale while messages load or a page router
+ * saves and navigates. The active locale remains available until the switch.
+ *
  * **Example** (A button)
  *
  * ```tsx

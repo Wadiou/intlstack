@@ -40,14 +40,18 @@ function open(
 	const other = locale === "en" ? "fr" : "en";
 
 	function Page() {
-		const { setLocale } = useLocale();
+		const { setLocale, pending } = useLocale();
 		return (
 			<>
 				<Link href="/cart?step=2">Cart</Link>
 				<Link href={{ pathname: "/cart", query: { step: 3 } }}>Step 3</Link>
 				<Link href="https://other.test/cart">Other site</Link>
 				<Link href="#top">Top</Link>
-				<button type="button" onClick={() => setLocale(other)}>
+				<button
+					type="button"
+					data-pending={pending}
+					onClick={() => setLocale(other)}
+				>
 					{other}
 				</button>
 			</>
@@ -148,7 +152,7 @@ describe("setLocale in Next", () => {
 		next.router.replace.mockClear();
 	});
 
-	it("ignores the earlier navigation if a second switch finishes first", async () => {
+	it("keeps the latest switch pending while preferences are saved in order", async () => {
 		const slow = Promise.withResolvers<undefined>();
 		const write = vi
 			.fn<() => Promise<void>>()
@@ -159,7 +163,9 @@ describe("setLocale in Next", () => {
 		});
 		await click();
 		await click();
+		expect(screen.getByRole("button").dataset.pending).toBe("fr");
 		await act(async () => slow.resolve(undefined));
+		expect(screen.getByRole("button").dataset.pending).toBeUndefined();
 		expect(write).toHaveBeenCalledTimes(2);
 		expect(next.router.replace).toHaveBeenCalledOnce();
 	});

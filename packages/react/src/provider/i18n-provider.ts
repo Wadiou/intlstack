@@ -1,6 +1,6 @@
 "use client";
 
-import type { RegisteredI18n } from "intlstack/state";
+import type { RegisteredI18n, RegisteredLocale } from "intlstack/state";
 import {
 	createElement,
 	type ReactElement,
@@ -63,17 +63,20 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
  * @internal
  * @param props - The store and its children
  * @param setLocale - The action exposed by useLocale
+ * @param switching - Locale being requested by a page router
  * @returns The children with translation and locale controls
  */
 export function useProvider(
 	props: I18nProviderProps,
 	setLocale: RegisteredI18n["setLocale"],
+	switching?: RegisteredLocale,
 ): ReactElement {
 	const { children, i18n, now } = props;
 	const { config, getSnapshot, setTimeZone, subscribe } = i18n;
 	const view = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-	const { locale, pending, timeZone, t } = view;
+	const { locale, timeZone, t } = view;
+	const pending = switching ?? view.pending;
 	// Pending changes keep the tools of the active locale.
 	const tools = useMemo(
 		() => ({
