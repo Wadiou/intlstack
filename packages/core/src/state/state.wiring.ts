@@ -11,7 +11,7 @@ import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { missingBundles, waitForBundles } from "./bundles.ts";
+import { bundleConflict, missingBundles, waitForBundles } from "./bundles.ts";
 import {
 	createSnapshot,
 	type LocaleRequest,
@@ -81,8 +81,17 @@ export function createI18n<
 	) => createSnapshot<Locale, Source>(config, current, timeZone);
 
 	const activate = (chain: LocaleChain<Locale>) => {
+		const current = state.get();
+		const conflict = bundleConflict(base, Object.keys(current.bundles), chain);
+		if (conflict) {
+			if (current.request)
+				state.set({ ...current, request: undefined, view: current.viewFor() });
+			config.onError(conflict, { key: undefined, locale: chain[0] });
+			return;
+		}
+
 		state.set(
-			snapshotFor({ ...state.get(), chain, request: undefined }, app.timeZone),
+			snapshotFor({ ...current, chain, request: undefined }, app.timeZone),
 		);
 	};
 
@@ -134,7 +143,7 @@ export function createI18n<
 					current.bundles,
 					requested,
 					base,
-					config.defaultLocale,
+					config.locales,
 				);
 				if (!missing.length) break;
 				const chain = current.request ? undefined : current.chain;
@@ -204,7 +213,10 @@ export function createI18n<
 		setTimeZone: (requested) => {
 			const current = state.get();
 			const next = zoneOf(app.locale, requested);
-			if (next !== app.timeZone) state.set(snapshotFor(current, next));
+			if (next !== app.timeZone)
+				state.set(
+					createSnapshot<Locale, Source>(config, current, next, current),
+				);
 		},
 	};
 

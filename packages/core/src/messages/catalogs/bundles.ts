@@ -1,3 +1,4 @@
+import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import type { LoadedMessages } from "../translator/translator.types.ts";
 import type { Messages } from "./catalogs.types.ts";
 import { catalogStore, type MessageStore } from "./message-store.ts";
@@ -65,6 +66,19 @@ export type BundleSources<
 };
 
 /**
+ * A dotted key and a nested group share the same lookup path.
+ * @param name - Proposed namespace
+ * @param keys - Names already in use
+ * @returns Whether one path contains the other
+ */
+export function overlaps(name: string, keys: readonly string[]): boolean {
+	return keys.some(
+		(key) =>
+			key === name || key.startsWith(`${name}.`) || name.startsWith(`${key}.`),
+	);
+}
+
+/**
  * Combine stores without calling child translators or flattening fallback languages.
  *
  * @param bundles - The child catalogs, keyed by namespace
@@ -76,9 +90,17 @@ export function bundleStore<Locale extends string>(
 	base?: MessageStore<Locale>,
 ): MessageStore<Locale> {
 	const entries = Object.entries(bundles);
+	const names = Object.keys(bundles);
+	if (!base)
+		for (const [index, name] of names.entries()) {
+			if (overlaps(name, names.slice(0, index)))
+				throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+		}
+
 	const stores = entries.map(([, catalog]) => catalog[catalogStore]);
 	if (base) stores.push(base);
 	return {
+		names,
 		invalidate: (locale) => {
 			for (const store of stores) store.invalidate(locale);
 		},

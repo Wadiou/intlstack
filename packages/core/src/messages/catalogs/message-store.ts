@@ -19,6 +19,8 @@ export const catalogStore = Symbol("catalog");
  * ```
  */
 export type MessageStore<Locale extends string> = {
+	/** Names reserved even before the first child downloads. */
+	readonly names?: readonly string[];
 	/** Mark lazy sources for the next reader to reload. */
 	readonly invalidate: (locale?: Locale) => void;
 	/** Whether every source was included at creation, before any downloads. */
