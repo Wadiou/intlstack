@@ -1033,3 +1033,22 @@ describe("namespace ownership", () => {
 		expect(onError.mock.calls[0]?.[0].code).toBe("DUPLICATE_BUNDLE");
 	});
 });
+
+describe("catalog compatibility", () => {
+	it("rejects incompatible stores at every catalog boundary", async () => {
+		const { config } = setup();
+		const cart = createCatalog({ config, messages: { en } });
+		const foreign = {
+			...cart,
+			[Symbol.for("intlstack.catalog.v1")]: { has: true },
+		};
+		const app = createI18n({ config, messages: { en } });
+		expect(() => createI18n({ catalog: foreign })).toThrow("INVALID_VALUE");
+		expect(() => createCatalog({ config, bundles: { foreign } })).toThrow(
+			"INVALID_VALUE",
+		);
+		await expect(app.addBundles({ foreign })).rejects.toMatchObject({
+			code: "INVALID_VALUE",
+		});
+	});
+});

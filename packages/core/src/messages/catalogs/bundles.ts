@@ -1,7 +1,11 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import type { LoadedMessages } from "../translator/translator.types.ts";
 import type { Messages } from "./catalogs.types.ts";
-import { catalogStore, type MessageStore } from "./message-store.ts";
+import {
+	type catalogStore,
+	storeOf,
+	type MessageStore,
+} from "./message-store.ts";
 
 /** Each child contributes its own locale trees under the name chosen by the parent. */
 type Bundle<Locale extends string> = {
@@ -89,7 +93,9 @@ export function bundleStore<Locale extends string>(
 	bundles: Bundles<Locale>,
 	base?: MessageStore<Locale>,
 ): MessageStore<Locale> {
-	const entries = Object.entries(bundles);
+	const entries = Object.entries(bundles).map(
+		([name, catalog]) => [name, storeOf(catalog)] as const,
+	);
 	const names = Object.keys(bundles);
 	if (!base)
 		for (const [index, name] of names.entries()) {
@@ -97,7 +103,7 @@ export function bundleStore<Locale extends string>(
 				throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
 		}
 
-	const stores = entries.map(([, catalog]) => catalog[catalogStore]);
+	const stores = entries.map(([, store]) => store);
 	if (base) stores.push(base);
 	return {
 		names,
@@ -111,8 +117,8 @@ export function bundleStore<Locale extends string>(
 		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
 		get: (locale) => {
 			const groups: [string, Messages][] = [];
-			for (const [name, catalog] of entries) {
-				const messages = catalog[catalogStore].get(locale);
+			for (const [name, store] of entries) {
+				const messages = store.get(locale);
 				if (messages) groups.push([name, messages]);
 			}
 

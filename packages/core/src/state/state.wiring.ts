@@ -1,10 +1,10 @@
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
+import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
 import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
 import {
-	catalogStore,
+	storeOf,
 	createMessageStore,
 } from "../messages/catalogs/message-store.ts";
 import type {
@@ -67,7 +67,7 @@ export function createI18n<
 	// Downloads belong to the catalog. Each instance owns its additional namespaces.
 	const base = options.config
 		? createMessageStore<Locale>(config.locales, options.messages)
-		: options.catalog[catalogStore];
+		: storeOf(options.catalog);
 
 	const first = fallbackChain<Locale>(
 		config,
@@ -107,7 +107,18 @@ export function createI18n<
 				if (state.get().request !== request) return;
 				// Clear pending before user code can throw or start a retry.
 				activate(state.get().chain);
-				config.onError(asIntlstackError(error, locale), {
+				// A compatible catalog may have its own IntlstackError constructor.
+				const failure =
+					typeof error === "object" &&
+					error !== null &&
+					"code" in error &&
+					error.code === "LOAD_FAILED"
+						? (error as IntlstackError)
+						: new IntlstackError("LOAD_FAILED", {
+								detail: locale,
+								cause: error,
+							});
+				config.onError(failure, {
 					key: undefined,
 					locale,
 				});

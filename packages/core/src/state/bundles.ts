@@ -2,7 +2,7 @@ import { IntlstackError } from "../core/errors/intlstack-error.ts";
 import { type Bundles, overlaps } from "../messages/catalogs/bundles.ts";
 import { ownEntry } from "../messages/catalogs/find-message.ts";
 import {
-	catalogStore,
+	storeOf,
 	type MessageStore,
 } from "../messages/catalogs/message-store.ts";
 
@@ -59,7 +59,7 @@ export function missingBundles<Locale extends string>(
 		}
 
 		names.push(name);
-		missing.push(catalog[catalogStore]);
+		missing.push(storeOf(catalog));
 	}
 
 	if (missing.length) {
