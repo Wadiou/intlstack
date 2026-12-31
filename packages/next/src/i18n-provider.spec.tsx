@@ -110,6 +110,24 @@ describe("page messages", () => {
 });
 
 describe(Link, () => {
+	it("localizes the visible alias as well as the route and preserves the query", () => {
+		render(
+			<I18nProvider
+				i18n={createAppI18n("fr")}
+				routing={defineRouting({ config })}
+			>
+				<Link href="/internal" as={{ pathname: "/cart", query: { step: 2 } }}>
+					Alias
+				</Link>
+				<Link href="/internal" as="https://other.test/cart">
+					External alias
+				</Link>
+			</I18nProvider>,
+		);
+		expect(href("Alias")).toBe("/fr/cart?step=2");
+		expect(href("External alias")).toBe("https://other.test/cart");
+	});
+
 	it("preserves absolute URL objects including their origin, search and hash", () => {
 		render(
 			<I18nProvider

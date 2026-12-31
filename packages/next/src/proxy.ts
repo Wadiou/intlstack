@@ -44,9 +44,6 @@ export function createI18nProxy<Locale extends string>(
 	return async (request) => {
 		const { headers, method, nextUrl } = request;
 
-		// 1. Finds the locale, the page, and the URL it should have.
-		// "/about", and "fr" is saved => { locale: "fr", path: "/about", redirect: "/fr/about", cookies: [] }
-		// "/fr/about", and nothing is saved => { locale: "fr", path: "/about", cookies: ["LOCALE=fr; Path=/; …"] }
 		const { cookies, isIgnored, locale, path, redirect } =
 			await routing.server.resolveRequest({
 				headers,
@@ -55,23 +52,22 @@ export function createI18nProxy<Locale extends string>(
 				url: nextUrl.origin + nextUrl.pathname + nextUrl.search,
 			});
 
-		// 2. Where to go: another URL, or the page in the folder `app/[locale]`: "/about" => "/en/about"
-		// Only the path changes. A copy of `nextUrl` keeps the query, and adds the `basePath` again.
+		// Next restores basePath and the query from the clone. Only replace the app pathname.
 		const target = nextUrl.clone();
-		// An ignored path, such as "/api/users", is not in that folder.
-		const page = isIgnored ? path : `/${locale}${path}`;
-		target.pathname = new URL(redirect ?? page, nextUrl.origin).pathname;
+		const internalPath = isIgnored ? path : `/${locale}${path}`;
+		target.pathname = new URL(
+			redirect ?? internalPath,
+			nextUrl.origin,
+		).pathname;
 
-		// 307 is temporary, so the browser asks again after the reader changes locale. A cache shared by all readers must
-		// not keep it, or everyone would go to French.
+		// A redirect based on this reader's preferences must stay out of shared caches.
 		const response = redirect
 			? NextResponse.redirect(target, {
 					status: 307,
 					headers: { "cache-control": "no-store" },
 				})
-			: showPage(request, target);
+			: rewriteOrContinue(request, target);
 
-		// 3. Saves the locale, when it is new.
 		for (const cookie of cookies) response.headers.append("set-cookie", cookie);
 
 		return response;
@@ -84,7 +80,7 @@ export function createI18nProxy<Locale extends string>(
  * **Example** (The reader opened `/about`)
  *
  * ```ts
- * showPage(request, target); // shows "/en/about", and the browser still says "/about"
+ * rewriteOrContinue(request, target); // shows "/en/about", and the browser still says "/about"
  * ```
  *
  * @internal
@@ -92,7 +88,7 @@ export function createI18nProxy<Locale extends string>(
  * @param target - The URL of the page, in the folder `app/[locale]`
  * @returns The response that tells Next which page to render
  */
-function showPage(
+function rewriteOrContinue(
 	request: NextRequest,
 	target: NextRequest["nextUrl"],
 ): NextResponse {
