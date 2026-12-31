@@ -1,8 +1,8 @@
 import { IntlstackError, type Config } from "intlstack";
 
-import type { Routing } from "../routing/routing.types.ts";
-import type { Domains } from "./domains.ts";
-import type { LocalizedUrls } from "./localized-urls.ts";
+import type { Domains } from "../urls/domains.ts";
+import type { LocalizedUrls } from "../urls/localized-urls.ts";
+import type { Routing } from "./routing.types.ts";
 
 /**
  * Generate reciprocal hreflang links from the canonical page without reading preferences.

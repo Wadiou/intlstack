@@ -1,10 +1,5 @@
-import type { Config } from "intlstack";
-
-import type {
-	FoundLocale,
-	RoutingRequest,
-	Persist,
-} from "../locale/locale.types.ts";
+import { findLocale, type LocaleSettings } from "../locale/find-locale.ts";
+import type { RoutingRequest } from "../locale/locale.types.ts";
 import { saveServerLocale } from "../locale/server-persistence.ts";
 import type {
 	LocalizedUrls,
@@ -46,7 +41,7 @@ export type ResolvedRequest<Locale extends string = string> =
  *
  * ```ts
  * const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
- * const { redirect } = await defineRouting({ config }).resolveRequest({
+ * const { redirect } = await defineRouting({ config }).server.resolveRequest({
  * 	url: "https://shop.test/about",
  * 	method: "GET",
  * 	headers: new Headers({ cookie: "LOCALE=fr" }),
@@ -58,36 +53,22 @@ export type ResolvedRequest<Locale extends string = string> =
  * @internal
  * @param request - The request
  * @param page - Page parsed when selecting the path settings
- * @param tools - What the app has
- * @param tools.config - Its config
- * @param tools.persist - The places that keep a language
- * @param tools.urls - Puts a language in a URL, and takes it out
- * @param tools.findLocale - Finds the language of the request, from the one of its URL
+ * @param settings - Providers and policy for this canonical path
+ * @param urls - Rules for canonical redirects
  * @returns The language, the page, the redirect, and the cookies
  */
 export async function resolveRequest<Locale extends string>(
 	request: RoutingRequest,
 	page: DelocalizedParts<Locale>,
-	tools: {
-		readonly config: Config<Locale>;
-		readonly persist: readonly Persist[];
-		readonly urls: LocalizedUrls<Locale>;
-		readonly findLocale: (
-			urlLocale: Locale | undefined,
-		) => Promise<FoundLocale<Locale>>;
-	},
+	settings: LocaleSettings<Locale>,
+	urls: LocalizedUrls<Locale>,
 ): Promise<ResolvedRequest<Locale>> {
-	const { config, findLocale, persist, urls } = tools;
 	const { canHaveLocale, locale, path, rest } = page;
 
-	// The language is only needed to answer, so nothing is saved, and the reader is sent nowhere:
-	// - An image, a fetch or a form. Nobody opened a page.
-	// - A page with a language that the browser loads in advance. The reader has not clicked, and may never do.
-	const isAhead = request.headers.get("sec-purpose")?.includes("prefetch");
-	const isOnlyAnswered =
-		!isPageRequest(request) || (isAhead && locale !== undefined);
-	if (isOnlyAnswered) {
-		const found = await findLocale(locale);
+	// Resources and prefetched translations must not change the reader's preference.
+	const prefetch = request.headers.get("sec-purpose")?.includes("prefetch");
+	if (!isPageRequest(request) || (prefetch && locale !== undefined)) {
+		const found = await findLocale(settings, locale, { request });
 		return {
 			...found,
 			path: path + rest,
@@ -97,16 +78,17 @@ export async function resolveRequest<Locale extends string>(
 		};
 	}
 
-	// ["LOCALE=en; Path=/; …"], when the language of the URL is saved.
+	const preference = await findLocale(settings, undefined, { request });
 	let cookies: readonly string[] = [];
-	const resolved = await resolveUrl(page, {
-		urls,
-		findLocale,
-		saveLocale: async (chosen) => {
-			const saved = await saveServerLocale(config, persist, chosen, request);
-			({ cookies } = saved);
-			return saved.isSaved;
-		},
+	const resolved = await resolveUrl(page, urls, preference, async (chosen) => {
+		const saved = await saveServerLocale(
+			settings.config,
+			settings.persist,
+			chosen,
+			request,
+		);
+		({ cookies } = saved);
+		return saved.isSaved;
 	});
 	return { ...resolved, cookies };
 }

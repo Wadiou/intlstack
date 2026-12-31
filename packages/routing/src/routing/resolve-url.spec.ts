@@ -191,6 +191,22 @@ describe("client preference ordering", () => {
 		return { client, release: slow.release, write, started: started.ready };
 	}
 
+	it("returns each destination but only persists the explicit choice after a delayed lookup", async () => {
+		const { client, release, write, started } = delayedRead();
+		const resolving = client.resolveUrl("/fr/cart");
+		await started;
+		const page = new URL("https://example.org/fr/cart?q=1#total");
+		const switching = client.changeLocale(page, "de");
+		page.pathname = "/other";
+		release();
+		await expect(switching).resolves.toBe("/de/cart?q=1#total");
+		await expect(resolving).resolves.toMatchObject({
+			locale: "fr",
+			path: "/cart",
+		});
+		expect(write).toHaveBeenCalledExactlyOnceWith("de");
+	});
+
 	it.each(["/en", "/api"])(
 		"does not save a stale choice after %s needs no write",
 		async (url) => {

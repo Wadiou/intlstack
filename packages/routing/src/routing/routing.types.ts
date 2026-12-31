@@ -210,7 +210,7 @@ export type Routing<Locale extends string = string> = {
 	/** What only a browser can do: it has the page. */
 	readonly client: {
 		/**
-		 * Finds the language of a page, in a browser. The order is the one of `findLocale`. For an app without a server.
+		 * Reads the current language without saving a preference or waiting for pending browser writes.
 		 *
 		 * **Example** (When the app starts)
 		 *
@@ -225,7 +225,7 @@ export type Routing<Locale extends string = string> = {
 		 * Finds the language of the page that someone opens, and its right URL. Saves the language of the URL when it is a new choice.
 		 * The rule is the one of `resolveRequest`. For an app without a server.
 		 *
-		 * It asks the places first. To show a page at once, `delocalizeUrl` already gives the language of its URL.
+		 * A newer navigation prevents an older lookup from starting a write. Each call still returns its own result.
 		 *
 		 * **Example** (A reader who chose French opens a page in English)
 		 *
@@ -241,7 +241,8 @@ export type Routing<Locale extends string = string> = {
 		 * Saves the language a reader picks, in a browser, and gives the URL of the page in it.
 		 * Independent providers save concurrently. Reuse the same client object across paths to order writes to a shared destination.
 		 *
-		 * It does not go there: the router of the app does, so the page is not loaded again.
+		 * Each call returns its own destination after the save attempt. The adapter decides whether to navigate.
+		 * A failed provider reports to `onError`. If that hook throws, the promise rejects.
 		 *
 		 * **Example** (A button that switches to French, on `/about`)
 		 *

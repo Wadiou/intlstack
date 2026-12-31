@@ -164,7 +164,7 @@ describe("saving the language of the URL", () => {
 	it("asks no place when a page with a language is not opened", async () => {
 		const asked = vi.fn<() => Promise<string | undefined>>();
 		const account = custom({
-			server: { read, write: () => {} },
+			server: { read: asked, write: () => {} },
 			client: false,
 		});
 		await defineRouting({ config, persist: [account] }).server.resolveRequest(
