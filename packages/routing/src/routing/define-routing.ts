@@ -4,8 +4,7 @@ import { acceptLanguage } from "../locale/accept-language.ts";
 import { createClosestLocale } from "../locale/closest-locale.ts";
 import { cookie } from "../locale/cookie.ts";
 import { findLocale } from "../locale/find-locale.ts";
-import type { Persist } from "../locale/locale.types.ts";
-import { saveClientLocale } from "../locale/save-locale.ts";
+import { createClientPersistence } from "../locale/save-locale.ts";
 import { clientSources, serverSources } from "../locale/sources.ts";
 import { resolveRequest } from "../request/resolve-request.ts";
 import { resolveUrl } from "../request/resolve-url.ts";
@@ -47,6 +46,9 @@ export function defineRouting<Locale extends string>(
 		config,
 		prefix = settings.domains ? "never" : "as-needed",
 		overrides = [],
+		persist: defaultPersist = [cookie()],
+		infer: defaultInfer = [acceptLanguage()],
+		firstVisit = "redirect",
 	} = settings;
 	const domains =
 		settings.domains && createDomains(config.locales, settings.domains);
@@ -62,13 +64,8 @@ export function defineRouting<Locale extends string>(
 		ignore: settings.ignore ?? [],
 	});
 	const closestLocale = createClosestLocale(config.locales);
-	const usual = {
-		persist: settings.persist ?? [cookie()],
-		infer: settings.infer ?? [acceptLanguage()],
-		firstVisit: settings.firstVisit ?? "redirect",
-	};
 	// The language of a reader is kept in the URL or in a place. With neither, it is lost on the next page.
-	if (!domains && prefix === "never" && usual.persist.length === 0) {
+	if (!domains && prefix === "never" && defaultPersist.length === 0) {
 		throw new IntlstackError("NO_PERSIST");
 	}
 
@@ -80,19 +77,15 @@ export function defineRouting<Locale extends string>(
 			config,
 			closestLocale,
 			// What the rule leaves out is the same as in the rest of the app.
-			persist: rule?.persist ?? usual.persist,
-			infer: rule?.infer ?? usual.infer,
-			firstVisit: rule?.firstVisit ?? usual.firstVisit,
+			persist: rule?.persist ?? defaultPersist,
+			infer: rule?.infer ?? defaultInfer,
+			firstVisit: rule?.firstVisit ?? firstVisit,
 		};
 	};
 
-	// Keep browser writes in order within this router. Server requests never share this queue.
-	let latest: Promise<boolean> | undefined;
-	const save = (persist: readonly Persist[], locale: Locale) => {
-		const write = () => saveClientLocale(config, persist, locale);
-		latest = latest ? latest.catch(() => false).then(write) : write();
-		return latest;
-	};
+	// A newer navigation supersedes a lookup even if it needs no write.
+	let navigation = 0;
+	const { read, save } = createClientPersistence(config);
 
 	return {
 		delocalizeUrl: (url) => {
@@ -144,8 +137,9 @@ export function defineRouting<Locale extends string>(
 				return findLocale(forPath, { url, ...serverSources(forPath, request) });
 			},
 			resolveRequest: (request) => {
-				const forPath = settingsFor(urls.delocalize(request.url).path);
-				return resolveRequest(request, {
+				const page = urls.delocalize(request.url);
+				const forPath = settingsFor(page.path);
+				return resolveRequest(request, page, {
 					config,
 					persist: forPath.persist,
 					urls,
@@ -161,20 +155,24 @@ export function defineRouting<Locale extends string>(
 				const forPath = settingsFor(path);
 				return findLocale(forPath, { url, ...clientSources(forPath) });
 			},
-			resolveUrl: (opened) => {
-				const forPath = settingsFor(urls.delocalize(opened).path);
-				const previous = latest;
-				return resolveUrl(opened, {
+			resolveUrl: async (opened) => {
+				navigation += 1;
+				const current = navigation;
+				const url = urls.delocalize(opened);
+				const forPath = settingsFor(url.path);
+				return resolveUrl(url, {
 					urls,
-					findLocale: (url) =>
-						findLocale(forPath, { url, ...clientSources(forPath) }),
+					findLocale: (locale) =>
+						findLocale(forPath, {
+							url: locale,
+							...clientSources(forPath, read),
+						}),
 					saveLocale: (locale) =>
-						previous === latest
-							? save(forPath.persist, locale)
-							: Promise.resolve(false),
+						current === navigation && save(forPath.persist, locale),
 				});
 			},
 			changeLocale: async (url, locale) => {
+				navigation += 1;
 				// From "/fr/about?page=2" to English: the page is "/about?page=2", and its URL is the same.
 				const { path, rest } = urls.delocalize(url);
 				await save(settingsFor(path).persist, locale);

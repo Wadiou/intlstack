@@ -15,13 +15,33 @@ import { IntlstackError } from "./intlstack-error.ts";
  * @internal
  * @param problem - What was thrown
  * @param detail - What failed. Only used for an error that is not ours
- * @returns The same error when it is ours, or a `FORMAT_FAILED` one with the other as its `cause`
+ * @param fallback - Code for failures outside Intlstack
+ * @returns The original Intlstack error or a new error retaining the cause
  */
 export function asIntlstackError(
 	problem: unknown,
 	detail: string,
+	fallback: "FORMAT_FAILED" | "LOAD_FAILED" = "FORMAT_FAILED",
 ): IntlstackError {
 	return problem instanceof IntlstackError
 		? problem
-		: new IntlstackError("FORMAT_FAILED", { detail, cause: problem });
+		: new IntlstackError(fallback, { detail, cause: problem });
+}
+
+/**
+ * A catalog from a second installation uses a different error constructor.
+ * @param problem - Failure reported by the catalog
+ * @param locale - Language requested by the reader
+ * @returns The catalog's load error or a failure retaining the original cause
+ */
+export function asLoadError(problem: unknown, locale: string): IntlstackError {
+	if (
+		// oxlint-disable-next-line no-restricted-globals -- recognize native errors across installations
+		problem instanceof Error &&
+		problem.name === "IntlstackError" &&
+		"code" in problem &&
+		problem.code === "LOAD_FAILED"
+	)
+		return problem as IntlstackError;
+	return asIntlstackError(problem, locale, "LOAD_FAILED");
 }

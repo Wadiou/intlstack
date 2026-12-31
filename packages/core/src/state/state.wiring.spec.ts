@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Behaviour } from "../config/config.types.ts";
 import { defineConfig } from "../config/define-config.ts";
+import { catalogStore } from "../messages/catalogs/catalog-store.ts";
 import type { Messages } from "../messages/catalogs/catalogs.types.ts";
 import { createCatalog } from "../messages/catalogs/create-catalog.ts";
 import { createI18n } from "./state.wiring.ts";
@@ -934,5 +935,158 @@ describe("adding bundles", () => {
 		await expect(
 			app.addBundles({ cart: createCatalog({ config, messages: { fr } }) }),
 		).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+	});
+});
+
+describe("namespace ownership", () => {
+	it("reserves composed names before their first download", async () => {
+		const { config } = setup();
+		const cart = createCatalog({ config, messages: { en: async () => en } });
+		expect(() =>
+			createCatalog({ config, bundles: { cart, "cart.pay": cart } }),
+		).toThrow("DUPLICATE_BUNDLE");
+		const catalog = createCatalog({ config, bundles: { cart } });
+		const app = createI18n({ catalog, locale: "de" });
+		await expect(app.addBundles({ cart })).rejects.toMatchObject({
+			code: "DUPLICATE_BUNDLE",
+		});
+	});
+
+	it("rechecks after the initial download", async () => {
+		const { config } = setup();
+		const initial = download({ cart: "Existing" });
+		const app = createI18n({ config, messages: { en: initial.source } });
+		const cart = createCatalog({ config, messages: { en } });
+		const adding = app.addBundles({ cart });
+		initial.finish();
+		await expect(adding).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+	});
+
+	it.each<Messages>([{ cart: { old: "Panier" } }, { "cart.pay": "Payer" }])(
+		"checks all loaded languages before starting a mixed batch with %o",
+		async (other) => {
+			const { config } = setup();
+			const load = vi.fn<() => Promise<typeof en>>(async () => en);
+			const cart = createCatalog({ config, messages: { en: load } });
+			const app = createI18n({ config, messages: { en, fr: other } });
+			const before = app.getSnapshot();
+			await expect(app.addBundles({ extra: cart, cart })).rejects.toMatchObject(
+				{ code: "DUPLICATE_BUNDLE" },
+			);
+			expect(load).not.toHaveBeenCalled();
+			expect(app.getSnapshot()).toBe(before);
+		},
+	);
+
+	it("rejects overlapping bundle paths but allows unrelated names", async () => {
+		const { config } = setup();
+		const app = createI18n({ config, messages: { en } });
+		const cart = createCatalog({ config, messages: { en } });
+		await expect(
+			app.addBundles({ cart, "cart.items": cart }),
+		).rejects.toMatchObject({ code: "DUPLICATE_BUNDLE" });
+		await app.addBundles({ cart, carts: cart });
+		await expect(app.addBundles({ "cart.items": cart })).rejects.toMatchObject({
+			code: "DUPLICATE_BUNDLE",
+		});
+	});
+
+	it("keeps the active snapshot when a lazy fallback claims a bundle name", async () => {
+		const { config, onError } = setup();
+		const source = vi.fn<() => Promise<Messages>>(async () => ({
+			"cart.old": "Ancien",
+		}));
+		const catalog = createCatalog({ config, messages: { en, fr: source } });
+		const app = createI18n({ catalog });
+		const cart = createCatalog({ config, messages: { en, fr } });
+		const page = await app.addBundles({ cart });
+		expect(source).not.toHaveBeenCalled();
+		const before = page.t;
+		await page.setLocale("ca");
+		await page.setLocale("fr");
+		expect([page.pending, page.locale]).toStrictEqual([undefined, "en"]);
+		expect(page.t).toBe(before);
+		expect(onError).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({ code: "DUPLICATE_BUNDLE" }),
+			expect.objectContaining({ locale: "fr" }),
+		);
+		source.mockResolvedValue(fr);
+		catalog.invalidate("fr");
+		await page.setLocale("fr");
+		expect(page.t("cart.hello")).toBe("Bonjour");
+	});
+
+	it("retains the last usable translation after a same-language refresh conflicts", async () => {
+		const { config, onError } = setup();
+		const source = vi
+			.fn<() => Promise<Messages>>()
+			.mockResolvedValueOnce(en)
+			.mockResolvedValue({ cart: { other: "Other" } });
+		const catalog = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ catalog });
+		const cart = createCatalog({ config, messages: { en } });
+		const page = await app.addBundles({ cart });
+		catalog.invalidate("en");
+		await page.setLocale("en");
+		page.setTimeZone("UTC");
+		expect(page.t("cart.hello")).toBe("Hello");
+		expect(onError.mock.calls[0]?.[0].code).toBe("DUPLICATE_BUNDLE");
+	});
+});
+
+describe("catalog compatibility", () => {
+	it("rejects invalid namespace metadata before reading a catalog", () => {
+		const { config } = setup();
+		const catalog = createCatalog({ config, messages: { en } });
+		const foreign = { ...catalog };
+		Reflect.set(foreign, catalogStore, {
+			...catalog[catalogStore],
+			names: [42],
+		});
+		expect(() => createI18n({ catalog: foreign })).toThrow(
+			"incompatible catalog",
+		);
+	});
+
+	it("rejects incompatible stores at every catalog boundary", async () => {
+		const { config } = setup();
+		const cart = createCatalog({ config, messages: { en } });
+		const foreign = { ...cart };
+		Reflect.set(foreign, catalogStore, { has: true });
+		const app = createI18n({ config, messages: { en } });
+		expect(() => createI18n({ catalog: foreign })).toThrow("INVALID_VALUE");
+		expect(() => createCatalog({ config, bundles: { foreign } })).toThrow(
+			"INVALID_VALUE",
+		);
+		await expect(app.addBundles({ foreign })).rejects.toMatchObject({
+			code: "INVALID_VALUE",
+		});
+	});
+});
+
+describe("registration during invalidation", () => {
+	it("publishes only the replacement download and keeps the same instance", async () => {
+		const { config } = setup();
+		const stale = download({ hello: "Old" });
+		const source = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockImplementationOnce(async () => {
+				await stale.source();
+				return { hello: "Old" };
+			})
+			.mockResolvedValue(fr);
+		const cart = createCatalog({ config, messages: { en: source } });
+		const app = createI18n({ config, messages: { en } });
+		const listener = vi.fn<() => void>();
+		app.subscribe(listener);
+		const pending = app.addBundles({ cart });
+		cart.invalidate("en");
+		stale.finish();
+		const page = await pending;
+		expect(page).toBe(app);
+		expect(page.t("cart.hello")).toBe("Bonjour");
+		expect(listener).toHaveBeenCalledOnce();
+		expect(source).toHaveBeenCalledTimes(2);
 	});
 });

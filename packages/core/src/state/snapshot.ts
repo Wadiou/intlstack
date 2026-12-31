@@ -1,13 +1,16 @@
 import type { Behaviour, Config } from "../config/config.types.ts";
 import type { LocaleChain } from "../locales/fallback-chain.ts";
+import type { Bundles } from "../messages/catalogs/bundles.ts";
 import type {
 	Messages,
 	MessageKey,
 } from "../messages/catalogs/catalogs.types.ts";
 import { findMessage, ownEntry } from "../messages/catalogs/find-message.ts";
-import { snapshot } from "../messages/catalogs/message-store.ts";
+import {
+	type MessageStore,
+	snapshot,
+} from "../messages/catalogs/message-store.ts";
 import { translatorFor } from "../messages/messages.wiring.ts";
-import type { BundleRegistry } from "./bundles.ts";
 import type { Snapshot } from "./state.types.ts";
 
 /**
@@ -51,13 +54,16 @@ export type LocaleRequest<Locale extends string> = {
 };
 
 /** Internal state used to build one translator. */
-export type LocaleState<Locale extends string> = BundleRegistry<Locale> & {
+export type LocaleState<Locale extends string> = {
+	readonly bundles: Bundles<Locale>;
+	readonly messages: MessageStore<Locale>;
 	readonly chain: LocaleChain<Locale>;
 	readonly request?: LocaleRequest<Locale> | undefined;
 };
 
 /** The public snapshot stays stable until the instance publishes a new value. */
 type Published<Locale extends string, Source> = LocaleState<Locale> & {
+	readonly loaded: ReturnType<typeof snapshot<Locale>>;
 	readonly revision: number;
 	readonly view: Snapshot<Locale, MessageKey<Source>, Source>;
 	readonly viewFor: (
@@ -71,12 +77,14 @@ type Published<Locale extends string, Source> = LocaleState<Locale> & {
  * @param config - Formatting and error handling shared by the app
  * @param state - Active language, pending request and registered messages
  * @param timeZone - Validated reader time zone
+ * @param previous - Preserve the published messages when only the time zone changes
  * @returns The public snapshot and the private state that produced it
  */
 export function createSnapshot<Locale extends string, Source>(
 	config: Config<Locale>,
 	state: LocaleState<Locale>,
 	timeZone: string | undefined,
+	previous?: Published<Locale, Source>,
 ): Published<Locale, Source> {
 	const { messages, bundles, chain, request } = state;
 	const [locale] = chain;
@@ -90,7 +98,7 @@ export function createSnapshot<Locale extends string, Source>(
 					if (error.code !== "MISSING_MESSAGE") config.onError(error, context);
 				}
 			: undefined;
-	const loaded = snapshot(messages, chain);
+	const loaded = previous?.loaded ?? snapshot(messages, chain);
 	const t = translatorFor<Locale, MessageKey<Source>>(
 		{ config, locale, messages: loaded, onError },
 		chain,
@@ -117,7 +125,8 @@ export function createSnapshot<Locale extends string, Source>(
 		messages,
 		bundles,
 		chain,
-		revision: messages.revision(chain),
+		loaded,
+		revision: previous?.revision ?? messages.revision(chain),
 		view: viewFor(request?.locale),
 		viewFor,
 		request,

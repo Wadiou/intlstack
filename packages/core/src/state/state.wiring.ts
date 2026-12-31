@@ -1,17 +1,15 @@
 import { readerTimeZone } from "../config/reader-time-zone.ts";
-import { asIntlstackError } from "../core/errors/as-intlstack-error.ts";
+import { asLoadError } from "../core/errors/as-intlstack-error.ts";
 import type { Formats } from "../formats/styles.types.ts";
 import { fallbackChain, type LocaleChain } from "../locales/fallback-chain.ts";
-import { bundleStore, type Bundles } from "../messages/catalogs/bundles.ts";
-import {
-	catalogStore,
-	createMessageStore,
-} from "../messages/catalogs/message-store.ts";
+import { bundleConflict, type Bundles } from "../messages/catalogs/bundles.ts";
+import { storeOf } from "../messages/catalogs/catalog-store.ts";
+import { createMessageStore } from "../messages/catalogs/message-store.ts";
 import type {
 	MessageSources,
 	SourceFrom,
 } from "../messages/catalogs/sources.types.ts";
-import { missingBundles, waitForBundles } from "./bundles.ts";
+import { registerBundles } from "./bundles.ts";
 import {
 	createSnapshot,
 	type LocaleRequest,
@@ -67,7 +65,7 @@ export function createI18n<
 	// Downloads belong to the catalog. Each instance owns its additional namespaces.
 	const base = options.config
 		? createMessageStore<Locale>(config.locales, options.messages)
-		: options.catalog[catalogStore];
+		: storeOf(options.catalog);
 
 	const first = fallbackChain<Locale>(
 		config,
@@ -81,8 +79,17 @@ export function createI18n<
 	) => createSnapshot<Locale, Source>(config, current, timeZone);
 
 	const activate = (chain: LocaleChain<Locale>) => {
+		const current = state.get();
+		const conflict = bundleConflict(base, Object.keys(current.bundles), chain);
+		if (conflict) {
+			if (current.request)
+				state.set({ ...current, request: undefined, view: current.viewFor() });
+			config.onError(conflict, { key: undefined, locale: chain[0] });
+			return;
+		}
+
 		state.set(
-			snapshotFor({ ...state.get(), chain, request: undefined }, app.timeZone),
+			snapshotFor({ ...current, chain, request: undefined }, app.timeZone),
 		);
 	};
 
@@ -98,7 +105,7 @@ export function createI18n<
 				if (state.get().request !== request) return;
 				// Clear pending before user code can throw or start a retry.
 				activate(state.get().chain);
-				config.onError(asIntlstackError(error, locale), {
+				config.onError(asLoadError(error, locale), {
 					key: undefined,
 					locale,
 				});
@@ -125,33 +132,13 @@ export function createI18n<
 	const app: I18n<Locale, Source, AppFormats, Default> = {
 		config,
 		addBundles: async <const Parts extends Bundles<Locale>>(parts: Parts) => {
-			// Capture the names now so the same catalogs are loaded and registered.
-			const requested = Object.entries(parts);
-			// Every await can change the language or let another route claim a name.
-			while (true) {
-				const current = state.get();
-				const missing = missingBundles<Locale>(
-					current.bundles,
-					requested,
-					base,
-					config.defaultLocale,
-				);
-				if (!missing.length) break;
-				const chain = current.request ? undefined : current.chain;
-				if (!chain || !missing.every((store) => store.has(chain))) {
-					await waitForBundles(state.subscribe, missing, chain);
-					continue;
-				}
-
-				// Check and publish in one turn. A failed batch never exposes partial groups.
-				const bundles = {
-					...current.bundles,
-					...Object.fromEntries(requested),
-				};
-				const messages = bundleStore<Locale>(bundles, base);
-				state.set(snapshotFor({ bundles, messages, chain }, app.timeZone));
-				break;
-			}
+			await registerBundles<Locale>(
+				state,
+				base,
+				config.locales,
+				parts,
+				(next) => state.set(snapshotFor(next, app.timeZone)),
+			);
 
 			// Only the returned reference exposes the newly available keys to TypeScript.
 			return app as WithBundles<Locale, Source, AppFormats, Default, Parts>;
@@ -204,7 +191,10 @@ export function createI18n<
 		setTimeZone: (requested) => {
 			const current = state.get();
 			const next = zoneOf(app.locale, requested);
-			if (next !== app.timeZone) state.set(snapshotFor(current, next));
+			if (next !== app.timeZone)
+				state.set(
+					createSnapshot<Locale, Source>(config, current, next, current),
+				);
 		},
 	};
 

@@ -3,9 +3,6 @@ import type { LoadedMessages } from "../translator/translator.types.ts";
 import type { Messages } from "./catalogs.types.ts";
 import type { MessageSource, MessageSources } from "./sources.types.ts";
 
-/** Internal access for state instances that share a catalog. */
-export const catalogStore = Symbol("catalog");
-
 /**
  * Keeps the messages of each locale, and downloads those that are missing.
  *
@@ -19,6 +16,8 @@ export const catalogStore = Symbol("catalog");
  * ```
  */
 export type MessageStore<Locale extends string> = {
+	/** Names reserved even before the first child downloads. */
+	readonly names?: readonly string[];
 	/** Mark lazy sources for the next reader to reload. */
 	readonly invalidate: (locale?: Locale) => void;
 	/** Whether every source was included at creation, before any downloads. */

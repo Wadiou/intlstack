@@ -1,10 +1,11 @@
+import { IntlstackError } from "../../core/errors/intlstack-error.ts";
 import type { LoadedMessages } from "../translator/translator.types.ts";
+import { type StoredCatalog, storeOf } from "./catalog-store.ts";
 import type { Messages } from "./catalogs.types.ts";
-import { catalogStore, type MessageStore } from "./message-store.ts";
+import type { MessageStore } from "./message-store.ts";
 
 /** Each child contributes its own locale trees under the name chosen by the parent. */
-type Bundle<Locale extends string> = {
-	readonly [catalogStore]: MessageStore<Locale>;
+type Bundle<Locale extends string> = StoredCatalog<Locale> & {
 	readonly forLocale: (
 		locale: Locale,
 	) =>
@@ -65,6 +66,40 @@ export type BundleSources<
 };
 
 /**
+ * A dotted key and a nested group share the same lookup path.
+ * @param name - Proposed namespace
+ * @param keys - Names already in use
+ * @returns Whether one path contains the other
+ */
+export function overlaps(name: string, keys: readonly string[]): boolean {
+	return keys.some(
+		(key) =>
+			key === name || key.startsWith(`${name}.`) || name.startsWith(`${key}.`),
+	);
+}
+
+/**
+ * Only inspect available roots. Lazy languages are checked again on activation.
+ * @param base - Original catalog
+ * @param names - Names reserved by the application
+ * @param locales - Languages to inspect
+ * @returns The first conflicting namespace error, if any
+ */
+export function bundleConflict<Locale extends string>(
+	base: MessageStore<Locale>,
+	names: readonly string[],
+	locales: readonly Locale[],
+) {
+	if (!names.length) return;
+	for (const locale of locales) {
+		const keys = base.names ?? Object.keys(base.get(locale) ?? {});
+		const detail = names.find((name) => overlaps(name, keys));
+		if (detail !== undefined)
+			return new IntlstackError("DUPLICATE_BUNDLE", { detail });
+	}
+}
+
+/**
  * Combine stores without calling child translators or flattening fallback languages.
  *
  * @param bundles - The child catalogs, keyed by namespace
@@ -75,10 +110,18 @@ export function bundleStore<Locale extends string>(
 	bundles: Bundles<Locale>,
 	base?: MessageStore<Locale>,
 ): MessageStore<Locale> {
-	const entries = Object.entries(bundles);
-	const stores = entries.map(([, catalog]) => catalog[catalogStore]);
+	const names: string[] = [];
+	const entries = Object.entries(bundles).map(([name, catalog]) => {
+		if (!base && overlaps(name, names))
+			throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
+		names.push(name);
+		return [name, storeOf(catalog)] as const;
+	});
+	const stores = entries.map(([, store]) => store);
+
 	if (base) stores.push(base);
 	return {
+		names,
 		invalidate: (locale) => {
 			for (const store of stores) store.invalidate(locale);
 		},
@@ -89,8 +132,8 @@ export function bundleStore<Locale extends string>(
 		load: (wanted) => Promise.all(stores.map((store) => store.load(wanted))),
 		get: (locale) => {
 			const groups: [string, Messages][] = [];
-			for (const [name, catalog] of entries) {
-				const messages = catalog[catalogStore].get(locale);
+			for (const [name, store] of entries) {
+				const messages = store.get(locale);
 				if (messages) groups.push([name, messages]);
 			}
 

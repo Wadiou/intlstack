@@ -1,16 +1,15 @@
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import type { Bundles } from "../messages/catalogs/bundles.ts";
-import { ownEntry } from "../messages/catalogs/find-message.ts";
 import {
-	catalogStore,
-	type MessageStore,
-} from "../messages/catalogs/message-store.ts";
-
-/** A store and the names used to build it always change together. */
-export type BundleRegistry<Locale extends string> = {
-	readonly bundles: Bundles<Locale>;
-	readonly messages: MessageStore<Locale>;
-};
+	bundleConflict,
+	bundleStore,
+	type Bundles,
+	overlaps,
+} from "../messages/catalogs/bundles.ts";
+import { storeOf } from "../messages/catalogs/catalog-store.ts";
+import { ownEntry } from "../messages/catalogs/find-message.ts";
+import type { MessageStore } from "../messages/catalogs/message-store.ts";
+import type { LocaleState } from "./snapshot.ts";
+import type { Store } from "./store.ts";
 
 /**
  * Check the entire batch before starting any loaders. Another route can claim a name
@@ -19,25 +18,31 @@ export type BundleRegistry<Locale extends string> = {
  * @param registered - Names visible on the instance
  * @param requested - Catalogs captured at the start of the call
  * @param base - Original shared messages
- * @param defaultLocale - Language defining the root keys
+ * @param locales - All configured languages
  * @returns Only stores for namespaces that are still missing
  */
-export function missingBundles<Locale extends string>(
+function missingBundles<Locale extends string>(
 	registered: Bundles<Locale>,
 	requested: readonly [string, Bundles<Locale>[string]][],
 	base: MessageStore<Locale>,
-	defaultLocale: Locale,
+	locales: readonly Locale[],
 ): MessageStore<Locale>[] {
-	const root = base.get(defaultLocale) ?? {};
+	const names = Object.keys(registered);
 	const missing: MessageStore<Locale>[] = [];
 	for (const [name, catalog] of requested) {
 		const previous = ownEntry(registered, name);
 		if (previous === catalog) continue;
-		if (previous || ownEntry(root, name) !== undefined) {
+		if (overlaps(name, names)) {
 			throw new IntlstackError("DUPLICATE_BUNDLE", { detail: name });
 		}
 
-		missing.push(catalog[catalogStore]);
+		names.push(name);
+		missing.push(storeOf(catalog));
+	}
+
+	if (missing.length) {
+		const conflict = bundleConflict(base, names, locales);
+		if (conflict) throw conflict;
 	}
 
 	return missing;
@@ -51,7 +56,7 @@ export function missingBundles<Locale extends string>(
  * @param chain - Current fallback chain, absent while a switch is pending
  * @returns A wait that ends on either a state change or download completion
  */
-export function waitForBundles<Locale extends string>(
+function waitForBundles<Locale extends string>(
 	subscribe: (listener: () => void) => () => void,
 	stores: readonly MessageStore<Locale>[],
 	chain: readonly Locale[] | undefined,
@@ -68,4 +73,49 @@ export function waitForBundles<Locale extends string>(
 			])
 		: changed;
 	return ready.finally(() => unsubscribe());
+}
+
+/**
+ * Register one batch on a live instance.
+ * @param state - Active language and pending switches
+ * @param base - Original shared catalog
+ * @param locales - Configured languages
+ * @param parts - Names and catalogs supplied by this call
+ * @param publish - Replace the snapshot synchronously once all groups are ready
+ * @returns A promise that resolves after registration
+ */
+export async function registerBundles<Locale extends string>(
+	state: Pick<Store<LocaleState<Locale>>, "get" | "subscribe">,
+	base: MessageStore<Locale>,
+	locales: readonly Locale[],
+	parts: Bundles<Locale>,
+	publish: (next: LocaleState<Locale>) => void,
+): Promise<void> {
+	// Capture the names now so the same catalogs are loaded and registered.
+	const requested = Object.entries(parts);
+	// Every await can change the language or let another route claim a name.
+	while (true) {
+		const current = state.get();
+		const missing = missingBundles<Locale>(
+			current.bundles,
+			requested,
+			base,
+			locales,
+		);
+		if (!missing.length) break;
+		const chain = current.request ? undefined : current.chain;
+		if (!chain || !missing.every((store) => store.has(chain))) {
+			await waitForBundles(state.subscribe, missing, chain);
+			continue;
+		}
+
+		// Check and publish in one turn. A failed batch never exposes partial groups.
+		const bundles = {
+			...current.bundles,
+			...Object.fromEntries(requested),
+		};
+		const messages = bundleStore<Locale>(bundles, base);
+		publish({ bundles, messages, chain });
+		break;
+	}
 }

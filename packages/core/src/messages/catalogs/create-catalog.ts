@@ -10,13 +10,9 @@ import type {
 	Translate,
 } from "../translator/translator.types.ts";
 import { type Bundles, type BundleSources, bundleStore } from "./bundles.ts";
+import { catalogStore, type StoredCatalog } from "./catalog-store.ts";
 import type { MessageKey } from "./catalogs.types.ts";
-import {
-	catalogStore,
-	createMessageStore,
-	type MessageStore,
-	snapshot,
-} from "./message-store.ts";
+import { createMessageStore, snapshot } from "./message-store.ts";
 import type {
 	MessagesFrom,
 	MessageSources,
@@ -104,12 +100,11 @@ export type Catalog<
 	Default extends Locale,
 	Sources extends MessageSources<Locale>,
 	AppFormats extends Formats = Formats,
-> = {
+> = StoredCatalog<Locale> & {
 	/** The config of the app. */
 	readonly config: Config<Locale, Default, AppFormats>;
 	/** Reload lazy sources on next access. Existing snapshots remain unchanged. */
 	readonly invalidate: (locale?: Locale) => void;
-	readonly [catalogStore]: MessageStore<Locale>;
 	/** Gives `t` and `format` in one locale. `await` it when a locale is downloaded. */
 	readonly forLocale: (
 		locale: Locale,
