@@ -1,4 +1,4 @@
-import type { MessagesIn } from "../catalogs/catalogs.types.ts";
+import type { MessagesIn } from "../catalogs/messages.types.ts";
 import type { Value } from "../formatting/formatting.types.ts";
 
 /** ICU permits spaces around an argument name and its format. */

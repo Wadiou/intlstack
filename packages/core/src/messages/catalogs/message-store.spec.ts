@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createMessageStore, snapshot } from "./message-store.ts";
+import { createMessageStore, captureMessages } from "./message-store.ts";
 
 const en = { title: "Shop" };
 const fr = { title: "Boutique" };
@@ -9,7 +9,7 @@ describe(createMessageStore, () => {
 	it("shares an in-flight fallback across readers and preserves earlier snapshots", async () => {
 		const french = vi.fn<() => Promise<typeof fr>>(async () => fr);
 		const store = createMessageStore(["en", "fr", "fr-CA"], { en, fr: french });
-		const before = snapshot(store, ["en", "fr"]);
+		const before = captureMessages(store, ["en", "fr"]);
 
 		await Promise.all([
 			store.load(["fr-CA", "fr", "en"]),
@@ -19,7 +19,7 @@ describe(createMessageStore, () => {
 
 		expect(french).toHaveBeenCalledOnce();
 		expect(before).toStrictEqual({ en });
-		expect(snapshot(store, ["en", "fr"])).toStrictEqual({ en, fr });
+		expect(captureMessages(store, ["en", "fr"])).toStrictEqual({ en, fr });
 		expect(store.has(["fr-CA", "fr", "en"])).toBeTruthy();
 	});
 
@@ -41,7 +41,7 @@ describe(createMessageStore, () => {
 		]);
 		expect(store.has(["fr"])).toBeFalsy();
 		await store.load(["fr", "en"]);
-		expect(snapshot(store, ["en", "fr"])).toStrictEqual({ en, fr });
+		expect(captureMessages(store, ["en", "fr"])).toStrictEqual({ en, fr });
 		expect(english).toHaveBeenCalledOnce();
 		expect(french).toHaveBeenCalledTimes(2);
 	});
@@ -71,8 +71,10 @@ describe(createMessageStore, () => {
 		await first.load(["en"]);
 		expect(second.has(["en"])).toBeFalsy();
 		await second.load(["en"]);
-		expect(snapshot(first, ["en"])).toStrictEqual({ en });
-		expect(snapshot(second, ["en"])).toStrictEqual({ en: { title: "Store" } });
+		expect(captureMessages(first, ["en"])).toStrictEqual({ en });
+		expect(captureMessages(second, ["en"])).toStrictEqual({
+			en: { title: "Store" },
+		});
 	});
 });
 
@@ -85,6 +87,45 @@ describe("a JSON file imported through a bundler", () => {
 
 		await store.load(["fr"]);
 
-		expect(snapshot(store, ["fr"])).toStrictEqual({ fr: content });
+		expect(captureMessages(store, ["fr"])).toStrictEqual({ fr: content });
+	});
+});
+
+describe("download invalidation", () => {
+	it("ignores a failed obsolete request after a replacement has succeeded", async () => {
+		let rejectOld!: (error: Error) => void;
+		// oxlint-disable-next-line promise/avoid-new -- fail the original download after its replacement
+		const old = new Promise<typeof fr>((_resolve, reject) => {
+			rejectOld = reject;
+		});
+		const load = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockReturnValueOnce(old)
+			.mockResolvedValue(fr);
+		const store = createMessageStore(["fr"], { fr: load });
+		const original = store.load(["fr"]);
+		store.invalidate("fr");
+		await store.load(["fr"]);
+		const revision = store.revision(["fr"]);
+		rejectOld(new Error("offline"));
+		await original;
+		expect(store.get("fr")).toBe(fr);
+		expect(store.revision(["fr"])).toBe(revision);
+		expect(load).toHaveBeenCalledTimes(2);
+	});
+
+	it("reports the replacement failure once without starting a third download", async () => {
+		const load = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockResolvedValueOnce(fr)
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValue(fr);
+		const store = createMessageStore(["fr"], { fr: load });
+		const original = store.load(["fr"]);
+		store.invalidate("fr");
+		await expect(original).rejects.toMatchObject({ code: "LOAD_FAILED" });
+		expect(load).toHaveBeenCalledTimes(2);
+		await store.load(["fr"]);
+		expect(store.get("fr")).toBe(fr);
 	});
 });

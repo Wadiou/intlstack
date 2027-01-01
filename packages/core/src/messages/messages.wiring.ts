@@ -8,25 +8,22 @@ import type {
 	MessageGroup,
 	MessageKey,
 	MessagesIn,
-} from "./catalogs/catalogs.types.ts";
+} from "./catalogs/messages.types.ts";
+import type {
+	DefaultMessages,
+	LoadedMessages,
+} from "./catalogs/sources.types.ts";
 import { formatMessage } from "./formatting/format-message.ts";
 import { formatRich } from "./formatting/format-rich.ts";
 import type { MessageFormats } from "./formatting/formatting.types.ts";
 import { parseMessage } from "./parsing/parse-message.ts";
 import { createTranslate } from "./translator/translate.ts";
 import type {
-	DefaultMessages,
-	LoadedMessages,
 	MessageWriter,
 	Translate,
 	TranslatorOptions,
 	UntypedOptions,
 } from "./translator/translator.types.ts";
-
-/** Only a message with one of these needs to be parsed. */
-const syntax = /[{']/u;
-/** The same, when tags are read. */
-const richSyntax = /[{'<]/u;
 
 /**
  * Joins the parser and the formats into writers for the messages of one locale.
@@ -66,17 +63,10 @@ export function createMessageWriters(
 		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
 
 		return {
-			// Without "{" or an apostrophe, there is nothing to parse: "Shop" => "Shop"
 			write: (message, values) =>
-				syntax.test(message)
-					? formatMessage(parse(message), values, messageFormats)
-					: message,
-
-			// The same, but "<" counts too.
+				formatMessage(parse(message), values, messageFormats),
 			writeRich: (message, values) =>
-				richSyntax.test(message)
-					? formatRich(parseRich(message), values, messageFormats)
-					: [message],
+				formatRich(parseRich(message), values, messageFormats),
 		};
 	});
 }

@@ -145,3 +145,23 @@ describe("the places of the app", () => {
 		]);
 	});
 });
+
+describe("provider isolation", () => {
+	it("leaves lower priority providers untouched once the language is known", async () => {
+		const unused = vi.fn<() => false>(() => false);
+		const fallback = custom({
+			client: false,
+			get server() {
+				return unused();
+			},
+		});
+		const settings = { persist: [cookie(), fallback] };
+		await expect(find("/ar", {}, settings)).resolves.toMatchObject({
+			from: "url",
+		});
+		await expect(
+			find("/", { cookie: "LOCALE=en" }, settings),
+		).resolves.toMatchObject({ from: "persist" });
+		expect(unused).not.toHaveBeenCalled();
+	});
+});

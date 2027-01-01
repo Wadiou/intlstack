@@ -194,6 +194,11 @@ catalog, so the messages are downloaded once:
 const i18n = createI18n({ catalog, locale: "fr" });
 ```
 
+For hydration, send the `messages` from `await catalog.forLocale("fr")` to the browser. Pass them to
+`createI18n({ config, locale: "fr", messages })`. This keeps each language separate so the translator can
+apply the right plural rules. For display, `i18n.getSnapshot().messages` and React's `useMessages()` give
+you one tree with missing entries filled from fallback languages.
+
 ### Add a feature to a running app
 
 Load the feature before rendering its first screen. The returned value is the same instance with the new keys
@@ -258,7 +263,7 @@ On a server, the machine's time zone is not the reader's. Pass the one you know,
 If you already have a translator, use `translateIn` to work inside a group. It reuses the messages and locale of `t`.
 
 ```ts
-import { translateIn } from "intlstack/state";
+import { translateIn } from "intlstack";
 
 // For messages like { cart: { items: "{count} items" } }
 const cart = translateIn(t, "cart");

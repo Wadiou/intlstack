@@ -63,7 +63,8 @@ export function createPathnames<Locale extends string>(
 				reverse.set(key, internal);
 			}
 
-			if (publicPath !== internal) names.set(internal, publicPath);
+			// An explicit identity translation stops a parent rule from rewriting this child.
+			if (translations[locale] !== undefined) names.set(internal, publicPath);
 		}
 	}
 

@@ -165,12 +165,17 @@ In `app/home.tsx`, use the translation hooks for a heading and a language button
 import { useLocale, useTranslations } from "@intlstack/react-router";
 
 export default function Home() {
-	const { locale, setLocale } = useLocale();
+	const { locale, pending, setLocale } = useLocale();
+	const target = locale === "en" ? "fr" : "en";
 	const t = useTranslations();
 	return (
 		<>
 			<h1>{t("title")}</h1>
-			<button type="button" onClick={() => setLocale(locale === "en" ? "fr" : "en")}>
+			<button
+				type="button"
+				aria-busy={pending === target}
+				onClick={() => setLocale(target).catch(console.error)}
+			>
 				{locale === "en" ? "Français" : "English"}
 			</button>
 		</>
@@ -180,6 +185,7 @@ export default function Home() {
 
 Calling `setLocale("fr")` saves French and replaces the current URL with the French URL.
 When the URL stays the same, React Router revalidates the loaders instead.
+The promise waits for navigation or revalidation. If the router rejects it, the button clears its busy state.
 
 ## Keep the current locale when navigating
 

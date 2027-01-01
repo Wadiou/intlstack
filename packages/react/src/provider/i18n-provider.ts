@@ -9,11 +9,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 
-import {
-	LocaleContext,
-	ToolsContext,
-	MessagesContext,
-} from "./i18n-context.ts";
+import { LocaleContext, ToolsContext } from "./i18n-context.ts";
 
 /**
  * What `I18nProvider` needs.
@@ -63,23 +59,28 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
  * @internal
  * @param props - The store and its children
  * @param setLocale - The action exposed by useLocale
- * @param switching - Locale being requested by a page router
+ * @param pendingLocale - Locale being requested by a page router
  * @returns The children with translation and locale controls
  */
 export function useProvider(
 	props: I18nProviderProps,
 	setLocale: RegisteredI18n["setLocale"],
-	switching?: RegisteredLocale,
+	pendingLocale?: RegisteredLocale,
 ): ReactElement {
 	const { children, i18n, now } = props;
 	const { config, getSnapshot, setTimeZone, subscribe } = i18n;
-	const view = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-
-	const { locale, timeZone, t } = view;
-	const pending = switching ?? view.pending;
+	const {
+		locale,
+		timeZone,
+		t,
+		pending: loadingLocale,
+	} = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+	const pending = pendingLocale ?? loadingLocale;
 	// Pending changes keep the tools of the active locale.
 	const tools = useMemo(
 		() => ({
+			// Capture lazy messages with their translator, independently of pending updates.
+			snapshot: getSnapshot(),
 			t,
 			config,
 			locale,
@@ -87,7 +88,7 @@ export function useProvider(
 			setTimeZone,
 			now: now === undefined ? undefined : new Date(now),
 		}),
-		[t, config, locale, timeZone, setTimeZone, now],
+		[getSnapshot, t, config, locale, timeZone, setTimeZone, now],
 	);
 	const controls = useMemo(
 		() => ({ locale, pending, setLocale }),
@@ -97,10 +98,6 @@ export function useProvider(
 	return createElement(
 		LocaleContext.Provider,
 		{ value: controls },
-		createElement(
-			ToolsContext.Provider,
-			{ value: tools },
-			createElement(MessagesContext.Provider, { value: view }, children),
-		),
+		createElement(ToolsContext.Provider, { value: tools }, children),
 	);
 }

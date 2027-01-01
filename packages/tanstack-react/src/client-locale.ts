@@ -1,7 +1,11 @@
 import type { RouterHistory } from "@tanstack/react-router";
 
+import {
+	getCurrentUrl,
+	refreshLinks,
+	replaceCurrentUrl,
+} from "./router-history.ts";
 import type { SetupI18nOptions } from "./setup-i18n.ts";
-import { getCurrentUrl, refreshLinks, replaceCurrentUrl } from "./utils.ts";
 
 /**
  * Puts the current locale in the current URL, when it has another one.
@@ -38,7 +42,7 @@ function localizeCurrentUrl(options: SetupI18nOptions): void {
  * **Example** (Saved locale is `fr`, current URL is `/about`)
  *
  * ```ts
- * await initLocale({ router, i18n, routing });
+ * await initializeClient({ router, i18n, routing });
  *
  * i18n.locale; // => "fr"
  * window.location.pathname; // => "/fr/about"
@@ -47,7 +51,7 @@ function localizeCurrentUrl(options: SetupI18nOptions): void {
  * **Example** (Saved locale is `fr`, current URL is `/en/about`)
  *
  * ```ts
- * await initLocale({ router, i18n, routing });
+ * await initializeClient({ router, i18n, routing });
  *
  * i18n.locale; // => "en", and "en" is saved
  * window.location.pathname; // => "/about"
@@ -55,9 +59,11 @@ function localizeCurrentUrl(options: SetupI18nOptions): void {
  *
  * @internal
  * @param options - The router, i18n and routing
- * @returns Resolves when all of it is done. Never rejects.
+ * @returns Resolves after activating the initial locale and subscribing to subsequent changes.
  */
-export async function initLocale(options: SetupI18nOptions): Promise<void> {
+export async function initializeClient(
+	options: SetupI18nOptions,
+): Promise<void> {
 	const { i18n, router, routing } = options;
 
 	// A static page is already interactive. Navigation can happen during either await.
@@ -73,7 +79,10 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
 		if (url !== getCurrentUrl(router)) continue;
 
 		refreshLinks(router);
-		if (url && redirect) replaceCurrentUrl(router, redirect);
+		// A failed load leaves the previous language active. Keep its URL too.
+		if (url && redirect && i18n.locale === locale)
+			replaceCurrentUrl(router, redirect);
+		syncLocaleWithHistory(options);
 		return;
 	}
 }
@@ -84,17 +93,30 @@ export async function initLocale(options: SetupI18nOptions): Promise<void> {
  * **Example** (Current URL is `/about?page=2`)
  *
  * ```ts
- * syncLocale({ router, i18n, routing });
+ * syncLocaleWithHistory({ router, i18n, routing });
  * await i18n.setLocale("fr"); // the URL is "/fr/about?page=2", and "fr" is saved
  * ```
  *
  * @internal
  * @param options - The router, i18n and routing
  */
-export function syncLocale(options: SetupI18nOptions): void {
+export function syncLocaleWithHistory(options: SetupI18nOptions): void {
 	const { i18n, router, routing } = options;
 	let lastLocale = i18n.locale;
-	let latest: Promise<string> | undefined;
+	let latestSave: Promise<string> | undefined;
+
+	const savePreference = async (locale: typeof i18n.locale) => {
+		const url = getCurrentUrl(router);
+		const saving = routing.client.changeLocale(url ?? "/", locale);
+		latestSave = saving;
+		const target = await saving;
+		if (
+			saving === latestSave &&
+			url === getCurrentUrl(router) &&
+			!target.startsWith("/")
+		)
+			window.location.replace(target);
+	};
 
 	i18n.subscribe(() => {
 		const { locale } = i18n;
@@ -109,26 +131,14 @@ export function syncLocale(options: SetupI18nOptions): void {
 		// "/about?page=2" => "/fr/about?page=2"
 		localizeCurrentUrl(options);
 
-		// Saves "fr". Not awaited: a slow account must not delay the URL.
-		const save = async () => {
-			const url = getCurrentUrl(router);
-			const saving = routing.client.changeLocale(url ?? "/", locale);
-			latest = saving;
-			const target = await saving;
-			// A slow save must not take the user back to the page they left.
-			if (
-				saving === latest &&
-				url === getCurrentUrl(router) &&
-				!target.startsWith("/")
-			)
-				window.location.replace(target);
-		};
-
-		void save();
+		// A slow account must not delay local links or history.
+		void savePreference(locale);
 	});
 
 	const history: RouterHistory = router.history;
 	history.subscribe(({ action }) => {
+		// Every history entry supersedes a domain switch, even a return to the same URL.
+		latestSave = undefined;
 		// A new page gets its URL from a link, so it is already correct.
 		if (action.type === "PUSH" || action.type === "REPLACE") return;
 

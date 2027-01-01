@@ -12,8 +12,13 @@ const writer = (
 ): MessageWriter => ({ write, writeRich });
 
 const messages = {
-	ca: { a: "ca a" },
-	es: { a: "es a", b: "es b", group: { c: "es c" } },
+	ca: { a: "ca {a}", plain: "Shop" },
+	es: {
+		a: "es {a}",
+		b: "es {b}",
+		group: { c: "es {c}" },
+		plainFallback: "Tienda",
+	},
 };
 
 /** Builds the function with fakes, so these specs need neither a parser nor `Intl`. */
@@ -35,11 +40,23 @@ function setup(
 }
 
 describe(createTranslate, () => {
+	it("reads raw and literal text without initializing a writer", () => {
+		const writerOf = vi.fn<() => MessageWriter>(() =>
+			writer(() => "formatted"),
+		);
+		const { translate } = setup(writerOf);
+
+		expect(translate.raw("b")).toBe("es {b}");
+		expect(translate("plain")).toBe("Shop");
+		expect(translate.rich("plainFallback")).toStrictEqual(["Tienda"]);
+		expect(writerOf).not.toHaveBeenCalled();
+	});
+
 	it("uses the first locale that has the text, and writes in that locale", () => {
 		const { onError, translate } = setup();
 
-		expect(translate("a")).toBe("ca:ca a");
-		expect(translate("b")).toBe("es:es b");
+		expect(translate("a")).toBe("ca:ca {a}");
+		expect(translate("b")).toBe("es:es {b}");
 		expect(onError).not.toHaveBeenCalled();
 	});
 
@@ -107,7 +124,7 @@ describe(createTranslate, () => {
 	it("looks inside its group, and reports the whole key", () => {
 		const { onError, translate } = setup(undefined, "group");
 
-		expect(translate("c")).toBe("es:es c");
+		expect(translate("c")).toBe("es:es {c}");
 		expect(translate.has("c")).toBeTruthy();
 		expect(translate.has("a")).toBeFalsy();
 		expect(translate("x")).toBe("[ca group.x MISSING_MESSAGE]");

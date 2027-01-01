@@ -159,3 +159,24 @@ describe("alternate links", () => {
 		);
 	});
 });
+
+describe("alternate links for nested pages", () => {
+	it("keeps the same canonical child across translated parents and custom prefixes", () => {
+		const routing = defineRouting({
+			config,
+			prefixes: { fr: "france" },
+			pathnames: {
+				"/shop": { fr: "/boutique" },
+				"/shop/help": { fr: "/shop/help" },
+			},
+		});
+		const en = "https://example.org/shop/help?q=1";
+		const fr = "https://example.org/france/shop/help?q=1";
+		for (const page of [en, fr])
+			expect(routing.alternateLinks(page)).toStrictEqual([
+				alternate("en", en),
+				alternate("fr", fr),
+				alternate("x-default", en),
+			]);
+	});
+});

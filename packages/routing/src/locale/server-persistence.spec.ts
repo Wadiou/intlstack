@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { cookie } from "./cookie.ts";
 import { custom } from "./custom.ts";
 import type { Persist } from "./locale.types.ts";
-import { saveServerLocale } from "./save-locale.ts";
+import { saveServerLocale } from "./server-persistence.ts";
 
 const save = async (persist: readonly Persist[]) => {
 	const onError = vi.fn<(error: IntlstackError) => void>();

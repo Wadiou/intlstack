@@ -6,7 +6,7 @@ import type {
 	Messages,
 	MessagesIn,
 	SameKeys,
-} from "./catalogs.types.ts";
+} from "./messages.types.ts";
 
 /** A text on its own, and one two groups deep. */
 type En = { title: string; cart: { total: { label: string } } };

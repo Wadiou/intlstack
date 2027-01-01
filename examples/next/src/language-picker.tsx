@@ -9,19 +9,21 @@ const languages = [
 ] as const;
 
 export function LanguagePicker() {
-	const { locale: current, setLocale } = useLocale();
+	const { locale: current, pending, setLocale } = useLocale();
 
 	return (
 		<div className="row">
 			{languages.map(({ locale, name }) => (
 				<button
+					aria-busy={pending === locale}
 					aria-pressed={locale === current}
 					key={locale}
 					lang={locale}
-					onClick={() => setLocale(locale)}
+					onClick={() => setLocale(locale).catch(console.error)}
 					type="button"
 				>
 					{name}
+					{pending === locale ? "…" : null}
 				</button>
 			))}
 		</div>

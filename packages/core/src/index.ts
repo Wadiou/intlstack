@@ -7,22 +7,23 @@ export { hasLocale } from "./locales/has-locale.ts";
 export { textDirection } from "./locales/text-direction.ts";
 
 // Messages
-export {
-	type Catalog,
-	createCatalog,
-	type LocaleTools,
-} from "./messages/catalogs/create-catalog.ts";
+export { createCatalog } from "./messages/catalogs/create-catalog.ts";
+export type {
+	Catalog,
+	LocaleTools,
+} from "./messages/catalogs/catalog.types.ts";
 export type {
 	MessageSource,
 	MessageSources,
 } from "./messages/catalogs/sources.types.ts";
-export type { Messages, SameKeys } from "./messages/catalogs/catalogs.types.ts";
+export type { Messages, SameKeys } from "./messages/catalogs/messages.types.ts";
 export type {
 	RenderTag,
 	RichValues,
 	Values,
 } from "./messages/formatting/formatting.types.ts";
 export { createTranslator } from "./messages/messages.wiring.ts";
+export { translateIn } from "./messages/translator/translate-in.ts";
 export type { Translate } from "./messages/translator/translator.types.ts";
 
 // Numbers, dates and lists

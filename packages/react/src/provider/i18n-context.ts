@@ -35,14 +35,11 @@ export type TimeZoneControls = Pick<RegisteredI18n, "timeZone" | "setTimeZone">;
 
 /** The active language tools stay together while a new language is pending. */
 type Tools = {
+	readonly snapshot: { readonly messages: Messages };
 	readonly now: Date | undefined;
 } & TimeZoneControls &
 	Pick<RegisteredI18n, "config" | "locale" | "t">;
 
-/** Pass the snapshot through without reading its lazy messages getter. */
-export const MessagesContext = /* @__PURE__ */ createContext<
-	{ readonly messages: Messages } | undefined
->(undefined);
 export const ToolsContext = /* @__PURE__ */ createContext<Tools | undefined>(
 	undefined,
 );

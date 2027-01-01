@@ -11,7 +11,7 @@ type ServerMiddleware = (
 ) => Promise<Response | undefined>;
 
 /** Routing selects a locale that the shared catalog can serve. */
-type Options<Locale extends string, Tools> = {
+type MiddlewareOptions<Locale extends string, Tools> = {
 	/** The same path as React Router's basename, for example "/shop". */
 	readonly basename?: string;
 	readonly routing: Routing<Locale>;
@@ -38,7 +38,7 @@ type Options<Locale extends string, Tools> = {
  * @returns The server middleware and its typed context key
  */
 export function createI18nMiddleware<Locale extends string, Tools>(
-	options: Options<Locale, Tools>,
+	options: MiddlewareOptions<Locale, Tools>,
 ): {
 	readonly middleware: ServerMiddleware;
 	readonly i18n: RouterContext<Awaited<Tools>>;
@@ -60,24 +60,26 @@ export function createI18nMiddleware<Locale extends string, Tools>(
 			method: request.method,
 			headers: request.headers,
 		});
+		let response: Response;
 		if (redirect) {
-			const headers = new Headers({
-				location: basename + redirect.replace(/^\/+/u, "/"),
-				"cache-control": "no-store",
+			response = new Response(null, {
+				status: 307,
+				headers: {
+					location: basename + redirect.replace(/^\/+/u, "/"),
+					"cache-control": "no-store",
+				},
 			});
-			for (const cookie of cookies) headers.append("set-cookie", cookie);
-			return new Response(null, { status: 307, headers });
+		} else {
+			context.set(i18n, await catalog.forLocale(locale));
+			const result = await next();
+			if (!(result instanceof Response)) return;
+			if (!cookies.length) return result;
+			// Loader responses can have immutable headers.
+			response = new Response(result.body, result);
 		}
 
-		context.set(i18n, await catalog.forLocale(locale));
-		const response = await next();
-		if (!(response instanceof Response)) return;
-		if (cookies.length === 0) return response;
-
-		// Responses returned by fetch can have immutable headers.
-		const copy = new Response(response.body, response);
-		for (const cookie of cookies) copy.headers.append("set-cookie", cookie);
-		return copy;
+		for (const cookie of cookies) response.headers.append("set-cookie", cookie);
+		return response;
 	};
 
 	return { middleware, i18n };

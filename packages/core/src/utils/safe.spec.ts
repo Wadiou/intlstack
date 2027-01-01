@@ -8,62 +8,46 @@ const broken = () => {
 	throw new Error("no");
 };
 
-/** Records the order of the calls. */
 function setup() {
-	const calls: string[] = [];
-	const error = vi.fn<Behaviour["onError"]>(() => {
-		calls.push("error");
-	});
-	const hooks = {
-		before: () => {
-			calls.push("before");
-		},
-		after: (result: string) => {
-			calls.push(`after ${result}`);
-		},
-		error,
-		finally: () => {
-			calls.push("finally");
-		},
-	};
+	const error = vi.fn<Behaviour["onError"]>();
 	const options = {
 		name: "number",
 		locale: "fr",
 		run: () => "1,234.5",
 		fallback: () => "1234.5",
-		hooks,
+		onError: error,
 	};
-	return { calls, error, hooks, options };
+	return { error, options };
 }
 
 describe(safe, () => {
-	it("returns the result, and calls the hooks in order", () => {
-		const { calls, options } = setup();
-
-		expect(safe(options)).toBe("1,234.5");
-		expect(calls).toStrictEqual(["before", "after 1,234.5", "finally"]);
+	it("leaves the error handler and fallback alone on success", () => {
+		const { error, options } = setup();
+		expect(safe({ ...options, fallback: broken })).toBe("1,234.5");
+		expect(error).not.toHaveBeenCalled();
 	});
 
-	it("returns the fallback when it throws, and calls the hooks in order", () => {
-		const { calls, options } = setup();
-
-		expect(safe({ ...options, run: broken })).toBe("1234.5");
-		expect(calls).toStrictEqual(["before", "error", "finally"]);
+	it("reports the original failure before returning a fallback", () => {
+		const { error, options } = setup();
+		const fallback = vi.fn<(error: IntlstackError) => string>(options.fallback);
+		expect(safe({ ...options, run: broken, fallback })).toBe("1234.5");
+		expect(error).toHaveBeenCalledBefore(fallback);
+		expect(fallback).toHaveBeenCalledWith(error.mock.calls[0]?.[0]);
 	});
 
-	it.each(["before", "after"])("handles an error in `%s` too", (hook) => {
-		const { error, hooks, options } = setup();
+	it("propagates a throwing error handler without retrying", () => {
+		const { options } = setup();
+		const onError = vi.fn<Behaviour["onError"]>(broken);
+		expect(() => safe({ ...options, run: broken, onError })).toThrow("no");
+		expect(onError).toHaveBeenCalledOnce();
+	});
 
-		expect(safe({ ...options, hooks: { ...hooks, [hook]: broken } })).toBe(
-			"1234.5",
+	it("does not report a failure in the fallback twice", () => {
+		const { error, options } = setup();
+		expect(() => safe({ ...options, run: broken, fallback: broken })).toThrow(
+			"no",
 		);
 		expect(error).toHaveBeenCalledOnce();
-	});
-
-	it("only needs the `error` hook", () => {
-		const { error, options } = setup();
-
-		expect(safe({ ...options, hooks: { error } })).toBe("1,234.5");
 	});
 
 	it("reports the error, with the key and the locale", () => {

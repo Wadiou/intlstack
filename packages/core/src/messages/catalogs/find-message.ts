@@ -1,4 +1,4 @@
-import type { Messages } from "./catalogs.types.ts";
+import type { Messages } from "./messages.types.ts";
 
 /**
  * Read only an object's own entries, including names such as `constructor`.

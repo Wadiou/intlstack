@@ -37,6 +37,19 @@ async function visit(
 }
 
 describe(createI18nProxy, () => {
+	it("rewrites custom prefixes to the locale folder without duplicating the base or decoding the query", async () => {
+		const response = await visit("/store/french/a-propos?q=a%23b&q=2", {
+			basePath: "/store",
+			routing: {
+				prefixes: { fr: "french" },
+				pathnames: { "/about": { fr: "/a-propos" } },
+			},
+		});
+		expect(getRewrittenUrl(response)).toBe(
+			`${site}/store/fr/about?q=a%23b&q=2`,
+		);
+	});
+
 	it("rewrites a domain and translated pathname beneath the base path", async () => {
 		const response = await visit("/store/a-propos?x=1", {
 			basePath: "/store",

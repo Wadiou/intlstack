@@ -26,6 +26,9 @@ export type I18nProviderProps = ReactI18nProviderProps & {
 /**
  * Gives the hooks and `Link` the locale of the page. In Next, `setLocale` opens the same page in the other locale.
  *
+ * The promise settles once Next schedules the replacement or refresh. React can still show the
+ * destination as pending while the next page renders.
+ *
  * **Example** (Around the whole app)
  *
  * ```tsx
@@ -43,14 +46,14 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 	// Without the `basePath`, which the router adds again: "/fr/about"
 	const pathname = usePathname();
 
-	const prepare = useCallback(
+	const prepareNavigation = useCallback(
 		async (locale: RegisteredLocale) => {
 			// Next supplies the app path without its basePath. Compare browser paths separately.
 			const { location } = window;
-			const current = location.pathname;
+			const browserPath = location.pathname;
 			const target = await routing.client.changeLocale(pathname, locale);
 			return () => {
-				if (location.pathname !== current) return;
+				if (location.pathname !== browserPath) return;
 
 				// An unprefixed route needs fresh server data even when its URL stays the same.
 				if (target === pathname) {
@@ -67,5 +70,5 @@ export function I18nProvider(props: I18nProviderProps): ReactElement {
 		[pathname, router, routing],
 	);
 
-	return usePageProvider(props, prepare, pathname);
+	return usePageProvider(props, prepareNavigation, pathname);
 }

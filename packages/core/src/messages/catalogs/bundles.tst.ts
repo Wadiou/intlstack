@@ -56,3 +56,26 @@ it("accepts only catalogs as bundles and keeps messages separate", () => {
 		bundles: { common: { hi: "Hello" } },
 	});
 });
+
+it("keeps the same typed keys and formats after hydrating a composed reader", async () => {
+	const shop = createCatalog({ config, bundles: { common, checkout } });
+	const reader = await shop.forLocale("fr");
+	const hydrated = createI18n({
+		config,
+		locale: reader.locale,
+		messages: reader.messages,
+	});
+	expect(hydrated.t).type.toBeCallableWith("common.hi", { name: "Jo" });
+	expect(hydrated.t).type.not.toBeCallableWith("checkout.pay", { n: "2" });
+	expect(reader.format.number).type.toBeCallableWith(2, "money");
+	expect(reader.format.number).type.not.toBeCallableWith(2, "unknown");
+});
+
+it("preserves a lazy catalog when copied into a feature module", async () => {
+	const feature = { ...checkout };
+	const page = createCatalog({ config, bundles: { feature } });
+	expect(page.forLocale("en")).type.toBeAssignableTo<Promise<unknown>>();
+	const { t } = await page.forLocale("en");
+	expect(t).type.toBeCallableWith("feature.pay", { n: 3 });
+	expect(t).type.not.toBeCallableWith("feature.pay", { n: "bad" });
+});

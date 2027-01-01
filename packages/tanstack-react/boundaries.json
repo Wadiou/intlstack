@@ -9,8 +9,17 @@
 		"wait-for-locale.ts",
 		"client-locale.ts"
 	],
-	"create-rewrite.ts": ["@tanstack/react-router", "setup-i18n.ts", "utils.ts"],
-	"client-locale.ts": ["@tanstack/react-router", "setup-i18n.ts", "utils.ts"],
+	"create-rewrite.ts": [
+		"@tanstack/react-router",
+		"setup-i18n.ts",
+		"router-history.ts",
+		"basepath.ts"
+	],
+	"client-locale.ts": [
+		"@tanstack/react-router",
+		"setup-i18n.ts",
+		"router-history.ts"
+	],
 	"create-wrap.ts": ["react", "@tanstack/react-router", "@intlstack/react"],
 	"wait-for-locale.ts": ["react", "create-wrap.ts"],
 	"start.ts": [
@@ -19,8 +28,9 @@
 		"@intlstack/routing",
 		"setup-i18n.ts",
 		"client-locale.ts",
-		"utils.ts"
+		"basepath.ts"
 	],
-	"utils.ts": ["@tanstack/react-router"],
-	"start-env.d.ts": []
+	"start-env.d.ts": [],
+	"router-history.ts": ["@tanstack/react-router", "basepath.ts"],
+	"basepath.ts": []
 }

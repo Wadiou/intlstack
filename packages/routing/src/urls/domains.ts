@@ -1,6 +1,9 @@
 import { IntlstackError } from "intlstack";
 
-import type { UrlParts } from "./localized-urls.ts";
+/** Validated deployment origins indexed by locale and host. */
+export type Domains<Locale extends string> = ReturnType<
+	typeof createDomains<Locale>
+>;
 
 /**
  * Use the platform URL parser for host names, ports, Unicode and protocol handling.
@@ -39,16 +42,7 @@ export function createDomains<Locale extends string>(
 	}
 
 	return {
-		lookup: (input: string | UrlParts) => {
-			if (typeof input !== "string")
-				return hosts.get(input.host?.toLowerCase() ?? "");
-			if (input.startsWith("/")) return;
-			try {
-				return hosts.get(new URL(input).host);
-			} catch {
-				// Relative paths carry no host.
-			}
-		},
+		lookup: (host: string) => hosts.get(host.toLowerCase()),
 		switchTo: (path: string, locale: Locale, basePath = "") => {
 			const base = destinations.get(locale);
 			if (!base) return path;

@@ -10,8 +10,11 @@ export type {
 } from "./provider/i18n-context.ts";
 export { useTimeZone } from "./locale/use-time-zone.ts";
 export { useLocale } from "./locale/use-locale.ts";
-export type { I18nProviderProps } from "./provider/i18n-provider.ts";
-export { I18nProvider } from "./provider/i18n-provider.ts";
+
+export {
+	I18nProvider,
+	type I18nProviderProps,
+} from "./provider/i18n-provider.ts";
 export type {
 	ReactRichValues,
 	ReactTranslate,

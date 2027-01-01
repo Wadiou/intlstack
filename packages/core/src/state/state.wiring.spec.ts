@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Behaviour } from "../config/config.types.ts";
 import { defineConfig } from "../config/define-config.ts";
 import { catalogStore } from "../messages/catalogs/catalog-store.ts";
-import type { Messages } from "../messages/catalogs/catalogs.types.ts";
 import { createCatalog } from "../messages/catalogs/create-catalog.ts";
+import type { Messages } from "../messages/catalogs/messages.types.ts";
 import { createI18n } from "./state.wiring.ts";
 
 const en = { hello: "Hello", onlyEnglish: "English" };
@@ -1088,5 +1088,91 @@ describe("registration during invalidation", () => {
 		expect(page.t("cart.hello")).toBe("Bonjour");
 		expect(listener).toHaveBeenCalledOnce();
 		expect(source).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("published messages", () => {
+	it("keeps the active translator when a failed switch refreshes a shared fallback", async () => {
+		const { config, onError } = setup();
+		const failing = download(fr);
+		const source = vi
+			.fn<() => Promise<typeof en>>()
+			.mockResolvedValueOnce(en)
+			.mockResolvedValue({ ...en, hello: "New" });
+		const catalog = createCatalog({
+			config,
+			messages: { en: source, fr: failing.source },
+		});
+		const app = createI18n({ catalog });
+		await app.setLocale("en");
+		const previous = app.t;
+		catalog.invalidate("en");
+		const switching = app.setLocale("fr");
+		await catalog.forLocale("en");
+		failing.fail();
+		await switching;
+		expect(app.pending).toBeUndefined();
+		expect(app.t).toBe(previous);
+		expect(app.t("hello")).toBe("Hello");
+		expect(onError).toHaveBeenCalledOnce();
+		await app.setLocale("en");
+		expect(app.t("hello")).toBe("New");
+	});
+
+	it("keeps the resolved tree across time zone changes even after a shared refresh", async () => {
+		const { config } = setup();
+		const source = vi
+			.fn<() => Promise<typeof fr>>()
+			.mockResolvedValueOnce(fr)
+			.mockResolvedValue({ hello: "Salut" });
+		const catalog = createCatalog({ config, messages: { en, fr: source } });
+		const app = createI18n({ catalog });
+		await app.setLocale("fr");
+		const previous = app.getSnapshot().messages;
+		catalog.invalidate("fr");
+		const reader = await catalog.forLocale("fr");
+		app.setTimeZone("Europe/Paris");
+		expect(app.getSnapshot().messages).toBe(previous);
+		expect(app.t("hello")).toBe("Bonjour");
+		expect(reader.messages.fr).toStrictEqual({ hello: "Salut" });
+		await app.setLocale("fr");
+		expect(app.t("hello")).toBe("Salut");
+	});
+});
+
+describe("locale changes during other updates", () => {
+	it("keeps a language selected by the time zone error hook", async () => {
+		const { config, onError } = setup();
+		const app = createI18n({
+			config,
+			messages: { en, fr },
+			timeZone: "Europe/Paris",
+		});
+		let change: Promise<void> | undefined;
+		onError.mockImplementationOnce(() => {
+			change = app.setLocale("fr");
+		});
+		app.setTimeZone("Invalid/Zone");
+		await change;
+		expect(app.locale).toBe("fr");
+		expect(app.timeZone).toBe(config.timeZone);
+		expect(app.t("hello")).toBe("Bonjour");
+	});
+
+	it("registers bundles for the active language after a failed switch", async () => {
+		const { config } = setup();
+		const failing = download(fr);
+		const app = createI18n({ config, messages: { en, fr: failing.source } });
+		const french = vi.fn<() => Promise<typeof fr>>(async () => fr);
+		const cart = createCatalog({ config, messages: { en, fr: french } });
+		const switching = app.setLocale("fr");
+		const adding = app.addBundles({ cart });
+		await Promise.resolve();
+		failing.fail();
+		await switching;
+		const page = await adding;
+		expect(page.locale).toBe("en");
+		expect(page.t("cart.hello")).toBe("Hello");
+		expect(french).not.toHaveBeenCalled();
 	});
 });

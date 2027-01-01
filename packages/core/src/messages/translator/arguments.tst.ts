@@ -2,11 +2,13 @@ import { expect, it } from "tstyche";
 
 import {
 	createTranslator,
+	translateIn,
 	createCatalog,
 	defineConfig,
 	type Messages,
+	type Translate,
 } from "../../index.ts";
-import { createI18n, translateIn } from "../../state/index.ts";
+import { createI18n } from "../../state/index.ts";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = {
@@ -203,4 +205,16 @@ it("skips literal prefixes without skipping quotes, nested keys or rich tags", (
 	expect(labels).type.toBeCallableWith("quoted", { value: 1 });
 	expect(labels.rich).type.not.toBeCallableWith("rich", { value: 1 });
 	expect(labels).type.not.toBeCallableWith("nested.key", { n: "1" });
+});
+
+declare const byKey: Translate<"cart.title" | "cart.total.label" | "other">;
+
+it("keeps relative keys when only the key union is known", () => {
+	const cart = translateIn(byKey, "cart");
+	expect(cart).type.toBeCallableWith("title");
+	expect(cart.raw).type.toBeCallableWith("total.label");
+	expect(cart).type.not.toBeCallableWith("other");
+	expect(cart.raw).type.not.toBeCallableWith("cart.title");
+	expect(cart.rich).type.not.toBeCallableWith("missing");
+	expect(translateIn(byKey, String("cart"))).type.toBeCallableWith("dynamic");
 });

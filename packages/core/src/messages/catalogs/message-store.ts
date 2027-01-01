@@ -1,7 +1,10 @@
 import { IntlstackError } from "../../core/errors/intlstack-error.ts";
-import type { LoadedMessages } from "../translator/translator.types.ts";
-import type { Messages } from "./catalogs.types.ts";
-import type { MessageSource, MessageSources } from "./sources.types.ts";
+import type { Messages } from "./messages.types.ts";
+import type {
+	LoadedMessages,
+	MessageSource,
+	MessageSources,
+} from "./sources.types.ts";
 
 /**
  * Keeps the messages of each locale, and downloads those that are missing.
@@ -39,7 +42,7 @@ export type MessageStore<Locale extends string> = {
  * @param chain - The requested locale followed by its fallbacks
  * @returns Only the messages currently available in this chain
  */
-export function snapshot<Locale extends string>(
+export function captureMessages<Locale extends string>(
 	store: MessageStore<Locale>,
 	chain: readonly Locale[],
 ): LoadedMessages<Locale> {
@@ -53,21 +56,15 @@ export function snapshot<Locale extends string>(
 }
 
 /**
- * Takes the messages out of a downloaded file.
- *
- * **Example** (A JSON file, from `import()` and from `fetch`)
- *
- * ```ts
- * readFile({ default: { title: "Boutique" } }); // => { title: "Boutique" }
- * readFile({ title: "Boutique" }); // => { title: "Boutique" }
- * ```
- *
- * @internal
- * @param file - The messages, or a module with them as its default export
- * @returns The messages
- * @throws `NOT_MESSAGES` when it is not an object, such as the HTML of a 404 page
+ * Read JSON from a fetch or dynamic import. A synchronous throw also becomes a rejected promise.
+ * @param source - Lazy catalog loader
+ * @returns The message tree inside the file
+ * @throws `NOT_MESSAGES` for invalid content
  */
-function readFile(file: Messages): Messages {
+async function downloadMessages(
+	source: LazySource["source"],
+): Promise<Messages> {
+	const file = await source();
 	// `import("./fr.json")` through a bundler gives { default: all, title: all.title }: each other key repeats one of
 	// `default`. In a catalog that has a group named "default", the other keys are its own.
 	const inner = file?.default;
@@ -84,6 +81,14 @@ function readFile(file: Messages): Messages {
 
 	return content;
 }
+
+/** One generation of a lazy locale. Invalidation replaces the entry, keeping the last good messages. */
+type LazySource = {
+	readonly source: () => Promise<Messages>;
+	revision: number;
+	ready: boolean;
+	pending?: Promise<void> | undefined;
+};
 
 /**
  * Creates a {@link MessageStore}.
@@ -116,76 +121,57 @@ export function createMessageStore<Locale extends string>(
 	locales: readonly Locale[],
 	sources: MessageSources<Locale>,
 ): MessageStore<Locale> {
-	// The messages included in the app: { en: { title: "Shop" } }
 	const loaded: Partial<Record<Locale, Messages>> = {};
-
-	// The locales still to download, with their function: "fr" => () => import("./fr.json")
-	const missing = new Map<Locale, () => Promise<void>>();
-
-	const revisions = new Map<Locale, number>();
-	const resets = new Map<Locale, () => void>();
+	const lazy = new Map<Locale, LazySource>();
 	for (const locale of locales) {
 		const source: MessageSource | undefined = sources[locale];
-		if (!source) continue;
-		if (typeof source !== "function") {
-			loaded[locale] = source;
-			continue;
-		}
-
-		// Share this download until it succeeds or the next call retries it.
-		let pending: Promise<void> | undefined;
-		let generation = 0;
-		const download = async (version: number) => {
-			const value = readFile(await source());
-			// An older response must never overwrite a newer download.
-			if (generation !== version) {
-				await missing.get(locale)?.();
-				return;
-			}
-
-			loaded[locale] = value;
-			revisions.set(locale, version + 1);
-			missing.delete(locale);
-		};
-
-		const load = () => {
-			const version = generation;
-			// A synchronous throw also needs to clear pending after the assignment.
-			const retryOnFailure = (cause: unknown): never => {
-				if (version === generation) pending = undefined;
-				throw new IntlstackError("LOAD_FAILED", { detail: locale, cause });
-			};
-
-			pending ??= download(version).catch(retryOnFailure);
-			return pending;
-		};
-
-		resets.set(locale, () => {
-			generation += 1;
-			pending = undefined;
-			missing.set(locale, load);
-		});
-		missing.set(locale, load);
+		if (typeof source === "function")
+			lazy.set(locale, { source, revision: 0, ready: false });
+		else if (source) loaded[locale] = source;
 	}
 
+	const load = (locale: Locale): Promise<void> | undefined => {
+		const entry = lazy.get(locale);
+		if (!entry || entry.ready) return;
+		if (entry.pending) return entry.pending;
+
+		// A stale reader joins the replacement. Its failure must propagate without another retry.
+		const download = async (): Promise<void> => {
+			let messages: Messages;
+			try {
+				messages = await downloadMessages(entry.source);
+			} catch (error) {
+				if (lazy.get(locale) !== entry) return load(locale);
+				entry.pending = undefined;
+				throw new IntlstackError("LOAD_FAILED", {
+					detail: locale,
+					cause: error,
+				});
+			}
+
+			if (lazy.get(locale) !== entry) return load(locale);
+			loaded[locale] = messages;
+			entry.revision += 1;
+			entry.ready = true;
+		};
+
+		entry.pending = download();
+		return entry.pending;
+	};
+
 	return {
-		// Only successful downloads advance the revision of the affected chain.
-		revision: (wanted) =>
-			wanted.reduce((total, key) => total + (revisions.get(key) ?? 0), 0),
+		revision: (chain) =>
+			chain.reduce((sum, locale) => sum + (lazy.get(locale)?.revision ?? 0), 0),
 		invalidate: (locale) => {
-			if (locale === undefined) {
-				for (const reset of resets.values()) reset();
-			} else {
-				resets.get(locale)?.();
+			for (const key of locale === undefined ? lazy.keys() : [locale]) {
+				const entry = lazy.get(key);
+				if (entry)
+					lazy.set(key, { ...entry, pending: undefined, ready: false });
 			}
 		},
-		included: missing.size === 0,
+		included: lazy.size === 0,
 		get: (locale) => loaded[locale],
-
-		has: (wanted) => !wanted.some((locale) => missing.has(locale)),
-
-		// All at the same time: ["fr-CA", "fr", "en"]
-		load: (wanted) =>
-			Promise.all(wanted.map((locale) => missing.get(locale)?.())),
+		has: (chain) => chain.every((locale) => lazy.get(locale)?.ready !== false),
+		load: (chain) => Promise.all(chain.map(load)),
 	};
 }
