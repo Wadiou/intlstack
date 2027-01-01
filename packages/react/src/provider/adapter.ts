@@ -46,7 +46,7 @@ export function usePageProvider(
 	props: PageProps,
 	prepareNavigation: (
 		locale: RegisteredLocale,
-	) => Promise<void> | Promise<() => void | Promise<void>>,
+	) => Promise<() => void | Promise<void>>,
 	pageKey?: string,
 ): ReactElement {
 	const latestRequest = useRef<{ pageKey: string | undefined } | undefined>(
@@ -78,7 +78,7 @@ export function usePageProvider(
 
 			const run = async () => {
 				const navigate = await prepareNavigation(locale);
-				if (!navigate || latestRequest.current !== request) return;
+				if (latestRequest.current !== request) return;
 				// Keep synchronous router failures on the caller's promise, outside React's error handling.
 				const openPage = async () => {
 					const loaders = navigate();

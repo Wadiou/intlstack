@@ -82,28 +82,33 @@ describe(usePageProvider, () => {
 		expect(result.current.pending).toBeUndefined();
 	});
 
-	it("rejects the caller and clears pending when navigation throws synchronously", async () => {
-		const i18n = createApp();
-		const error = new Error("cannot navigate");
-		const prepare = async () => () => {
-			throw error;
-		};
+	it.each(["preparation", "navigation"])(
+		"rejects the caller and clears pending when %s throws synchronously",
+		async (stage) => {
+			const i18n = createApp();
+			const error = new Error("cannot navigate");
+			const fail = () => {
+				throw error;
+			};
 
-		function Wrapper({ children }: { readonly children: ReactNode }) {
-			return usePageProvider(
-				{ i18n, children, routing: { localizeUrl } },
-				prepare,
-			);
-		}
+			const prepare = stage === "preparation" ? fail : async () => fail;
 
-		const { result } = renderHook(useLocale, { wrapper: Wrapper });
-		await act(async () => {
-			await expect(result.current.setLocale("fr")).rejects.toThrow(
-				"cannot navigate",
-			);
-		});
-		expect(result.current.pending).toBeUndefined();
-	});
+			function Wrapper({ children }: { readonly children: ReactNode }) {
+				return usePageProvider(
+					{ i18n, children, routing: { localizeUrl } },
+					prepare,
+				);
+			}
+
+			const { result } = renderHook(useLocale, { wrapper: Wrapper });
+			await act(async () => {
+				await expect(result.current.setLocale("fr")).rejects.toThrow(
+					"cannot navigate",
+				);
+			});
+			expect(result.current.pending).toBeUndefined();
+		},
+	);
 
 	it("settles without navigating when the provider unmounts during a save", async () => {
 		const i18n = createApp();
@@ -136,14 +141,15 @@ describe(usePageProvider, () => {
 
 	it("routes locale requests while the original store supplies live snapshots", async () => {
 		const i18n = createApp();
-		const setLocale = vi
-			.fn<typeof i18n.setLocale>()
-			.mockResolvedValue(undefined);
+		const navigate = vi.fn<() => void>();
+		const prepare = vi
+			.fn<(locale: string) => Promise<typeof navigate>>()
+			.mockResolvedValue(navigate);
 
 		function Wrapper({ children }: { readonly children: ReactNode }) {
 			return usePageProvider(
 				{ i18n, children, routing: { localizeUrl } },
-				setLocale,
+				prepare,
 			);
 		}
 
@@ -158,11 +164,13 @@ describe(usePageProvider, () => {
 			},
 		);
 		await act(async () => result.current.controls.setLocale("fr"));
-		expect(setLocale).toHaveBeenCalledExactlyOnceWith("fr");
-		expect(result.current.title).toBe("Shop");
-		expect(result.current.link).toBe("/en/cart");
+		expect(prepare).toHaveBeenCalledExactlyOnceWith("fr");
+		expect(navigate).toHaveBeenCalledOnce();
+		expect(result.current).toMatchObject({ title: "Shop", link: "/en/cart" });
 		await act(async () => i18n.setLocale("fr"));
-		expect(result.current.title).toBe("Boutique");
-		expect(result.current.link).toBe("/fr/cart");
+		expect(result.current).toMatchObject({
+			title: "Boutique",
+			link: "/fr/cart",
+		});
 	});
 });
