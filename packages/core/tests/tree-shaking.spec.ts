@@ -30,6 +30,16 @@ describe("an app loads only what it uses", () => {
 		expect(manifest).not.toHaveProperty("peerDependencies");
 	});
 
+	it.each(["translateIn", "hasLocale"])(
+		"keeps %s independent of the message and formatting engines",
+		async (name) => {
+			const code = await bundle(name);
+
+			expect(code).not.toContain("Intl.");
+			expect(gzipSync(code, { level: 9 }).length).toBeLessThanOrEqual(256);
+		},
+	);
+
 	it("leaves lists and relative time out of an app with only messages", async () => {
 		const code = await bundle("createTranslator, defineConfig");
 
