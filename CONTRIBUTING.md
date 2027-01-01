@@ -24,7 +24,7 @@ For asynchronous APIs, describe the success result, what happens on failure and 
 
 ## Types and data shapes
 
-Use `Options` for new factory inputs, `Config` for resolved configuration and `Props` for React component inputs. Keep existing exported spellings such as `Settings` until a migration is agreed. Use `State` for the owner’s working data and `Snapshot` for a published view. A provider supplies operations. A result describes their outcome.
+Use `Options` for new factory inputs and `Props` for React component inputs. Keep `Settings` for the input to `defineConfig` and `Config` for its checked result with defaults applied. Use `State` for the owner’s working data and `Snapshot` for a published view. A provider supplies operations. A result describes their outcome.
 
 Name local variables when the same public property carries different shapes.
 
