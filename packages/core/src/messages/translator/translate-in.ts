@@ -6,6 +6,15 @@ import type {
 import type { Values } from "../formatting/formatting.types.ts";
 import type { Translate } from "./translator.types.ts";
 
+/** Strip the group from known keys and leave dynamic lookups open. */
+type RelativeKey<Key extends string, Group extends string> = string extends
+	| Key
+	| Group
+	? string
+	: Key extends `${Group}.${infer Local}`
+		? Local
+		: never;
+
 /** A translate function, whatever its keys are. */
 type AnyTranslate = {
 	(key: never, values?: Values): string;
@@ -41,6 +50,11 @@ export function translateIn<
 	translate: Translate<Key, Source>,
 	namespace: Group,
 ): Translate<MessageKey<MessagesIn<Source, Group>>, MessagesIn<Source, Group>>;
+// A translator passed as Translate<Keys> has no source tree to look up.
+export function translateIn<Key extends string, const Group extends string>(
+	translate: Translate<Key>,
+	namespace: Group,
+): Translate<RelativeKey<Key, Group>>;
 // Adapters can supply their own keys for groups registered outside this catalog.
 export function translateIn<Key extends string>(
 	translate: AnyTranslate,
