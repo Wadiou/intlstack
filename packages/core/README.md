@@ -270,7 +270,7 @@ const cart = translateIn(t, "cart");
 cart("items", { count: 3 }); // Same as t("cart.items", { count: 3 })
 ```
 
-The existing `intlstack/state` import also works. With literal messages and a known group, TypeScript checks the keys, arguments and rich text tags inside that group.
+With literal messages and a known group, TypeScript checks the keys, arguments and rich text tags inside that group.
 For a group name only known at runtime, use `cart.has(key)` to check a key before translating it.
 
 `createTranslator` gives only `t`, and `createFormatter` gives only `format`. Use them when you need just one of the two.

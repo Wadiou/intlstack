@@ -48,14 +48,6 @@ An earlier call can finish after a newer choice, so use the active locale for th
 > **Status: early.** The packages are on npm, and the API still changes between `0.x` versions. There is no command
 > line tool yet: finding missing translations is planned.
 
-## Preparing for 0.3.0
-
-The planned upgrade keeps the existing package paths and function names. Check these call sites when upgrading from 0.2.7.
-
-1. **Scoped translations.** You can keep importing `translateIn` from `intlstack/state`. The new root export is the same function. If you pass a translator typed as `Translate<"cart.items" | "title">`, TypeScript now checks the relative keys too. Use `cart("items")` inside the group and `t("title")` outside it.
-2. **Language selectors.** Handle rejected navigation promises. Use `pending` for progress and the active `locale` for the selected option. Test two quick switches and a failed load. The [adapter table](#when-a-locale-switch-finishes) explains when each promise resolves.
-3. **Localized routes.** If you added workarounds for translated links, test a nested page, the home page and an absolute URL on each configured domain. Check the generated alternate links before removing any workaround.
-
 ## Contributing
 
 See [Naming and responsibilities](CONTRIBUTING.md) when contributing to the packages.
