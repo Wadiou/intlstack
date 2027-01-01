@@ -25,11 +25,6 @@ import type {
 	UntypedOptions,
 } from "./translator/translator.types.ts";
 
-/** Only a message with one of these needs to be parsed. */
-const syntax = /[{']/u;
-/** The same, when tags are read. */
-const richSyntax = /[{'<]/u;
-
 /**
  * Joins the parser and the formats into writers for the messages of one locale.
  *
@@ -68,17 +63,10 @@ export function createMessageWriters(
 		const messageFormats: MessageFormats = { ...formatsOf(timeZone), plural };
 
 		return {
-			// Without "{" or an apostrophe, there is nothing to parse: "Shop" => "Shop"
 			write: (message, values) =>
-				syntax.test(message)
-					? formatMessage(parse(message), values, messageFormats)
-					: message,
-
-			// The same, but "<" counts too.
+				formatMessage(parse(message), values, messageFormats),
 			writeRich: (message, values) =>
-				richSyntax.test(message)
-					? formatRich(parseRich(message), values, messageFormats)
-					: [message],
+				formatRich(parseRich(message), values, messageFormats),
 		};
 	});
 }

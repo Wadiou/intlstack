@@ -7,6 +7,9 @@ import type { RichValues, Values } from "../formatting/formatting.types.ts";
 import { translateIn } from "./translate-in.ts";
 import type { MessageWriter, Translate } from "./translator.types.ts";
 
+const syntax = /[{']/u;
+const richSyntax = /[{'<]/u;
+
 /** What the translate function works with. */
 type TranslateParts<Locale extends string> = Pick<
 	Behaviour,
@@ -68,7 +71,7 @@ export function createTranslate<Locale extends string, Key extends string>(
 	// Finds a message and writes it. When it fails, `onError` is called, and the text of `onMissing` is used.
 	const write = <Result>(
 		key: string,
-		run: (writer: MessageWriter, message: string) => Result,
+		run: (message: string, source: Locale) => Result,
 		fallback: (text: string) => Result,
 	): Result =>
 		safe({
@@ -81,16 +84,19 @@ export function createTranslate<Locale extends string, Key extends string>(
 				if (!found)
 					throw new IntlstackError("MISSING_MESSAGE", { detail: key });
 
-				return run(writerOf(found.locale), found.message);
+				return run(found.message, found.locale);
 			},
 			fallback: (error) => fallback(parts.onMissing({ key, locale, error })),
 		});
 
-	// `t("title")`
+	// Literal messages need no writer. Only rich text treats "<" as a tag.
 	const translate = (key: Key, values: Values = {}): string =>
 		write(
 			key,
-			(writer, message) => writer.write(message, values),
+			(message, source) =>
+				syntax.test(message)
+					? writerOf(source).write(message, values)
+					: message,
 			(text) => text,
 		);
 
@@ -104,7 +110,10 @@ export function createTranslate<Locale extends string, Key extends string>(
 	): readonly (string | T)[] =>
 		write<readonly (string | T)[]>(
 			key,
-			(writer, message) => writer.writeRich(message, values),
+			(message, source) =>
+				richSyntax.test(message)
+					? writerOf(source).writeRich(message, values)
+					: [message],
 			(text) => [text],
 		);
 
@@ -112,7 +121,7 @@ export function createTranslate<Locale extends string, Key extends string>(
 	const raw = (key: Key) =>
 		write(
 			key,
-			(_, message) => message,
+			(message) => message,
 			(text) => text,
 		);
 	return translateIn<Key>(
