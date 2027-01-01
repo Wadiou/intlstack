@@ -206,10 +206,22 @@ import { Link } from "@intlstack/next";
 import { useLocale } from "@intlstack/next";
 
 export function French() {
-	const { setLocale } = useLocale();
-	return <button onClick={() => setLocale("fr")}>Français</button>;
+	const { locale, pending, setLocale } = useLocale();
+	return (
+		<button
+			type="button"
+			aria-pressed={locale === "fr"}
+			aria-busy={pending === "fr"}
+			onClick={() => setLocale("fr").catch(console.error)}
+		>
+			Français
+		</button>
+	);
 }
 ```
+
+Next schedules the navigation before the new page renders. Use `locale` to mark the active language and
+`pending` to show progress while the page changes.
 
 Next creates everything inside `[locale]` again for the new language, so the state of its components starts again. Keep
 what must stay, such as a cart, in a cookie, in the browser's storage or on your server.

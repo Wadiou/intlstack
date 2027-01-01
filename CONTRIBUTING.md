@@ -48,3 +48,10 @@ Explain why an ordering check, fallback or compatibility constraint exists. For 
 Start at the package’s `exports` map and follow re-exports. Next and React Router supply their own `I18nProvider` and props. Check the component and its types together. A published subpath can serve internal consumers, as `intlstack/utils` and `@intlstack/react/adapter` do.
 
 Run the affected package’s tests and type checks. Check downstream adapters and gzip sizes when shared code changes. For a public rename, review imports, examples, documentation and migration cost together.
+
+## Measure runtime changes
+
+Run `pnpm bench:runtime` in `packages/core` for translations and number formatting with loaded messages.
+Run `pnpm bench:bundles` there for registration and locale switches. Both scripts report the median time
+per operation across nine samples after two warmups. Compare several runs on the same machine and Node version.
+Neither script measures network latency or the first render.
