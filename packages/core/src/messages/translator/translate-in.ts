@@ -80,8 +80,7 @@ export function translateIn(
 
 	// `t(…)`, which also has `t.has` and `t.rich`.
 	return Object.assign(
-		(...[key, values]: Parameters<Translate<string>>) =>
-			whole(pathOf(key), values),
+		(key: string, values?: Values) => whole(pathOf(key), values),
 		inGroup,
 	);
 }
