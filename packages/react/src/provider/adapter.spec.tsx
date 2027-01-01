@@ -105,6 +105,35 @@ describe(usePageProvider, () => {
 		expect(result.current.pending).toBeUndefined();
 	});
 
+	it("settles without navigating when the provider unmounts during a save", async () => {
+		const i18n = createApp();
+		const navigate = vi.fn<() => void>();
+		let saved!: () => void;
+		// oxlint-disable-next-line promise/avoid-new -- complete the save after the page has gone
+		const saving = new Promise<() => void>((resolve) => {
+			saved = () => resolve(navigate);
+		});
+
+		function Wrapper({ children }: { readonly children: ReactNode }) {
+			return usePageProvider(
+				{ i18n, children, routing: { localizeUrl } },
+				() => saving,
+				"/about",
+			);
+		}
+
+		const { result, unmount } = renderHook(useLocale, { wrapper: Wrapper });
+		let switching!: Promise<void>;
+		act(() => {
+			switching = result.current.setLocale("fr");
+		});
+		expect(result.current.pending).toBe("fr");
+		unmount();
+		saved();
+		await switching;
+		expect(navigate).not.toHaveBeenCalled();
+	});
+
 	it("routes locale requests while the original store supplies live snapshots", async () => {
 		const i18n = createApp();
 		const setLocale = vi

@@ -160,6 +160,63 @@ describe(I18nProvider, () => {
 		router.dispose();
 	});
 
+	it.each(["never", "as-needed"] as const)(
+		"waits for the data router with prefix %s",
+		async (prefix) => {
+			const rules = defineRouting({ config, prefix });
+			const { locale, messages } = await catalog.forLocale("fr");
+			const page = createPage({ locale, messages });
+			const loading = Promise.withResolvers<undefined>();
+			const completed = vi.fn<() => void>();
+
+			function Switch() {
+				const { setLocale, pending } = useLocale();
+				const change = async () => {
+					await setLocale("en");
+					completed();
+				};
+
+				return (
+					<button type="button" onClick={change}>
+						{pending ?? "idle"}
+					</button>
+				);
+			}
+
+			const router = createMemoryRouter(
+				[
+					{
+						id: "root",
+						path: "*",
+						loader: async () => {
+							await loading.promise;
+							return null;
+						},
+						element: (
+							<I18nProvider i18n={page} routing={rules}>
+								<Switch />
+							</I18nProvider>
+						),
+					},
+				],
+				{
+					initialEntries: [prefix === "never" ? "/about" : "/fr/about"],
+					hydrationData: { loaderData: { root: null } },
+				},
+			);
+			render(<RouterProvider router={router} />);
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button"));
+			});
+			expect(screen.getByRole("button").textContent).toBe("en");
+			expect(completed).not.toHaveBeenCalled();
+			await act(async () => loading.resolve(undefined));
+			expect(completed).toHaveBeenCalledOnce();
+			expect(screen.getByRole("button").textContent).toBe("idle");
+			router.dispose();
+		},
+	);
+
 	it.each([
 		{ prefix: "as-needed", start: "/shop/fr/about", end: "/shop/about" },
 		{ prefix: "never", start: "/shop/about", end: "/shop/about" },
