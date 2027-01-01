@@ -1,3 +1,35 @@
+## [0.3.0](https://github.com/Wadiou/intlstack/compare/v0.2.7...v0.3.0) (2027-01-01)
+
+### ⚠ BREAKING CHANGES
+
+* **react:** require page routers to defer navigation until preparation completes
+
+### Features
+
+* **core:** expose translateIn alongside standalone translators ([8c16cfc](https://github.com/Wadiou/intlstack/commit/8c16cfca77df28b5f985dbd7ba27919a0eb308bc))
+
+### Bug Fixes
+
+* **core:** honor locale changes during zone validation and bundle registration ([59e69b4](https://github.com/Wadiou/intlstack/commit/59e69b43fe75f2afb3ab7d076f99b41e1274d140))
+* **core:** keep published messages stable across failed switches and time zone changes ([f00070c](https://github.com/Wadiou/intlstack/commit/f00070c2c07932705b84dbabb3325fa5f72a4075))
+* **core:** let invalidated readers follow the replacement download ([e65e532](https://github.com/Wadiou/intlstack/commit/e65e5328859605b5bc602108d02bb14f29136c14))
+* **core:** preserve relative keys when scoping a typed translator ([af417c5](https://github.com/Wadiou/intlstack/commit/af417c5a4c4e2dfd886e83e886132e5cee9c99bc))
+* **next:** localize link aliases and clarify page navigation and rewrites ([e4afa88](https://github.com/Wadiou/intlstack/commit/e4afa88abefc0f8424660d83eac6bf32bfb65190))
+* **react-router:** match localized home links exactly and unify response cookies ([909807d](https://github.com/Wadiou/intlstack/commit/909807d96b395727e5c0c0f0a849d9d31b06752c))
+* **react:** isolate pending updates and propagate navigation failures ([11a026f](https://github.com/Wadiou/intlstack/commit/11a026fc4c7630936cc2c5287a800b551a62d7e6))
+* **routing:** match absolute URLs consistently and preserve nested alternate paths ([d686168](https://github.com/Wadiou/intlstack/commit/d6861689f80378ec546466a55d86f07973ba10cd))
+* **tanstack:** keep locale initialization and domain switches tied to navigation ([050bd2b](https://github.com/Wadiou/intlstack/commit/050bd2b88e0293600f0b6dc1d0777b4970621714))
+
+### Performance Improvements
+
+* **core:** benchmark translation and formatting on loaded catalogs ([7b28d52](https://github.com/Wadiou/intlstack/commit/7b28d52b3a62a0d36f70f80a7878e5a31bf3724a))
+* **core:** forward scoped translation arguments directly ([be05d36](https://github.com/Wadiou/intlstack/commit/be05d36a0fe3c81172462078b2fa34bf91e80c3f))
+* **core:** skip message writers for raw and literal text ([c3d1b97](https://github.com/Wadiou/intlstack/commit/c3d1b9713913151d2e080bc737dad27bc8eddd16))
+
+### Code Refactoring
+
+* **react:** require page routers to defer navigation until preparation completes ([041f1c8](https://github.com/Wadiou/intlstack/commit/041f1c8a09a3176333a6373ea07f6eab3b42cc80))
+
 ## [0.2.7](https://github.com/Wadiou/intlstack/compare/v0.2.6...v0.2.7) (2026-12-31)
 
 ### Bug Fixes
