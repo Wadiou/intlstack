@@ -1,3 +1,7 @@
+import type {
+	ErrorHandler,
+	ProblemContext,
+} from "../core/errors/errors.types.ts";
 import type { IntlstackError } from "../core/errors/intlstack-error.ts";
 import type { TimeZone } from "../core/intl/intl-names.types.ts";
 import type { Formats } from "../formats/styles.types.ts";
@@ -5,22 +9,6 @@ import type {
 	CheckedLocales,
 	LocaleSettings,
 } from "../locales/locales.types.ts";
-
-/**
- * What a problem is about.
- *
- * **Example** (A text of the cart, for a French reader)
- *
- * ```ts
- * const context: ProblemContext = { key: "cart.items", locale: "fr" };
- * ```
- */
-export type ProblemContext = {
-	/** Key that was asked for, such as `cart.items`. Undefined when a formatter was used without a message. */
-	readonly key: string | undefined;
-	/** Locale that was asked for. */
-	readonly locale: string;
-};
 
 /**
  * Everything `onMissing` is told.
@@ -59,7 +47,7 @@ export type Behaviour<AppFormats extends Formats = Formats> = {
 	/** Time zone of readers who have none, such as `Europe/Paris`. Without it, a server and a browser can print different days. */
 	readonly timeZone: TimeZone | undefined;
 	/** Called when a text is missing or cannot be written. Prints to the console by default. */
-	readonly onError: (error: IntlstackError, context: ProblemContext) => void;
+	readonly onError: ErrorHandler;
 	/** Gives the text to show instead. The key by default. */
 	readonly onMissing: (context: MissingContext) => string;
 };

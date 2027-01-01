@@ -102,7 +102,7 @@ export function createFormatter<AppFormats extends Formats>(
 	const formats = localeFormats(config, best)(timeZone);
 	const extra = extraFormats(config, best);
 
-	const reader = { locale, hooks: { error: config.onError } };
+	const reader = { locale, onError: config.onError };
 
 	// Keep the same failure behavior for presets and one-off options.
 	const wrap =

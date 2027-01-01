@@ -59,16 +59,12 @@ export function readerTimeZone(
 	return safe<string | undefined>({
 		name: "timeZone",
 		locale,
-		// "asia/tokyo" => "Asia/Tokyo"
-		run: () => checkTimeZone(timeZone),
-		// A wrong name, such as "Nope/Zone": the time zone of the config is used.
-		fallback: () => config.timeZone,
-		hooks: {
-			// Kept, so it is not checked again.
-			after: (name) => {
-				if (name !== undefined) names.add(name);
-			},
-			error: config.onError,
+		run: () => {
+			const canonical = checkTimeZone(timeZone);
+			names.add(canonical);
+			return canonical;
 		},
+		fallback: () => config.timeZone,
+		onError: config.onError,
 	});
 }

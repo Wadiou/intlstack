@@ -1,6 +1,5 @@
-import type { ErrorCode } from "../core/errors/errors.types.ts";
+import type { ErrorCode, ErrorHandler } from "../core/errors/errors.types.ts";
 import { IntlstackError } from "../core/errors/intlstack-error.ts";
-import type { SafeHooks } from "./safe.ts";
 
 /**
  * Tries something that can fail, such as asking a database. For people who write an adapter.
@@ -30,7 +29,7 @@ import type { SafeHooks } from "./safe.ts";
 export async function attempt<Answer>(
 	config: {
 		readonly defaultLocale: string;
-		readonly onError: SafeHooks<unknown>["error"];
+		readonly onError: ErrorHandler;
 	},
 	code: ErrorCode,
 	work: () => Answer | Promise<Answer>,

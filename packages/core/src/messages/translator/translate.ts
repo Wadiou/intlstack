@@ -80,7 +80,7 @@ export function createTranslate<Locale extends string, Key extends string>(
 			name: path,
 			key: path,
 			locale,
-			hooks: { error: parts.onError },
+			onError: parts.onError,
 			run: () => {
 				const found = find(path);
 				if (!found)
