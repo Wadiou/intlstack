@@ -4,6 +4,7 @@ import { safe } from "../../utils/safe.ts";
 import { findMessage } from "../catalogs/find-message.ts";
 import type { LoadedMessages } from "../catalogs/sources.types.ts";
 import type { RichValues, Values } from "../formatting/formatting.types.ts";
+import { translateIn } from "./translate-in.ts";
 import type { MessageWriter, Translate } from "./translator.types.ts";
 
 /** What the translate function works with. */
@@ -55,10 +56,6 @@ export function createTranslate<Locale extends string, Key extends string>(
 ): Translate<Key> {
 	const { locale, chain, messages, namespace, writerOf } = parts;
 
-	// "items" => "cart.items", when the namespace is "cart"
-	const pathOf = (key: string) =>
-		namespace === undefined ? key : `${namespace}.${key}`;
-
 	// The first locale of the chain that has it: { locale: "en", message: "Shop" }
 	const find = (path: string) => {
 		for (const candidate of chain) {
@@ -73,25 +70,21 @@ export function createTranslate<Locale extends string, Key extends string>(
 		key: string,
 		run: (writer: MessageWriter, message: string) => Result,
 		fallback: (text: string) => Result,
-	): Result => {
-		const path = pathOf(key);
-
-		return safe({
-			name: path,
-			key: path,
+	): Result =>
+		safe({
+			name: key,
+			key,
 			locale,
 			onError: parts.onError,
 			run: () => {
-				const found = find(path);
+				const found = find(key);
 				if (!found)
-					throw new IntlstackError("MISSING_MESSAGE", { detail: path });
+					throw new IntlstackError("MISSING_MESSAGE", { detail: key });
 
 				return run(writerOf(found.locale), found.message);
 			},
-			fallback: (error) =>
-				fallback(parts.onMissing({ key: path, locale, error })),
+			fallback: (error) => fallback(parts.onMissing({ key, locale, error })),
 		});
-	};
 
 	// `t("title")`
 	const translate = (key: Key, values: Values = {}): string =>
@@ -102,7 +95,7 @@ export function createTranslate<Locale extends string, Key extends string>(
 		);
 
 	// `t.has("title")`
-	const has = (key: string): key is Key => find(pathOf(key)) !== undefined;
+	const has = (key: string): key is Key => find(key) !== undefined;
 
 	// `t.rich("title", { b: … })`
 	const rich = <T = never>(
@@ -122,5 +115,8 @@ export function createTranslate<Locale extends string, Key extends string>(
 			(_, message) => message,
 			(text) => text,
 		);
-	return Object.assign(translate, { has, rich, raw });
+	return translateIn<Key>(
+		Object.assign(translate, { has, rich, raw }),
+		namespace,
+	);
 }

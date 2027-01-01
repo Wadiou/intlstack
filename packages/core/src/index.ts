@@ -23,6 +23,7 @@ export type {
 	Values,
 } from "./messages/formatting/formatting.types.ts";
 export { createTranslator } from "./messages/messages.wiring.ts";
+export { translateIn } from "./messages/translator/translate-in.ts";
 export type { Translate } from "./messages/translator/translator.types.ts";
 
 // Numbers, dates and lists

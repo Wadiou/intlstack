@@ -35,3 +35,23 @@ it("works in an app that imports the built library by its name", async () => {
 		brokenMessage: "broken",
 	});
 });
+
+it("shares one namespace helper between core and the existing state entry", async () => {
+	const core: typeof Library = await import(name);
+	const state: typeof import("../../src/state/index.ts") = await import(
+		`${name}/state`
+	);
+	expect(core.translateIn).toBe(state.translateIn);
+	const config = core.defineConfig({
+		locales: ["en", "fr"],
+		defaultLocale: "en",
+	});
+	const catalog = core.createCatalog({
+		config,
+		messages: { en: { cart: { title: "Hello {name}" } }, fr: {} },
+	});
+	const reader = catalog.forLocale("fr");
+	const cart = core.translateIn(reader.t, "cart");
+	expect(cart.raw("title")).toBe("Hello {name}");
+	expect(cart("title", { name: "Sam" })).toBe("Hello Sam");
+});

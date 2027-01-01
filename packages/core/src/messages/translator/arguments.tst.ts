@@ -2,11 +2,12 @@ import { expect, it } from "tstyche";
 
 import {
 	createTranslator,
+	translateIn,
 	createCatalog,
 	defineConfig,
 	type Messages,
 } from "../../index.ts";
-import { createI18n, translateIn } from "../../state/index.ts";
+import { createI18n } from "../../state/index.ts";
 
 const config = defineConfig({ locales: ["en", "fr"], defaultLocale: "en" });
 const en = {
