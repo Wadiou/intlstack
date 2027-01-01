@@ -38,6 +38,7 @@
 		"test:built": "vitest run --config vitest.built.config.ts",
 		"names": "node scripts/update-intl-names.ts",
 		"bench:bundles": "node scripts/bench-bundles.ts",
+		"bench:runtime": "node scripts/bench-runtime.ts",
 		"boundaries": "node ../../tooling/scripts/boundaries.ts",
 		"exports:check": "node ../../tooling/scripts/check-exports.ts",
 		"size": "node ../../tooling/scripts/size.ts",
